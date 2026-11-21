@@ -170,12 +170,7 @@ def fade_cut_edges(frame, edges=("left", "top", "right"), width=FADE):
                 pixels[x, y] = int(255 * (distance + 1) / (width + 1))
     out = frame.copy()
     faded = Image.new("L", frame.size)
-    faded.putdata(
-        [
-            a * r // 255
-            for a, r in zip(alpha.get_flattened_data(), ramp.get_flattened_data(), strict=True)
-        ]
-    )
+    faded.putdata([a * r // 255 for a, r in zip(alpha.tobytes(), ramp.tobytes(), strict=True)])
     out.putalpha(faded)
     return out
 
