@@ -16,10 +16,12 @@ rendered sheets), `tilesets/`, `objects/` (chests, traps), `items/` (equipment, 
 (KayKit) and `fonts/`. Each pack keeps its own folder name and readme; scripts find a pack by
 name (`asteria.assets.library.find_pack`). The entries below name each pack's kind folder.
 
-- Foozle (`characters/`, `tilesets/`, `objects/`, `items/`, `effects/`, `ui/`) - 35 CC0 Foozle pixel packs from `~/Downloads/free_assets`: PNGs,
-  fonts and each pack's readme (1,300 files, 11 MB). Left out: the music packs (1.3 GB; the
-  build reads the few tracks it uses from `ASTERIA_MUSIC_ASSETS`, default
-  `~/Downloads/free_assets`, and keeps its copies), the isometric gold mines, the vector packs,
+- Foozle (`characters/`, `tilesets/`, `objects/`, `items/`, `effects/`, `ui/`) - 35 CC0 Foozle pixel packs from foozlecc.itch.io: PNGs,
+  fonts and each pack's readme (1,300 files, 11 MB). Every other file of the download lives in
+  the git-ignored `local_reference/free_assets/foozle_packs/<pack>/` (sources such as
+  `.aseprite`, `.psd`, `.ai`; showreels; the packs left out). Left out: the music packs (1.3 GB,
+  kept whole there; the build reads the few tracks it uses from `ASTERIA_MUSIC_ASSETS`, default
+  that folder, and keeps its copies), the isometric gold mines, the vector packs,
   the Chest and Key pack and the two robot packs (high-resolution, not pixel art), and
   **Critters Tileset 2 Old Castle (`Foozle_2DT0005`), whose licence is not CC0 and forbids
   redistributing the art files** - it stays local only.
@@ -69,7 +71,7 @@ name (`asteria.assets.library.find_pack`). The entries below name each pack's ki
 | Kenney Tiny Town | Kenney | https://kenney.nl/assets/tiny-town | CC0 1.0 | Allowed | Allowed | **Not used by the demos any more** (replaced by Lucifer tilesets); local only | Tilemap tests |
 | Kenney Tiny Dungeon | Kenney | https://kenney.nl/assets/tiny-dungeon | CC0 1.0 | Allowed | Allowed | **Not used by the demos any more** (replaced by Lucifer characters); local only | Pipeline tests |
 | Idylwild's Arsenal (122.9 KB, 50 weapon icons 32x32) | Idylwild | https://opengameart.org/node/171012 (also https://idylwild.itch.io/idylwilds-arsenal) | CC0 1.0 (per the OpenGameArt page) | Allowed | Allowed | **Not used by the demos any more** (weapon icons are Lucifer equipment pictures); local only | - |
-| Foozle Lucifer characters (Warrior, Sorceress, Skeleton Grunt, Skeleton King, Goblin Slinger; more downloaded: Necromancer, Cultist, Goblin Beast/Berserker/Rider, Skeleton Ancient/Hunter) | Foozle (commissioned from Baldur) | https://foozlecc.itch.io/ (`Foozle_2DC0009`-`2DC0021`) | CC0 1.0 (Readme.txt of every pack) | Allowed | Allowed | **In repo** (re-cut): `reference_projects/{full_verification_demo,party_rpg_demo,complex_reference_rpg}/playable_assets/battle/*.png`, `player_field_sheet.png`, `npc_*.png`, and the packaged `party_rpg` / `basic_rpg` templates; source packs in `~/Downloads/free_assets` | Battle and field art of the Full Verification demo |
+| Foozle Lucifer characters (Warrior, Sorceress, Skeleton Grunt, Skeleton King, Goblin Slinger; more downloaded: Necromancer, Cultist, Goblin Beast/Berserker/Rider, Skeleton Ancient/Hunter) | Foozle (commissioned from Baldur) | https://foozlecc.itch.io/ (`Foozle_2DC0009`-`2DC0021`) | CC0 1.0 (Readme.txt of every pack) | Allowed | Allowed | **In repo** (re-cut): `reference_projects/{full_verification_demo,party_rpg_demo,complex_reference_rpg}/playable_assets/battle/*.png`, `player_field_sheet.png`, `npc_*.png`, and the packaged `party_rpg` / `basic_rpg` templates; source packs in `asset_library/characters/` and `local_reference/free_assets/foozle_packs/` | Battle and field art of the Full Verification demo |
 | Foozle Lucifer Equipment, Pickups, RPG UI (panels, button, font, skill icons) | Foozle (commissioned from Baldur) | https://foozlecc.itch.io/ (`Foozle_2DS0005`, `Foozle_2DS0006`, `Foozle_UI_0002`) | CC0 1.0 (Readme.txt of every pack) | Allowed | Allowed | **In repo** (copied unmodified): `reference_projects/{full_verification_demo,party_rpg_demo,complex_reference_rpg}/playable_assets/lucifer/` and the party templates | Icons, UI skin and font of those demos |
 | LPC Base Assets | Liberated Pixel Cup contributors | https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles | CC-BY-SA 3.0 / GPL 3.0 | Allowed with attribution + share-alike | Allowed with attribution + share-alike | **Not in repo** (the field player sheet derived from `soldier.png` was replaced with a CC0 Ninja Adventure character; the bald soldier is gone) | Local only |
 | Free Pixel Art Asset Pack | Xiao Su Zao Shui (xiaosuzaoshui) | https://xiaosuzaoshui.itch.io/pixel-art | Royalty-free personal/commercial use, modification allowed; **"Redistribution is prohibited"** (no resale, no inclusion in competing products) | **Not allowed** — verification status: NOT CLEARED | Allowed (in a game) | **Local only — never commit or package** | Local battle-animation tests (idle/run/attack/hurt/death) |

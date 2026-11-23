@@ -29,20 +29,15 @@ def test_every_weapon_has_a_whole_picture_and_a_rarity():
         size = (34, 34) if "icons_7soul/" in weapon.icon_id else (32, 16)
         assert Image.open(DEMO / weapon.icon_id).size == size, weapon.equipment_id
     sunbrand = db.equipment["w_sunbrand"]
+    # The picture Roger's sword wears, from the Lucifer pack in the engine's asset library
     rare = (
-        Path.home()
-        / "Downloads/free_assets/Foozle_2DS0005_Lucifer_Equipment_Pixel_Art/Equipment"
+        DEMO.parents[1]
+        / "asset_library/items/Foozle_2DS0005_Lucifer_Equipment_Pixel_Art/Equipment"
         / "Weapons/Png/Rare Greatsword.png"
     )
-    # The picture Roger's sword wears. The packs live outside the repo: they may be
-    # missing, or out of reach of a sandboxed check.
-    try:
-        original = Image.open(rare).convert("RGBA")
-    except (FileNotFoundError, PermissionError):
-        original = None
-    if original is not None:
-        mine = Image.open(DEMO / sunbrand.icon_id).convert("RGBA")
-        assert mine.tobytes() == original.tobytes()
+    original = Image.open(rare).convert("RGBA")
+    mine = Image.open(DEMO / sunbrand.icon_id).convert("RGBA")
+    assert mine.tobytes() == original.tobytes()
     assert sunbrand.rarity == "rare" and db.equipment["w_bone_scepter"].rarity == "mythic"
 
 

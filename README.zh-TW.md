@@ -81,8 +81,9 @@ Party RPG、Action RPG 或 Completely Empty。**Run Project**（F6）從遊戲�
 python reference_projects/full_verification_demo/build_project.py
 ```
 
-美術從 `asset_library/` 讀。音樂原本來自較大的 Foozle 音樂包（不放進 repo）；沒有設定
-`ASTERIA_MUSIC_ASSETS` 時，重建會沿用 repo 裡已有的音樂檔，所以從 repo 重建不需要另外下載。
+美術從 `asset_library/` 讀。音樂原本來自較大的 Foozle 音樂包（不放進 repo）；重建時從
+`ASTERIA_MUSIC_ASSETS` 讀（預設 `local_reference/free_assets/foozle_packs/`，不進 git），
+那裡沒有時會沿用 repo 裡已有的音樂檔，所以從 repo 重建不需要另外下載。
 
 ## 素材與授權
 

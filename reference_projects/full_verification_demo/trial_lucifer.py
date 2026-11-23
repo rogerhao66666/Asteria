@@ -19,10 +19,13 @@ from asteria.assets.library import PackFolder
 FREE_ASSETS = PackFolder(
     os.environ.get("ASTERIA_FREE_ASSETS", Path(__file__).resolve().parents[2] / "asset_library")
 )
-# the music packs are large and stay outside the repo; without them the copies kept in
-# playable_assets/audio are used
+# the music packs are large and stay out of git, in the ignored local_reference folder;
+# without them the copies kept in playable_assets/audio are used
 MUSIC_ASSETS = Path(
-    os.environ.get("ASTERIA_MUSIC_ASSETS", Path.home() / "Downloads" / "free_assets")
+    os.environ.get(
+        "ASTERIA_MUSIC_ASSETS",
+        Path(__file__).resolve().parents[2] / "local_reference" / "free_assets" / "foozle_packs",
+    )
 )
 SOURCE = (("license", "CC0 1.0"), ("source", "Foozle Lucifer packs"))
 PACKS = {

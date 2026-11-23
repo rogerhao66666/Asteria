@@ -100,8 +100,9 @@ python reference_projects/full_verification_demo/build_project.py
 ```
 
 Art is read from `asset_library/`. The music came from a larger Foozle music pack that is not in the
-repository; without `ASTERIA_MUSIC_ASSETS` set, a rebuild keeps the music files already in the
-repository, so rebuilding from the repository needs no extra download.
+repository; a rebuild reads it from `ASTERIA_MUSIC_ASSETS` (default
+`local_reference/free_assets/foozle_packs/`, git-ignored) and, when it is not there, keeps the
+music files already in the repository, so rebuilding from the repository needs no extra download.
 
 ## Assets and licences
 
