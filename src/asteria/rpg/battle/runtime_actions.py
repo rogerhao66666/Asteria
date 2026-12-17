@@ -20,6 +20,7 @@ class BattleActionsMixin:
     # defaults until something sets them (code may read them first)
     action_scale = 1.0
     granted_abilities = ()
+    target_tags = {}  # member id -> outcome tags of this hit against that target alone
 
     def _validate_action(self, action, *, rng=None, continuation=False):
         if not isinstance(action, BattleAction):
@@ -257,8 +258,9 @@ class BattleActionsMixin:
         def transform(target_id, operation, value):
             if operation.kind != EffectOperationKind.RESOURCE_DELTA or value >= 0:
                 return value
+            own = (*tags, *self.target_tags.get(target_id, ()))
             resolved = self.interactions.resolve_value(
-                -float(value) * scale, subjects[0], subjects[1][target_id], action_tags=tags
+                -float(value) * scale, subjects[0], subjects[1][target_id], action_tags=own
             )
             record.append((target_id, operation.target, resolved))
             if resolved.disposition == InteractionDisposition.NULLIFY:
@@ -567,7 +569,7 @@ class BattleActionsMixin:
             base_value,
             actor.subject,
             target.subject,
-            action_tags=definition.tags,
+            action_tags=(*definition.tags, *self.target_tags.get(target.member_id, ())),
             check_ids=check_ids,
             rng=rng,
         )

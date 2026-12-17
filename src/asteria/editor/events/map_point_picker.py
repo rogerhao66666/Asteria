@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QLabel, QToolButton, QVBoxLayout, QWidget
 
 from asteria.core import Transform, world_position
 from asteria.editor.assets.qt_texture_renderer import QtTextureCache, paint_texture_draws
+from asteria.editor.events.field_names import manifest_of
 from asteria.editor.scene.entity_render import build_entity_sprite_draws
 from asteria.editor.scene.render import (
     build_scene_texture_draws,
@@ -103,10 +104,11 @@ class _Others:
         return [e for e in self.scene.entities() if e is not self.apart]
 
 
-def spot_problem(document, scene, body, x, y, *, stuck=PLAYER_STUCK, ignoring=()):
+def spot_problem(document, scene, body, x, y, *, stuck=PLAYER_STUCK, ignoring=(), cell=False):
     """In words, what stops ``body`` (an entity, or None for the usual size) standing at
     ``(x, y)`` in ``scene``, else ``""``. It asks what the field itself asks: the map's edge, its
-    blocking tiles, and solid objects, but for ``body`` itself and the ``ignoring`` ones."""
+    blocking tiles, and solid objects, but for ``body`` itself and the ``ignoring`` ones.
+    ``cell``: on a grid field, where only the cell stood on counts, not the body's size."""
     source = render_source_for_scene(document, scene)
     queries = []
     if source is not None:
@@ -120,6 +122,8 @@ def spot_problem(document, scene, body, x, y, *, stuck=PLAYER_STUCK, ignoring=()
     spec = None if body is None else body.try_get(CharacterController2DComponent)
     if spec is not None:
         half_w, half_h = spec.half_width, spec.half_height
+    if cell:
+        half_w, half_h = 0.5, 0.5
     query = CombinedQuery(*queries) if len(queries) > 1 else queries[0]
     # the body stands on the feet, its bottom edge at the position (TileMapField.step)
     corners = [(x + side * half_w, y - rise * half_h) for side in (-1, 1) for rise in (0, 2)]
@@ -482,7 +486,9 @@ class MapPointPicker(QWidget):
             place = world_position(player)
         problem = ""
         if scene is not None and place is not None:
-            problem = spot_problem(self.document, scene, player, float(place[0]), float(place[1]))
+            at = float(place[0]), float(place[1])
+            grid = (manifest_of(self.document).get("field") or {}).get("movement") == "grid"
+            problem = spot_problem(self.document, scene, player, *at, cell=grid)
         self.canvas.show_point(point, facing, problem)
         self.warning.setText("⚠  " + translate(problem) if problem else "")
         self.warning.setVisible(bool(problem))

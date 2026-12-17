@@ -7,6 +7,7 @@ from pathlib import Path
 
 from asteria.graphics.bitmap_font import BitmapFont
 from asteria.platform.pygame_battle_ui import font_for_text, renderable_text
+from asteria.runtime.creature.battle_doubles import side_of
 from asteria.runtime.creature.battle_style import (
     BALL_SECONDS,
     BALL_SPIN,
@@ -19,11 +20,9 @@ from asteria.runtime.creature.battle_style import (
     BOX_TOP,
     CMD_EDGE,
     CMD_LINE,
-    CMD_X,
     EXP_BLUE,
     EXP_TRACK,
     FOE_BOX,
-    FOE_CENTRE,
     GRASS,
     GRASS_BAND,
     GROW_SECONDS,
@@ -31,20 +30,14 @@ from asteria.runtime.creature.battle_style import (
     HP_LABEL,
     HP_RED,
     HP_YELLOW,
-    INFO_X,
     INK,
     INK_SHADOW,
     MINE_BOX,
-    MINE_CENTRE,
-    MOVE_X,
     MSG_EDGE,
     MSG_FILL,
     MSG_INNER,
-    MSG_X,
     PAD,
     PAD_EDGE,
-    ROW_1,
-    ROW_2,
     WHITE,
     H,
     W,
@@ -108,6 +101,58 @@ class BattleDrawMixin:
         self._images[cache_key] = image
         return image
 
+    # -- animated pictures -------------------------------------------------------------------
+    def _strip_row(self, kind, key):
+        """The ``strips`` row of a species' picture (``front`` / ``back``), or None."""
+        for row in self.settings.get("strips") or ():
+            if row.get("species") in (key, "*", None, "") and row.get("side", "both") in (
+                kind, "both", "", None):  # fmt: skip
+                return row
+        return None
+
+    def _strip_frames(self, kind, key):
+        """The frames of an animated picture: cut along its longer side, each at its own size
+        times ``scale``, turned round with ``flip``; None when the picture is not a strip."""
+        cache_key = ("strip", kind, key)
+        if cache_key in self._images:
+            return self._images[cache_key]
+        frames = None
+        row = self._strip_row(kind, key)
+        sheet = self._image(kind, key, None) if row is not None else None
+        if sheet is not None:
+            count = max(1, int(row.get("frames", 1) or 1))
+            width, height = sheet.get_size()
+            w, h = (width // count, height) if width >= height else (width, height // count)
+            w, h = max(1, w), max(1, h)
+            scale = float(row.get("scale", 1.0) or 1.0)
+            frames = []
+            for i in range(count):
+                at = (i * w, 0) if width >= height else (0, i * h)
+                piece = sheet.subsurface(self.pg.Rect(at, (w, h)).clip(sheet.get_rect()))
+                if scale != 1.0:
+                    from asteria.graphics.scaling import resized
+
+                    size = (max(1, round(w * scale)), max(1, round(h * scale)))
+                    piece = resized(self.pg, piece, size)
+                if row.get("flip"):
+                    piece = self.pg.transform.flip(piece, True, False)
+                frames.append(piece)
+        self._images[cache_key] = frames
+        return frames
+
+    def _strip_frame(self, kind, key):
+        """The frame of an animated picture to draw now, or None for a still one."""
+        frames = self._strip_frames(kind, key)
+        if not frames:
+            return None
+        seconds = float(self._strip_row(kind, key).get("seconds", 0.15) or 0.15)
+        return frames[int(self.time / max(0.01, seconds)) % len(frames)]
+
+    def _front_picture(self, species):
+        """A species' front picture at its own size, moving when it is a strip (the creature
+        menu's pages)."""
+        return self._strip_frame("front", species) or self._image("front", species, None)
+
     def _load_font(self, name):
         if not self.settings.get(name):
             return None
@@ -126,6 +171,9 @@ class BattleDrawMixin:
         if key not in self._images:
             image = None
             value = self.settings.get(name)
+            if name == "background":  # a row's, else the map area's own, else the screen's
+                area = getattr(self.game, "encounter_background", "")
+                value = self._background_by_place() or area or value
             if isinstance(value, str) and "\\" in value:  # \\V[..]: a picture per variable value
                 value = self.game.expand_message(value, plain=True)
             if isinstance(value, str) and self._path(value).is_file():
@@ -135,6 +183,33 @@ class BattleDrawMixin:
                     image = None
             self._images[key] = image
         return self._images[key]
+
+    def _background_by_place(self):
+        """``backgrounds``: the battle's background by where and whom it is fought - rows of
+        ``picture`` with any of ``tag`` / ``unless_tag`` (the map tile the player stands on),
+        ``scenes``, ``switch`` (on), ``variable`` + ``value``, ``weather`` (the field's) and
+        ``encounter_tag`` (a tag of the encounter). The first row that fits is drawn; with
+        none, ``background``."""
+        game = self.game
+        context = game.save.event_context
+        for row in self.settings.get("backgrounds") or ():
+            if row.get("tag") and not game.player_on_tile(str(row["tag"])):
+                continue
+            if row.get("unless_tag") and game.player_on_tile(str(row["unless_tag"])):
+                continue
+            if row.get("scenes") and game.scene.name not in row["scenes"]:
+                continue
+            if row.get("switch") and not context.get_switch(str(row["switch"])):
+                continue
+            name = row.get("variable")
+            if name and context.get_variable(name, 0) != row.get("value"):
+                continue
+            if row.get("weather") and row["weather"] != getattr(game, "field_weather", ""):
+                continue
+            if row.get("encounter_tag") and row["encounter_tag"] not in self.tags:
+                continue
+            return row.get("picture")
+        return None
 
     def _bar_tiles(self, colour):
         key = ("bar", colour)
@@ -179,6 +254,8 @@ class BattleDrawMixin:
         return int(entry.get("front", 0)) - int(entry.get("lift", 0))
 
     def _species_key(self, member_id):
+        if member_id in self.forms:  # its old look until the story tells of the change
+            return self.forms[member_id]["species"]
         record = self.game.unit_record(member_id) if member_id else None
         return record.species_id if record is not None else str(member_id).split(":", 1)[0]
 
@@ -200,6 +277,8 @@ class BattleDrawMixin:
                 self._draw_fight()
             elif self.phase == "yesno":
                 self._draw_yes_no()
+            elif self.phase == "target":
+                self._draw_aim()
         screen = self.rt.screen
         sw, sh = screen.get_size()
         scale = max(1, min(sw // W, sh // H))
@@ -219,14 +298,15 @@ class BattleDrawMixin:
             return lambda: setattr(self, attr, value)
 
         if phase == "command" and not self.auto_choices:
-            return [((CMD_X[i % 2] - 9, (ROW_1, ROW_2)[i // 2] - 3, 56, 16), to("cursor", i),
-                     "return") for i in range(4)]  # fmt: skip
+            spots = self._word_spots("command", 4, 56)
+            return [(rect, to("cursor", i), "return") for i, rect in enumerate(spots)]
         if phase == "fight":
-            count = len(self._moves())
-            return [((MOVE_X[i % 2] - 9, (ROW_1, ROW_2)[i // 2] - 3, 72, 16),
-                     to("list_cursor", i), "return") for i in range(count)]  # fmt: skip
+            spots = self._word_spots("move", len(self._moves()), 72)
+            return [(rect, to("list_cursor", i), "return") for i, rect in enumerate(spots)]
+        if phase == "target":
+            return self._aim_spots()
         if phase == "yesno":
-            x, y = self.layout.get("yes_no", (200, 72))
+            x, y = self.layout["yes_no"]
             prompt = self.prompt if isinstance(self.prompt, dict) else {}
             return [((x, y + 6 + row * 16, 40, 16), lambda row=row: prompt.update(cursor=row),
                      "return") for row in (0, 1)]  # fmt: skip
@@ -267,7 +347,7 @@ class BattleDrawMixin:
     def _creature_picture(self, member_id, side):
         kind = "back" if side == "heroes" else "front"
         key = self._species_key(member_id)
-        image = self._image(kind, key, (64, 64))
+        image = self._strip_frame(kind, key) or self._image(kind, key, (64, 64))
         if image is not None:
             return image
         return self._shape(key, back=side == "heroes")
@@ -309,26 +389,35 @@ class BattleDrawMixin:
     def _draw_creatures(self):
         pg, s = self.pg, self.surface
         foe_dx, mine_dx = self._intro_offsets()
-        foe = self.visible["enemies"]
         if self.trainer_shown:
             image = self._image("trainer", self.trainer.get("sprite", "trainer"), (64, 64))
             if image is None:
                 image = self._shape(self.trainer.get("sprite", "trainer"), back=False)
             out = self._progress("trainer_out") or 0.0
             back_in = self._progress("trainer_in")
-            if back_in is not None:  # sliding back in from the right after the win
+            if back_in is not None:  # sliding back in after the win, the way it left
                 out = 1.0 - back_in
-            centre = (FOE_CENTRE[0] + foe_dx + round(out * 120), FOE_CENTRE[1])
+            foe_x, foe_y = self.layout["foe_at"]
+            centre = (foe_x + foe_dx + round(out * self._way_out(foe_x, 120)), foe_y)
             s.blit(image, image.get_rect(center=centre))
-        if foe is not None and not self._in_ball(foe):
-            spot = (FOE_CENTRE[0] + foe_dx, FOE_CENTRE[1] + self._offset(foe, "enemies"))
-            self._blit_creature(foe, "enemies", spot)
+        for key in self._keys("enemies"):
+            foe = self.visible.get(key)
+            if foe is not None and not self._in_ball(foe):
+                x, y = self._spot(key)
+                spot = (x + foe_dx, y + self._offset(foe, "enemies"))
+                self._blit_creature(foe, "enemies", spot)
         if self.throw is not None:
             self._draw_throw()
-        mine = self.visible["heroes"]
-        if mine is not None:
+        asked = self.chooser if self.several() else None  # only the one being asked moves
+        for key in self._keys("heroes"):
+            mine = self.visible.get(key)
+            if mine is None:
+                continue
             bob = 1 if self.phase in ("command", "fight") and int(self.time * 2.5) % 2 else 0
-            spot = (MINE_CENTRE[0] + mine_dx, MINE_CENTRE[1] + self._offset(mine, "heroes") + bob)
+            if asked is not None and mine != asked:
+                bob = 0
+            x, y = self._spot(key)
+            spot = (x + mine_dx, y + self._offset(mine, "heroes") + bob)
             self._blit_creature(mine, "heroes", spot)
         if self.back_shown:
             self._draw_player_back(mine_dx)
@@ -338,18 +427,19 @@ class BattleDrawMixin:
 
     def _draw_player_back(self, dx):
         """The player seen from behind (``player_back``: frames under each other, 64 x 64):
-        standing, then winding up, throwing and stepping out to the left."""
+        standing, then winding up, throwing and stepping out at the nearer side."""
         image = self._art("player_back")
         if image is None:
             return
         size = int(self.settings.get("player_back_size", 64))
         frames = max(1, image.get_height() // size)
         k = self._progress("back_out")
+        x, y = self.layout["mine_at"]
         frame, out = 0, 0
         if k is not None:
             frame = min(frames - 1, int(k / 0.55 * frames)) if k < 0.55 else frames - 1
-            out = round(max(0.0, (k - 0.45) / 0.55) * 110)
-        centre = (MINE_CENTRE[0] + dx - out, MINE_CENTRE[1] + 4)
+            out = round(max(0.0, (k - 0.45) / 0.55) * self._way_out(x, 110))
+        centre = (x + dx + out, y + 4)
         piece = image.subsurface((0, frame * size, size, size))
         self.surface.blit(piece, piece.get_rect(center=centre))
 
@@ -359,10 +449,10 @@ class BattleDrawMixin:
         t = (self.time - ball["start"]) / BALL_SECONDS
         if t < 0:
             return
-        if ball["side"] == "heroes":
-            (x0, y0), (x1, y1) = (36, 92), (MINE_CENTRE[0], MINE_CENTRE[1] + 10)
-        else:
-            (x0, y0), (x1, y1) = (W - 20, 24), (FOE_CENTRE[0], FOE_CENTRE[1] + 10)
+        x1, y1 = self._spot(ball["side"])
+        y1 += 10
+        mine = side_of(ball["side"]) == "heroes"
+        x0, y0 = self.layout["ball_from_mine" if mine else "ball_from_foe"]
         k = min(1.0, t)
         x = x0 + (x1 - x0) * k
         y = y0 + (y1 - y0) * k - 34 * 4 * k * (1 - k)
@@ -433,15 +523,16 @@ class BattleDrawMixin:
                 image = self.pg.transform.scale(
                     image, (max(1, round(w * scale)), max(1, round(h * scale)))
                 )
-                bottom = centre[1] + 32
+                bottom = centre[1] + 32  # they all stand on the same ground, whatever their size
                 self.surface.blit(image, image.get_rect(midbottom=(centre[0], bottom)))
                 return
-        rect = image.get_rect(center=centre)
+        rect = image.get_rect(midbottom=(centre[0], centre[1] + 32))
         if member_id in self.drop:
-            fall = int(min(1.0, self.drop[member_id] / 0.4) * 64)
-            if fall >= 64:
+            width, height = image.get_size()
+            fall = int(min(1.0, self.drop[member_id] / 0.4) * height)
+            if fall >= height:
                 return
-            area = self.pg.Rect(0, 0, 64, 64 - fall)
+            area = self.pg.Rect(0, 0, width, height - fall)
             self.surface.blit(image, rect.move(0, fall), area)
             return
         self.surface.blit(image, rect)
@@ -457,12 +548,15 @@ class BattleDrawMixin:
         s = self.surface
         throw = self.throw
         t = self.time - throw["start"]
+        foe_x, foe_y = self._spot(throw.get("side", "enemies"))
+        x0, y0 = self.layout["throw_from"]
+        rightwards = foe_x >= x0
         if t < 0.6:  # the arc from the player towards the foe
             k = t / 0.6
-            x = 40 + (FOE_CENTRE[0] - 40) * k
-            y = 90 - 70 * k + 90 * k * k * 0.5
+            x = x0 + (foe_x - x0) * k
+            y = y0 - 70 * k + 90 * k * k * 0.5 + (foe_y - 40) * k + (90 - y0) * k
         else:
-            x, y = FOE_CENTRE[0], FOE_CENTRE[1] + 16
+            x, y = foe_x, foe_y + 16
         if t > self._throw_length() and not throw["caught"]:
             self.throw = None
             return
@@ -474,12 +568,12 @@ class BattleDrawMixin:
         flying = min(1.0, t / 0.6)  # spinning on the way, still once it lands
         image = self._art("ball")
         if image is None:
-            self._drawn_ball(centre, self.ball_angle(flying) if t < 0.6 else 0.0)
+            self._drawn_ball(centre, self.ball_angle(flying, rightwards) if t < 0.6 else 0.0)
             return
         size = image.get_width()
         piece = image.subsurface((0, 0, size, size))  # closed (the project's ``ball``)
         if t < 0.6:
-            piece = self._spun(piece, flying)
+            piece = self._spun(piece, flying, rightwards)
         s.blit(piece, piece.get_rect(center=centre))
 
     def _bar(self, x, y, member_id, width=48):
@@ -524,17 +618,25 @@ class BattleDrawMixin:
         x, y = self.layout[name]
         return x, y + dy
 
+    def _box_progress(self, start):
+        """How far an info box that began sliding in at ``start`` has come, 0 to 1."""
+        return max(0.0, min(1.0, (self.time - start) / BOX_SLIDE))
+
     def _draw_info_boxes(self):
         """Both info boxes, each sliding in from its own edge when it appears."""
+        for side in ("enemies", "heroes"):
+            if self.counts[side] > 1:
+                self._draw_small_boxes(side)
         saved = dict(self.layout)
         try:
-            for side, sign in (("enemies", -1), ("heroes", 1)):
+            for side in ("enemies", "heroes"):
+                sign = self._box_sign(side)
                 start = self.boxes.get(side)
                 if start is None:
                     for key in self.BOX_KEYS[side]:  # not shown: drawn far off the screen
                         self.layout[key] = (self.layout[key][0] + sign * 400, self.layout[key][1])
                     continue
-                k = max(0.0, min(1.0, (self.time - start) / BOX_SLIDE))
+                k = self._box_progress(start)
                 dx = sign * round((1 - k) * 130)
                 for key in self.BOX_KEYS[side]:
                     self.layout[key] = (self.layout[key][0] + dx, self.layout[key][1])
@@ -542,9 +644,11 @@ class BattleDrawMixin:
         finally:
             self.layout = saved
 
-    def _ailment_mark(self, member_id, side):
+    def _ailment_mark(self, member_id, side, at=None, box=None):
         """The healthbox mark of the member's ailment (``status_icons``: state id -> picture,
-        at ``status_at[side]`` from the box's corner)."""
+        at ``status_at[side]`` from the box's corner). ``at`` / ``box``: where the bar and the
+        corner are when the side has several boxes."""
+        small = at
         icons = dict(self.settings.get("status_icons") or {})
         battle = self.game.battle
         if not icons or battle is None or member_id not in battle.members:
@@ -564,6 +668,9 @@ class BattleDrawMixin:
                 if picture is None:
                     return
                 at = dict(self.settings.get("status_at") or {}).get(side)
+                if small is not None:  # (a small box: always in place of the bar's label)
+                    self.surface.blit(picture, (small[0] - picture.get_width(), small[1] - 2))
+                    return
                 if at is None:  # in place of the bar's HP label, as the handheld games show it
                     x, y = self.layout["foe_hp" if side == "enemies" else "mine_hp"]
                     self.surface.blit(picture, (x - picture.get_width(), y))
@@ -575,10 +682,10 @@ class BattleDrawMixin:
     def _draw_info_boxes_at(self):
         pg, s = self.pg, self.surface
         letter, shadow = self.colours["box"]
-        foe = self.visible["enemies"]
+        foe = self.visible["enemies"] if self.counts["enemies"] == 1 else None
         if foe is not None and foe not in self.drop and not self._in_ball(foe):
             self._box("foe", FOE_BOX[2:])
-            self._text(self.name(foe), *self._at("foe_name"), colour=letter, shadow=shadow)
+            self._text(self._shown_name(foe), *self._at("foe_name"), colour=letter, shadow=shadow)
             level = self.tr("creature.level", "Lv{level}", level=self._level(foe))
             self._text(
                 level, *self._at("foe_level"), colour=letter, shadow=shadow, anchor="topright"
@@ -589,7 +696,7 @@ class BattleDrawMixin:
                 x, y = self.layout["foe_box"]
                 pg.draw.circle(s, (232, 64, 56), (x + 6, y + 20), 3)
                 pg.draw.circle(s, WHITE, (x + 6, y + 22), 2)
-        mine = self.visible["heroes"]
+        mine = self.visible["heroes"] if self.counts["heroes"] == 1 else None
         if mine is not None and mine not in self.drop:
             bob = 1 if self.phase in ("command", "fight") and int(self.time * 2.5 + 1) % 2 else 0
             box_x, box_y = self.layout["mine_box"]
@@ -615,11 +722,7 @@ class BattleDrawMixin:
                 shadow=shadow,
                 anchor="topright",
             )
-            record = self.game.unit_record(mine)
-            species = self.game.pet_species(record) if record is not None else None
-            share = 0.0
-            if species is not None and record.level < species.max_level:
-                share = max(0.0, min(1.0, record.experience / species.exp_to_next(record.level)))
+            share = self._exp_share(mine)
             x, y = self._at("exp", bob)
             tiles = self._bar_tiles("exp")
             if tiles is not None:
@@ -627,6 +730,14 @@ class BattleDrawMixin:
             else:
                 pg.draw.rect(s, EXP_TRACK, (x, y, 64, 3))
                 pg.draw.rect(s, EXP_BLUE, (x, y, round(64 * share), 3))
+
+    def _exp_share(self, member_id):
+        """How far a creature is towards its next level, 0 to 1."""
+        record = self.game.unit_record(member_id)
+        species = self.game.pet_species(record) if record is not None else None
+        if species is None or record.level >= species.max_level:
+            return 0.0
+        return max(0.0, min(1.0, record.experience / species.exp_to_next(record.level)))
 
     def _caught_before(self, member_id):
         record = self.game.foe_record(member_id)
@@ -659,17 +770,17 @@ class BattleDrawMixin:
         letter, shadow = self.colours["message"]
         shown = self.message[: int(self.shown_chars)]
         for i, line in enumerate(shown.split("\n")[:2]):
-            self._text(line, MSG_X, (ROW_1, ROW_2)[i], colour=letter, shadow=shadow)
+            self._text(line, *self.layout[f"message{i + 1}_at"], colour=letter, shadow=shadow)
         typed = int(self.shown_chars) >= len(self.message)
         if self.phase == "story" and self.step is not None and self.step.kind == "text":
             if typed and self.step.wait and int(self.time * 3) % 2:
-                x, y = 226, H - 12
+                x, y = self.layout["message_arrow"]
                 pg.draw.polygon(self.surface, (248, 96, 56), ((x, y), (x + 6, y), (x + 3, y + 4)))
 
     def _draw_yes_no(self):
         """The yes / no box at the right above the message window."""
         pg = self.pg
-        rect = pg.Rect(*self.layout.get("yes_no", (200, 72)), 40, 40)
+        rect = pg.Rect(*self.layout["yes_no"], 40, 40)
         picture = self._art("window_yes_no")
         if picture is not None:
             self.surface.blit(picture, rect.topleft)
@@ -692,7 +803,8 @@ class BattleDrawMixin:
 
     def _draw_commands(self):
         pg = self.pg
-        rect = pg.Rect(120, BOX_TOP, 120, H - BOX_TOP)
+        x, y = self.layout["commands_box"]
+        rect = pg.Rect(x, y, W - x, H - y)
         if self._art("window_commands") is None:
             self._window(rect, WHITE, CMD_EDGE, CMD_LINE)
         letter, shadow = self.colours["menu"]
@@ -703,24 +815,23 @@ class BattleDrawMixin:
             self.tr("creature.cmd.run", "RUN"),
         )
         for i, label in enumerate(labels):
-            x = CMD_X[i % 2]
-            y = (ROW_1, ROW_2)[i // 2]
+            x, y = self.layout[f"command{i + 1}_at"]
             self._text(label, x, y, colour=letter, shadow=shadow)
             if i == self.cursor:
                 self._cursor(x - 8, y + 2)
 
     def _draw_fight(self):
         pg = self.pg
-        left = pg.Rect(0, BOX_TOP, 160, H - BOX_TOP)
-        right = pg.Rect(160, BOX_TOP, 80, H - BOX_TOP)
+        x, y = self.layout["move_info_box"]
+        left = pg.Rect(0, BOX_TOP, x, H - BOX_TOP)
+        right = pg.Rect(x, y, W - x, H - y)
         if self._art("window_moves") is None:
             self._window(left, WHITE, CMD_EDGE, CMD_LINE)
             self._window(right, WHITE, CMD_EDGE, CMD_LINE)
         letter, shadow = self.colours["menu"]
         moves = self._moves()
         for i in range(4):
-            x = MOVE_X[i % 2]
-            y = (ROW_1, ROW_2)[i // 2]
+            x, y = self.layout[f"move{i + 1}_at"]
             label = self.move_name(moves[i]) if i < len(moves) else "-"
             self._text(label, x, y, colour=letter, shadow=shadow)
             if i == self.list_cursor and i < len(moves):
@@ -728,19 +839,21 @@ class BattleDrawMixin:
         if not moves:
             return
         move = moves[min(self.list_cursor, len(moves) - 1)]
-        record = self.game.unit_record(self._stage("heroes"))
+        record = self.game.unit_record(self._actor())
         left_uses = self.game.pet_uses_left(record, move) if record is not None else None
         definition = self.game.project.gameplay_library.abilities.get(move)
         top = int(getattr(definition, "max_uses", 0) or 0)
         pp = "--/--" if left_uses is None else f"{left_uses}/{top}"
         colour = letter if left_uses is None or left_uses > top // 4 else HP_RED
-        self._text(self.tr("creature.pp", "PP"), INFO_X, ROW_1, colour=letter, shadow=shadow)
-        self._text(pp, 232, ROW_1, colour=colour, shadow=shadow, anchor="topright")
+        at = self.layout["pp_at"]
+        self._text(self.tr("creature.pp", "PP"), *at, colour=letter, shadow=shadow)
+        at = self.layout["pp_count_at"]
+        self._text(pp, *at, colour=colour, shadow=shadow, anchor="topright")
         kind = _move_type(definition)
+        kind = self.kind_name(f"type.{kind}") if kind else "-"
         self._text(
-            self.tr("creature.type", "TYPE/{type}", type=kind.upper() if kind else "-"),
-            INFO_X,
-            ROW_2,
+            self.tr("creature.type", "TYPE/{type}", type=kind),
+            *self.layout["type_at"],
             colour=letter,
             shadow=shadow,
         )

@@ -237,7 +237,18 @@ def reference_errors(db):
                     f"{track_id}"
                 )
     for encounter in db.encounters.values():
-        for member in encounter.members:
+        for item in encounter.foe_items:
+            if item.item_id not in db.items:
+                errors.append(
+                    f"encounter {encounter.encounter_id} references unknown item {item.item_id}"
+                )
+        for phase in encounter.battle_phases:
+            if phase.pet_species_id and phase.pet_species_id not in db.pet_species:
+                errors.append(
+                    f"encounter {encounter.encounter_id} references unknown pet species "
+                    f"{phase.pet_species_id}"
+                )
+        for member in (*encounter.members, *encounter.guests):
             if member.pet_species_id and member.pet_species_id not in db.pet_species:
                 errors.append(
                     f"encounter {encounter.encounter_id} references unknown pet species "

@@ -84,6 +84,10 @@ class DialogueWindowDialog(QDialog):
         self.window_field = AssetField(document, "image")
         self.text_area = [_spin(-512, 2048) for _ in range(4)]
         self.line_height = _spin(1, 256, 16)
+        self.rows = _spin(1, 16, 2)
+        self.wrap = QCheckBox("Break lines wider than the text area")
+        self.pages = QCheckBox("Wait for the confirm key when the window is full")
+        self.pages.setToolTip("Off: a longer text scrolls up as it is written.")
         self.font_box = QComboBox()
         self.font_box.addItem("none (a small system face)", "")
         for font_id in fonts:
@@ -103,6 +107,12 @@ class DialogueWindowDialog(QDialog):
         self.choice_right = OptionalNumber(-512, 2048)
         self.choice_bottom = OptionalNumber(-512, 2048)
         self.choice_line = _spin(1, 256, 16)
+        self.after_text = QCheckBox("The choice box waits until its question is written")
+        self.name_board = AssetField(document, "image")
+        self.name_board.setToolTip("Drawn with the speaker's name. Empty: no name is shown.")
+        self.name_at = [_spin(-512, 2048) for _ in range(2)]
+        self.name_text_at = [_spin(-512, 2048) for _ in range(2)]
+        self.name_letter, self.name_shadow = ColorField(), ColorField()
         self.cancel_last = QCheckBox("The cancel key picks a choice's last option")
         self.sound = AssetField(document, "sound")
         form = QFormLayout()
@@ -112,6 +122,15 @@ class DialogueWindowDialog(QDialog):
         form.addRow("Text area", _row(("x", x), ("y", y)))
         form.addRow("", _row(("w", w), ("h", h)))
         form.addRow("Line height", self.line_height)
+        form.addRow("Lines at once", self.rows)
+        form.addRow(self.wrap)
+        form.addRow(self.pages)
+        form.addRow("Speaker name board", self.name_board)
+        form.addRow("Board place", _row(("x", self.name_at[0]), ("y", self.name_at[1])))
+        x, y = self.name_text_at
+        form.addRow("Name in the board", _row(("x", x), ("y", y)))
+        form.addRow("Name letter colour", self.name_letter)
+        form.addRow("Name shadow colour", self.name_shadow)
         form.addRow("Bitmap font", self.font_box)
         form.addRow("Letter colour", self.letter)
         form.addRow("Shadow colour", self.shadow)
@@ -126,6 +145,7 @@ class DialogueWindowDialog(QDialog):
         form.addRow("Choice box right edge", self.choice_right)
         form.addRow("Choice box bottom edge", self.choice_bottom)
         form.addRow("Choice line height", self.choice_line)
+        form.addRow(self.after_text)
         form.addRow(self.cancel_last)
         form.addRow("Sound when a line closes", self.sound)
         body = QWidget()
@@ -164,6 +184,17 @@ class DialogueWindowDialog(QDialog):
         for box, value in zip(self.text_area, style.text_area, strict=True):
             box.setValue(value)
         self.line_height.setValue(style.line_height)
+        self.rows.setValue(style.rows)
+        self.wrap.setChecked(style.wrap)
+        self.pages.setChecked(style.pages)
+        self.after_text.setChecked(style.choice_after_text)
+        self.name_board.setText(style.name_board)
+        for box, value in zip(self.name_at, style.name_at, strict=True):
+            box.setValue(value)
+        for box, value in zip(self.name_text_at, style.name_text_at, strict=True):
+            box.setValue(value)
+        self.name_letter.setColor(style.name_letter_color)
+        self.name_shadow.setColor(style.name_shadow_color)
         if style.font and self.font_box.findData(style.font) < 0:
             self.font_box.addItem(style.font, style.font)
         self.font_box.setCurrentIndex(max(0, self.font_box.findData(style.font)))
@@ -216,6 +247,15 @@ class DialogueWindowDialog(QDialog):
             choice_line_height=self.choice_line.value(),
             cancel_picks_last=self.cancel_last.isChecked(),
             confirm_sound=self.sound.text(),
+            rows=self.rows.value(),
+            wrap=self.wrap.isChecked(),
+            pages=self.pages.isChecked(),
+            choice_after_text=self.after_text.isChecked(),
+            name_board=self.name_board.text(),
+            name_at=tuple(b.value() for b in self.name_at),
+            name_text_at=tuple(b.value() for b in self.name_text_at),
+            name_letter_color=self.name_letter.color(),
+            name_shadow_color=self.name_shadow.color(),
         )
 
     def _convert(self):

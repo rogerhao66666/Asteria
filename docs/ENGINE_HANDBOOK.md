@@ -805,6 +805,34 @@ Roger's House 出發，在 Hearthfold 的公會雇用 Mira、Vesper、Cael；四
 | 站位 | 移出隊伍的角色，`party_placements` 也一起拿掉（以前會被拒絕） |
 | 清掉的標籤 | `complex_reference_rpg` 的角色、存檔、playtest profile（`trial_d111.py`）；`build_project.py` 不再寫 |
 
+### D112（2026-12-17；細節見 DECISION_LOG）
+
+| 類別 | 內容 |
+|---|---|
+| 相對位置 | `TRANSFER`、`SET_TILE` 的 `relative`：`x`、`y` 從玩家所在位置（格子）算起；事件表單的勾選「從玩家所在位置算起」 |
+| 地塊動作 | manifest `field.tile_actions` 每項多 `key`（別的控制，或 `"step"`＝走上去就執行）、`at: "here"`（腳下）、`unless_tag`、`scenes`、`switch`；`tag` 可省略 |
+| 事件條件 | `rpg` 來源 `tile:<特徵>`：玩家腳下的地塊有這個特徵（`player_on_tile`）；`player_tile()`、`field_tile_size` |
+| 越過櫃台 | manifest `field.reach_over`（地塊特徵）：面對這種格子按確認鍵，當作站在那格上找對象；`InteractionQuery.candidates(origin=)`、`field_step(reach_from=)` |
+| 戰鬥背景 | `battle.creature_screen.backgrounds`：依腳下地塊特徵／場景／開關／變數／天氣／遭遇特徵選背景，第一個符合的列；否則區域的 `battle_background`，再否則 `background`（`BattleDrawMixin._background_by_place`）；編輯器 Creature screens… 有列範本（`ROW_TEMPLATES`） |
+
+### D113（2026-12-17；細節見 DECISION_LOG）
+
+| 類別 | 內容 |
+|---|---|
+| 會帶人走的地板 | manifest `field.slides`、`field.currents`（`runtime/field/forced_movement.py`）；條件欄位共用 `tile_rows.row_fits` |
+| 釣魚、電梯 | `field.fishing` + 世界指令 `FISH`；`LIFT`（`runtime/field/fishing.py`、`lift.py`）。世界指令可以回傳 `EventProgram`，`EventRunner` 當場呼叫它 |
+| 動畫圖塊 | `field.tile_animations`（`tag`、`play`、`pace` + 條件）：`TileSceneView.animation_rows`，有列時每種圖塊各走自己的時鐘 |
+| 編輯器 | 上面的表都在 `editor/tools/field_rows.py`（`TABLES`、`LABELS`、`HELP`）；加一個欄位就加在這裡 |
+| 生物頁面 | `runtime/creature/page_places.py`：同伴頁與背包的位置、顏色；`menu_style.py`：資料頁、圖鑑、資料卡。編輯器的預覽頁由 `moment_of(path, screen_id)` 決定 |
+| 點選 | 生物畫面設定的清單內容在 `editor/menus/creature_picks.picks` |
+| 畫面文字的翻譯 | `presentation/screens/creature.screen_words`：鍵是 `data.screen.<畫面>.<位置>`，有 `id` 的列用 `id` |
+| 尋路 | `navigation_grid` 讀 `_tile_blocking`：遊戲裡的 WALK_TO 與點擊移動會繞過牆 |
+| CALL | 被呼叫的程式最後一個指令就是結尾時也會回到呼叫者（以前要寫 END 或 RETURN） |
+| 多隻對戰 | 資料 `rpg/enemies/encounter_parts.py`；規則 `runtime/session/opponents.py`（位置、客串夥伴、瞄準、換下、用道具）與 `battle_phases.py`（戰鬥轉折，每回合結束時檢查）；畫面 `runtime/creature/battle_doubles.py`（位置、選擇、資訊框）與 `battle_places.py`（視窗位置、滑鼠範圍、退場方向） |
+| 對戰的流程 | `plan_round` → 逐一行動 → `bring_in()` → `close_round()`；套用效果後要重新讀資源（效果會換掉整個值物件） |
+| 對戰的測試 | 從 `tests/creature_stage.py` 開始；真實視窗 `scripts/creature_doubles_live_check.py` |
+| 沒人能打 | 隨機遇敵與釣魚先問 `can_start_wild()`；守衛的視線仍問 `can_meet_wild()`（守衛不一定是要開打） |
+
 ### 下一步的候選（沒有排序，要使用者決定）
 
 1. 頭上名字太長時怎麼顯示（現在縮成「GS2」）。

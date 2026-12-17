@@ -17,7 +17,13 @@ Opened from the field with the pause key when the playable manifest has
 * ``party``: the party screen of the battle (``battle.creature_screen.party``) with a
   SUMMARY / SWITCH / CANCEL window for the chosen creature.
 * ``summary``: ``pages`` (a background per page: info, skills, moves), the creature's picture
-  at ``picture_at`` and its words at the places in ``places`` (see ``SUMMARY_PLACES``).
+  and its words at the places in ``places`` (see ``SUMMARY_PLACES``). ``colours``: ``head``
+  (the title, name and labels) and ``words``. ``owner`` and ``id`` are what its keeper's name
+  and number say (message codes work). ``stats`` are the rows of the second page, ``move_step``
+  how far apart the moves stand, ``exp_labels`` writes the words of the two experience rows.
+  ``type_prefix`` is what the properties shown as its types start with (``type.``).
+  The species' Description is written at ``info.memo``, at most ``memo_rows`` lines of
+  ``memo_width`` pixels.
 * ``bag``: ``pockets`` - ``{"name", "picture", "tag"}`` (an item is in the pocket whose tag
   it carries; the first pocket takes the rest, the capture items go to a pocket tagged
   ``capture``); USE (``cant_use`` is said: the field has no item uses yet), TOSS, CANCEL.
@@ -29,8 +35,11 @@ Opened from the field with the pause key when the playable manifest has
 * ``options``: ``options`` - ``{"id", "label", "values"}``; each kept in the event variable
   ``option.<id>`` (an index; ``text_speed`` sets the field's letters a second through
   ``dialogue.speeds``).
-* ``dex``: ``entries`` (a JSON list of ``{"number", "species", "name", "category", "height",
-  "weight", "text"}``), ``background`` / ``entry_background``, ``ball`` (the caught mark).
+* ``dex``: ``entries`` (rows of ``{"number", "species", "name", "category", "height",
+  "weight", "text"}``, or a JSON file of them; a row needs only its ``species``, and without
+  ``entries`` every species is listed, named and described as its record says),
+  ``background`` / ``entry_background``, ``ball`` (the caught mark), ``colours`` (``head`` and
+  ``words``), ``entry_words_width`` (where an entry's text breaks into lines).
   Seen: a battle met it (``world.bestiary``) or one is owned; owned: one is or was caught.
 * ``navigator``: a list of rows over ``background``, each ``{"label", "screen"}`` (``screen``
   opens as a start menu row does, such as ``region``). The key was ``pokenav`` before; a
@@ -84,6 +93,8 @@ class CreatureMenuScreen(
         self._dex = None
         self.target_item, self.list_cursor_saved = "", 0
         self.teach_lines, self.teach_ask = [], ""  # a TM's lines, then its question
+
+    BAG_ROWS = 6  # the start menu's bag scrolls
 
     def _remember_hp(self):  # no battle: nothing to remember
         return None

@@ -23,6 +23,9 @@ class BattleMenusMixin:
             return
         if self.phase == "command":
             self._grid_input(4)
+            if self.several() and self._pressed("cancel"):  # the one asked before this one
+                self._back_to_previous()
+                return
             if self._pressed("confirm"):
                 [self._open_fight, self._open_bag, self._open_party, self._run][self.cursor]()
         elif self.phase == "fight":
@@ -30,8 +33,8 @@ class BattleMenusMixin:
             self._grid_input(len(moves), attr="list_cursor")
             if self._pressed("cancel"):
                 self.phase = "command"
-            elif self._pressed("confirm") and self.game.out_of_uses_move(self._stage("heroes")):
-                actor = self._stage("heroes")
+            elif self._pressed("confirm") and self.game.out_of_uses_move(self._actor()):
+                actor = self._actor()
                 self.phase = "story"
                 self.say(
                     self.tr(
@@ -43,13 +46,13 @@ class BattleMenusMixin:
                 self.choose(("out_of_uses",))
             elif self._pressed("confirm") and moves:
                 move = moves[min(self.list_cursor, len(moves) - 1)]
-                record = self.game.unit_record(self._stage("heroes"))
+                record = self.game.unit_record(self._actor())
                 if record is not None and self.game.pet_uses_left(record, move) == 0:
                     self.phase = "story"
                     self.say(self.tr("creature.no_pp", "There's no PP left for this move!"))
                     self.act("command")
                     return
-                self.choose(("move", move))
+                self._aim_or_choose(("move", move))
         elif self.phase == "bag":
             items = self._bag_items()
             if self._pressed("cancel"):
@@ -79,9 +82,21 @@ class BattleMenusMixin:
                         )
                         self.act("command")
                         return
-                    self.choose(("ball", item_id))
+                    if self.ball_refused():
+                        self.phase = "story"
+                        self.say(
+                            self.tr(
+                                "creature.too_many_to_catch",
+                                "There's no aiming a ball\nwhile several stand there!",
+                            )
+                        )
+                        self.act("command")
+                        return
+                    self._aim_or_choose(("ball", item_id))
                 else:
-                    self.choose(("item", item_id))
+                    self._aim_or_choose(("item", item_id))
+        elif self.phase == "target":
+            self._target_input()
         elif self.phase == "yesno":
             self._yes_no_input()
         elif self.phase == "party":
@@ -101,7 +116,7 @@ class BattleMenusMixin:
                 return
             pet = slots[self.list_cursor]
             member_id = self.game.pet_member_id(pet)
-            if member_id == self._stage("heroes"):
+            if member_id in self.game.stage_ids("heroes"):
                 self.party_note = self.tr(
                     "creature.already_out",
                     "{name} is already in battle!",
@@ -111,10 +126,20 @@ class BattleMenusMixin:
             if member_id not in self.game.bench_ids("heroes"):
                 self.party_note = self.tr("creature.no_energy", "There's no will to battle!")
                 return
+            if member_id in self._taken_by_others("switch"):
+                self.party_note = self.tr(
+                    "creature.already_chosen",
+                    "{name} has already\nbeen chosen!",
+                    name=self.name(member_id),
+                )
+                return
             if self.forced_switch:  # after a faint: in at once, no turn
                 self.phase = "story"
                 self._switch_in(None, member_id)
-                self.act("command")
+                if self.several():  # another place may be empty too
+                    self._after_several()
+                else:
+                    self.act("command")
                 return
             if self.free_switch:  # before a trainer's next creature: in before it, no turn
                 self.phase = "story"
@@ -191,7 +216,7 @@ class BattleMenusMixin:
         self.choose(("run",))
 
     def _moves(self):
-        actor = self._stage("heroes")
+        actor = self._actor()
         if actor is None:
             return ()
         return tuple(self.game.battle.member(actor).ability_ids)[:4]
@@ -207,8 +232,9 @@ class BattleMenusMixin:
         for rule in db.capture_rules.values():
             balls |= set(rule.capture_items())
         result = []
+        spoken_for = self._taken_by_others("item") + self._taken_by_others("ball")
         for item_id in _owned_item_ids(inventory, db.items):
-            count = inventory.count(item_id)
+            count = inventory.count(item_id) - spoken_for.count(item_id)
             if count <= 0:
                 continue
             item = db.items[item_id]

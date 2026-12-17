@@ -95,6 +95,7 @@ from asteria.editor.records.vocabulary import (
     words,
 )
 from asteria.editor.ui.i18n import english
+from asteria.rpg.data.tag_definitions import ENCOUNTER_TAGS
 
 
 class RecordForm(QScrollArea):
@@ -190,7 +191,7 @@ class RecordForm(QScrollArea):
         if entries:
             entry = deepcopy(entries[-1])
         else:
-            entry = engine_template(key) or deepcopy(LIST_TEMPLATES.get(key, {}))
+            entry = engine_template(key, self.vocabulary) or deepcopy(LIST_TEMPLATES.get(key, {}))
         entries.append(fresh_ids(entry, entries, self))
         self.restructure()
         return entry
@@ -664,6 +665,22 @@ class RecordForm(QScrollArea):
             edit = QLineEdit(str(value or ""))
             edit.textEdited.connect(lambda text: self._set(data, key, text))
             return edit
+        if skey == "lines" and "phase_id" in data:  # the story's lines: one to a row
+            edit = QPlainTextEdit("\n".join(str(line) for line in value))
+            edit.setFixedHeight(64)
+            edit.textChanged.connect(
+                lambda e=edit: self._set(
+                    data, key, [x for x in e.toPlainText().split("\n") if x.strip()]
+                )
+            )
+            return edit
+        if skey == "music" and "phase_id" in data:  # a track of the game, or a key of its own
+            from asteria.editor.events.field_names import sound_pairs
+
+            tracks = [Choice(k, name) for k, name in sound_pairs(self.document)]
+            picker = Picker(tracks, value or "")
+            picker.picked.connect(lambda p=picker: self._set(data, key, p.value() or ""))
+            return picker
         if isinstance(value, list) and is_scalar_list(skey, value):
             if value and all(isinstance(v, (int, float)) for v in value):
                 edit = QLineEdit(", ".join(f"{v:g}" for v in value))
@@ -723,7 +740,10 @@ class RecordForm(QScrollArea):
 
     def vocabulary_tags(self):
         names = self.vocabulary.names()
-        return [Choice(t, tag_label(t, names)) for t in self.vocabulary.tags()]
+        tags = self.vocabulary.tags()
+        if self.category == "encounters":  # what the engine reads there, used already or not
+            tags = tuple(sorted({*tags, *ENCOUNTER_TAGS}))
+        return [Choice(t, tag_label(t, names)) for t in tags]
 
     def _value_choices(self, key):
         # values in words: a stat by its name ("STR", "Critical Rate"), else the id in words

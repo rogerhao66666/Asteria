@@ -170,6 +170,8 @@ class FieldViewMixin:
                 self.game, self.resource_root, self.width, self.height, self.pg
             )
             field = self.manifest.get("field", {})
+            rows = field.get("tile_animations") or ()
+            view.animation_rows = [r for r in rows if isinstance(r, dict)]
             if field.get("jump_shadow"):  # drawn under a player hopping a ledge
                 view.jump_shadow = self.load_image(field["jump_shadow"])
                 view.jump_shadow_offset = float(field.get("jump_shadow_offset", 4.0))

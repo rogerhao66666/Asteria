@@ -20,6 +20,9 @@ class StrikesMixin:
             repeats *= self._roll_count(counts)
         first_rolled = None  # the first strike's first_checks, kept for the later strikes
         strikes = 0
+        spread = offensive and len(targets) > 1 and self.unit_record(actor_id) is not None
+        power *= self.spread_power(ability_id, targets)
+        self.last_target_outcomes = {}
         for _ in range(repeats):
             for (
                 hit
@@ -27,7 +30,9 @@ class StrikesMixin:
                 hit_tags = list(hit["tags"])
                 follow = getattr(definition, "follow_tags", None) or {}
                 hit_tags += [to for have, to in follow.items() if actor_tags.contains(have)]
-                if offensive and hit.get("first_checks") and targets:
+                if spread:  # a creature's move on several: each target rolls for itself
+                    self._roll_spread(actor_id, definition, hit, hit_tags, targets)
+                elif offensive and hit.get("first_checks") and targets:
                     if first_rolled is None:
                         first_rolled = self._roll_hit_checks(
                             actor_id,
@@ -44,7 +49,7 @@ class StrikesMixin:
                             )
                     hit_tags += first_rolled
                     self.last_outcome_tags.update(first_rolled)
-                if offensive and hit.get("checks") and targets:
+                if offensive and hit.get("checks") and targets and not spread:
                     rolled = self._roll_hit_checks(
                         actor_id,
                         hit["checks"],
@@ -75,6 +80,7 @@ class StrikesMixin:
                     )
                 finally:
                     self.battle.action_scale = 1.0
+                    self.battle.target_tags = {}
                     for tag in added:
                         actor_tags.remove(tag)
                 strikes += 1
@@ -90,6 +96,41 @@ class StrikesMixin:
         if counts and strikes and not self._missed(first_rolled or ()):
             self._log("strikes", member_id=str(actor_id), data={"count": strikes})
         return tuple(results)
+
+    def spread_power(self, ability_id, targets):
+        """The power of a hit on several targets at once (the targeting's ``spread_power``)."""
+        definition = self.battle.targeting.definition_for(ability_id)
+        return 1.0 if definition is None or len(targets) < 2 else definition.spread_power
+
+    def _roll_spread(self, actor_id, definition, hit, hit_tags, targets):
+        """The hit's checks against each target on its own (one is missed, another struck
+        critically); the outcome tags then count for that target only."""
+        found = {}
+        for target_id in targets:
+            if not self.battle.is_active(self.battle.member(target_id)):
+                continue
+            rolled = []
+            first = self.last_target_outcomes.get(target_id)
+            for name in ("first_checks", "checks"):
+                if not hit.get(name) or (name == "first_checks" and first is not None):
+                    continue
+                rolled += self._roll_hit_checks(
+                    actor_id,
+                    hit[name],
+                    target_id,
+                    action_tags=(*definition.tags, *hit_tags, *rolled),
+                )
+            if rolled:
+                self._log(
+                    "hit_check",
+                    member_id=str(actor_id),
+                    target_ids=(str(target_id),),
+                    data={"tags": tuple(rolled), "spread": True},
+                )
+            kept = [t for t in first or () if self._missed((t,))]  # missed once: the whole use
+            found[target_id] = tuple(dict.fromkeys((*kept, *rolled)))
+            self.last_target_outcomes[target_id] = set(found[target_id])
+        self.battle.target_tags = found
 
     def _roll_count(self, counts):
         """One count of ``{count: weight}`` by its weight (the battle's dice)."""

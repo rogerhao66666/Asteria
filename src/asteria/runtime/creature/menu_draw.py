@@ -5,10 +5,13 @@ from __future__ import annotations
 from asteria.runtime.creature.battle_style import H, W
 from asteria.runtime.creature.menu_style import (
     CARD_PLACES,
+    DEX_COLOURS,
     OVERLAY_PHASES,
     PLAY_SECONDS,
+    SUMMARY_COLOURS,
     SUMMARY_PLACES,
 )
+from asteria.runtime.creature.page_places import coloured
 from asteria.runtime.pointer import hand_over
 
 
@@ -175,8 +178,8 @@ class CreatureMenuDrawMixin:
             s.blit(background, (0, 0))
         else:
             s.fill((136, 184, 232))
-        white, grey = (248, 248, 248), (112, 112, 112)
-        ink, ink_shadow = (80, 80, 80), (208, 208, 200)
+        colours = coloured(SUMMARY_COLOURS, settings)
+        (white, grey), (ink, ink_shadow) = colours["head"], colours["words"]
         titles = (
             self.tr("creature.summary.info", "INFO"),
             self.tr("creature.summary.skills", "SKILLS"),
@@ -184,27 +187,31 @@ class CreatureMenuDrawMixin:
         )
         self._text(titles[min(self.page, 2)], *places["title"], white, grey)
         number = self._dex_number(pet.species_id)
+        name_x, name_y = places["name"][:2]
         if number:
-            self._text(f"No{number:03d}", *places["number"], white, grey)
+            written = self._text(f"No{number:03d}", *places["number"], white, grey)
+            if places["number"][1] == name_y and places["number"][0] < name_x < written.right + 3:
+                name_x = written.right + 3  # a wide face: the name after the number, not on it
         if self.page in settings.get("name_on_pages", (0, 1, 2)):  # a page may cover them
-            self._text(self.game.pet_display(pet), *places["name"], white, grey)
+            self._text(self.game.pet_display(pet), name_x, name_y, white, grey)
             level = self.tr("creature.level", "Lv{level}", level=pet.level)
             self._text(level, *places["level"], white, grey)
-        picture = self._image("front", pet.species_id, None)
+        picture = self._front_picture(pet.species_id)
         if picture is not None:
             s.blit(picture, picture.get_rect(center=places["picture"]))
         member_id = None
         current, top = self._pet_health(pet, member_id)
         if self.page == 0:
-            owner = self.game.expand_message(
-                str(settings.get("owner", "\\V[player.name]")), plain=True
+            owner = settings.get("owner")
+            owner = (
+                self.player_name()
+                if owner is None
+                else self.game.expand_message(str(owner), plain=True)
             )
             self._text(owner, *places["info.ot"], ink, ink_shadow)
             number = self.game.expand_message(str(settings.get("id", "")), plain=True)
             self._text(number, *places["info.id"], ink, ink_shadow)
-            types = [t[5:].upper() for t in (species.tags if species else ()) if t.startswith(
-                "type.")]  # fmt: skip
-            self._text("/".join(types), *places["info.type"], ink, ink_shadow)
+            self._text(self._types(species), *places["info.type"], ink, ink_shadow)
             if places.get("info.item") is not None:
                 item = pet.held_item_id
                 name = (
@@ -214,6 +221,12 @@ class CreatureMenuDrawMixin:
                 )
                 self._text(name or self.tr("creature.summary.none", "NONE"),
                            *places["info.item"], ink, ink_shadow)  # fmt: skip
+            x, y = places["info.memo"][:2]
+            width = int(settings.get("memo_width", W - 8 - x))
+            about = self.game.description_of(species) if species is not None else ""
+            rows = int(settings.get("memo_rows", 3))
+            for row, line in enumerate(self.wrap(about, width)[:rows]):
+                self._text(line, x, y + row * 14, ink, ink_shadow)
         elif self.page == 1:
             stats = self.game.pet_stats_at(pet)
             names = settings.get("stats") or [
@@ -262,6 +275,21 @@ class CreatureMenuDrawMixin:
                     self._text(f"{label}{left:>3}/{top_uses:>2}", pp_right, y, ink, ink_shadow,
                                anchor="topright")  # fmt: skip
 
+    def _fitted(self, words, room):
+        """``words``, or as much of them as ``room`` pixels hold, ended by two dots."""
+        if self.text_width(words) <= room:
+            return words
+        while words and self.text_width(words + "..") > room:
+            words = words[:-1]
+        return words.rstrip() + ".."
+
+    def _types(self, species):
+        """The types of a species as the summary writes them: its properties that start with
+        ``type_prefix`` (``type.``)."""
+        prefix = str((self.menu.get("summary") or {}).get("type_prefix", "type."))
+        tags = [t for t in (species.tags if species else ()) if t.startswith(prefix)]
+        return "/".join(self.kind_name(t) for t in tags)
+
     def _dex_number(self, species_id):
         for entry in self.dex_entries():
             if entry.get("species") == species_id:
@@ -280,7 +308,7 @@ class CreatureMenuDrawMixin:
         picture = self._bag_picture(pocket.get("picture", ""))
         if picture is not None:
             s.blit(picture, picture.get_rect(center=self.BAG_CENTRE))
-        self._text(pocket.get("name", ""), *self.BAG_POCKET_NAME, (248, 248, 248), (232, 64, 56),
+        self._text(pocket.get("name", ""), *self.BAG_POCKET_NAME, *self.bag_colours["pocket"],
                    anchor="midtop")  # fmt: skip
         arrow = self._bag_art("arrow")
         if arrow is not None and int(self.time * 3) % 2:
@@ -293,10 +321,10 @@ class CreatureMenuDrawMixin:
         db = self.game.project.rpg_database
         items = self.pocket_items()
         left, top, width = self.BAG_LIST
-        ink, ink_shadow = (72, 72, 72), (208, 208, 200)
+        ink, ink_shadow = self.bag_colours["list"]
         rows = [(i, self.game.name_of(db.items[i], i), f"x{n}") for i, n in items]
         rows.append(("", self.tr("creature.close_bag", "CLOSE BAG"), ""))
-        for row, (_item, name, count) in enumerate(rows[self.bag_scroll : self.bag_scroll + 6]):
+        for row, (_item, name, count) in enumerate(rows[self.bag_scroll :][: self.BAG_ROWS]):
             index = self.bag_scroll + row
             y = top + 1 + row * 16
             if self.phase == "bag":
@@ -313,12 +341,13 @@ class CreatureMenuDrawMixin:
             if icon is not None:
                 s.blit(icon, self.BAG_ICON)
             words = self.game.description_of(item) or self.game.name_of(item, item_id)
-            for row, line in enumerate(self.wrap(words, 104)[:3]):
-                y = self.BAG_DESCRIPTION[1] + row * 14
-                self._text(line, self.BAG_DESCRIPTION[0], y, (248, 248, 248), (98, 98, 98))
+            x, top, width, lines = self.BAG_DESCRIPTION
+            for row, line in enumerate(self.wrap(words, width)[:lines]):
+                y = top + row * 14
+                self._text(line, x, y, *self.bag_colours["description"])
         else:
             words = self.tr("creature.menu.close_bag_words", "CLOSE BAG")
-            self._text(words, *self.BAG_DESCRIPTION, (248, 248, 248), (98, 98, 98))
+            self._text(words, *self.BAG_DESCRIPTION[:2], *self.bag_colours["description"])
 
     def _draw_bag_target(self):
         super()._draw_party()
@@ -447,7 +476,8 @@ class CreatureMenuDrawMixin:
             s.fill((200, 72, 64))
             self._window(self.pg.Rect(112, 8, 120, 144), (248, 248, 240), (96, 96, 96))
         rows = self.dex_rows()
-        ink, ink_shadow = (72, 72, 72), (208, 208, 200)
+        colours = coloured(DEX_COLOURS, settings)
+        ink, ink_shadow = colours["words"]
         x, y = settings.get("list_at", (128, 12))
         ball = self._menu_picture(settings.get("ball"))
         fixed = settings.get("cursor_row")
@@ -464,11 +494,13 @@ class CreatureMenuDrawMixin:
             self._text(f"No{int(entry['number']):03d}", x, ty, ink, ink_shadow)
             if owned and ball is not None:
                 s.blit(ball, (x + 36, ty + 3))
-            self._text(entry["name"] if seen else "-----", x + 46, ty, ink, ink_shadow)
+            room = (W - 2 if background is not None else 230) - (x + 46)
+            name = self._fitted(str(entry["name"]), room) if seen else "-----"
+            self._text(name, x + 46, ty, ink, ink_shadow)
             if index == self.list_cursor:
                 self._cursor(x - 8, ty + 2)
         counts = [self.dex_status(e["species"]) for e in self.dex_entries()]
-        white, grey = (248, 248, 248), (112, 112, 112)
+        white, grey = colours["head"]
         sx, sy = settings.get("counts_at", (8, 120))
         self._text(self.tr("creature.dex.seen", "SEEN"), sx, sy, white, grey)
         self._text(str(sum(1 for c in counts if c[0])), sx + 80, sy, white, grey,
@@ -477,7 +509,7 @@ class CreatureMenuDrawMixin:
         self._text(str(sum(1 for c in counts if c[1])), sx + 80, sy + 16, white, grey,
                    anchor="topright")  # fmt: skip
         if rows:
-            picture = self._image("front", rows[self.list_cursor]["species"], None)
+            picture = self._front_picture(rows[self.list_cursor]["species"])
             if picture is not None and self.dex_status(rows[self.list_cursor]["species"])[0]:
                 s.blit(picture, picture.get_rect(center=settings.get("picture_at", (56, 64))))
 
@@ -492,21 +524,29 @@ class CreatureMenuDrawMixin:
         rows = self.dex_rows()
         entry = rows[self.list_cursor]
         owned = self.dex_status(entry["species"])[1]
-        ink, ink_shadow = (72, 72, 72), (208, 208, 200)
-        picture = self._image("front", entry["species"], None)
+        ink, ink_shadow = coloured(DEX_COLOURS, settings)["words"]
+        picture = self._front_picture(entry["species"])
         if picture is not None:
             s.blit(picture, picture.get_rect(center=settings.get("entry_picture_at", (48, 72))))
         x, y = settings.get("entry_text_at", (120, 24))
         self._text(f"No{int(entry['number']):03d}  {entry['name']}", x, y, ink, ink_shadow)
         if owned:
             self._text(str(entry.get("category", "")), x, y + 16, ink, ink_shadow)
-            self._text(self.tr("creature.dex.height", "HT") + "  " + str(entry.get("height", "")),
-                       x, y + 40, ink, ink_shadow)  # fmt: skip
-            self._text(self.tr("creature.dex.weight", "WT") + "  " + str(entry.get("weight", "")),
-                       x, y + 56, ink, ink_shadow)  # fmt: skip
+            measures = (
+                ("height", self.tr("creature.dex.height", "HT")),
+                ("weight", self.tr("creature.dex.weight", "WT")),
+            )
+            for row, (name, label) in enumerate(measures):
+                if name in entry:  # (a game without measures: no row)
+                    self._text(f"{label}  {entry.get(name, '')}", x, y + 40 + row * 16, ink,
+                               ink_shadow)  # fmt: skip
             tx, ty = settings.get("entry_words_at", (16, 104))
             step = int(settings.get("entry_line_height", 14))
-            for row, line in enumerate(str(entry.get("text", "")).split("\n")[:4]):
+            width = int(settings.get("entry_words_width", W - 2 * tx))
+            lines = [w for part in str(entry.get("text", "")).split("\n")
+                     for w in (self.wrap(part, width) if "entry_words_width" in settings or
+                               not self._dex_file() else [part])]  # fmt: skip
+            for row, line in enumerate(lines[:4]):
                 self._text(line, tx, ty + row * step, ink, ink_shadow)
 
     def _draw_save(self):

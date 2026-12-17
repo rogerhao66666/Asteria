@@ -24,7 +24,9 @@ class FieldPlayMixin(FieldEntitiesMixin, FieldSightMixin):
     _grid_heights = None
     _pending_tree_encounter = None
     _story_scene = None
+    forced_floors = None  # ForcedFloors: field.slides / field.currents (the host sets it)
     tile_keys_at = None
+    field_tile_size = (16.0, 16.0)  # a cell of the field's tile map (bind_map_rules)
 
     def set_player_position(self, x, y):
         t = self.player.get(Transform)
@@ -48,15 +50,17 @@ class FieldPlayMixin(FieldEntitiesMixin, FieldSightMixin):
         if controller is not None and self.facing in FACINGS and controller.facing != self.facing:
             controller.facing = self.facing
 
-    def field_step(self, actions=None):
-        """Feed field input; an interaction starts its event program in the foreground runner."""
+    def field_step(self, actions=None, *, reach_from=None):
+        """Feed field input; an interaction starts its event program in the foreground runner.
+        ``reach_from``: the point the action key reaches from instead of the player's own
+        (over a counter, ``field.reach_over``)."""
         if self.mode != "field":
             raise GameSessionError("field input unavailable outside field mode")
         if self.event_busy:
             self.interaction.observe(InputSnapshot(dict(actions or {})))
             return None
         trigger = self.interaction.step(
-            InputSnapshot(dict(actions or {})), self.scene, self.player, self.facing
+            InputSnapshot(dict(actions or {})), self.scene, self.player, self.facing, reach_from
         )
         if trigger is None:
             trigger = self.touch.step(self.scene, self.player)  # doors / transfers walked into
@@ -276,10 +280,12 @@ class FieldPlayMixin(FieldEntitiesMixin, FieldSightMixin):
 
         exclude = {self.player.id} | ({str(walker)} if walker else set())
         solids = CollisionWorld.from_scene(self.scene).blocking_query(exclude=exclude)
-        parts = [self.field_tiles, solids]
+        # the walls every walker of this scene meets, else the ones a plain tile field gave
+        tiles = self._tile_blocking.get(self.scene.id) or self.field_tiles
+        parts = [tiles, solids]
         if self.map_rules is not None:
             parts.append(self.map_rules.block_query("npc"))
-        bounds = self.field_bounds
+        bounds = self.field_bounds or getattr(tiles, "bounds", None)
         if bounds is None:
             points = [
                 (e.get(Transform).x, e.get(Transform).y)
@@ -536,6 +542,27 @@ class FieldPlayMixin(FieldEntitiesMixin, FieldSightMixin):
             known = self._grid_heights = GridHeights(keys_at, over=self.height_over)
         return known
 
+    def player_on_tile(self, tag):
+        """Whether the map tile the player stands on has ``tag`` (False with no tile map)."""
+        keys_at = self.tile_keys_at
+        if keys_at is None or self.player is None:
+            return False
+        transform = self.player.get(Transform)
+        return f"tag:{tag}" in keys_at(transform.x, transform.y)
+
+    def player_tile(self):
+        """The cell of the field's tile map the player stands in."""
+        transform = self.player.get(Transform)
+        width, height = self.field_tile_size
+        return (int(transform.x // width), int(transform.y // height))
+
+    def drawn_standing(self):
+        """Ids of the entities a floor carries along (``field.slides`` / ``currents``): they
+        move without walking."""
+        system = self._grid_movers.get(self.scene.id)
+        carried = self.carried_still | (system.carried if system is not None else set())
+        return carried - set(self.routes.routes)  # (a scripted walk is a walk)
+
     def sprites_over_above(self):
         """Ids of the entities drawn over the map's layers above people."""
         system = self._grid_movers.get(self.scene.id)
@@ -573,15 +600,20 @@ class FieldPlayMixin(FieldEntitiesMixin, FieldSightMixin):
             break
         reserved = {(int(t.x // size), int(t.y // size)), *self.grid_reserved}
         system.heights = self.grid_heights()
+        system.floors = self.forced_floors
+        system.walked = self.routes.routes  # a scripted route has them: no floor takes them
         system.update(self.scene, dt, walls.collides_world_point, reserved)
 
-    def bind_map_rules(self, keys_at):
+    def bind_map_rules(self, keys_at, tile_size=None):
         """Apply the project's map rule set (floor damage, regions...) to the field's tiles.
 
-        ``keys_at(x, y)`` gives the area keys at a point (see ``runtime.map_rules_field``).
+        ``keys_at(x, y)`` gives the area keys at a point (see ``runtime.map_rules_field``);
+        ``tile_size`` is the map's cell in world units (16 x 16 when not given).
         Returns the ``FieldMapRules`` (``None`` when the project defines no rule set).
         """
         self.tile_keys_at = keys_at
+        if tile_size is not None:
+            self.field_tile_size = (float(tile_size[0]), float(tile_size[1]))
         from asteria.runtime.field.map_rules import FieldMapRules
 
         sets = self.project.rpg_database.map_rule_sets

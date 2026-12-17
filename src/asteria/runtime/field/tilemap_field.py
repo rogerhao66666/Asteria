@@ -150,7 +150,8 @@ class TileMapField:
 
         sets = self.session.project.rpg_database.map_rule_sets
         layer = sets[sorted(sets)[0]].region_layer if sets else "regions"
-        self.session.bind_map_rules(tile_area_keys(self.tilemap, self.tileset, layer))
+        cell = (self.tilemap.tile_width, self.tilemap.tile_height)
+        self.session.bind_map_rules(tile_area_keys(self.tilemap, self.tileset, layer), cell)
         # pathfinding (session.find_path / WALK_TO) walks around this map's blocking tiles
         self.session.field_tiles = self.query
         self.session.field_bounds = None

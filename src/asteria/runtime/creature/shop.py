@@ -9,6 +9,8 @@ the bag. Drawn at the game's own resolution (240 x 160) like the start menu
 * ``background``: the buy screen's picture (see-through where the map shows);
   ``money_label``: a picture drawn in the money window; ``places``: ``{name: [x, y]}`` over
   ``PLACES`` (window insides and text spots, in the screen's pixels).
+* ``description`` among the places: two numbers are its corner, four also say how wide its
+  words run and how high they stand.
 * ``map_front_at``: where the cell the player faces shows on the buy screen's map (the
   runtime moves the field's camera so; shop.c: 4 cells in from the top left);
   ``rows``: goods shown at once; ``currency``: the money's mark.
@@ -23,6 +25,7 @@ from asteria.presentation.screens.creature import creature_settings
 from asteria.rpg.items.shops import ShopError
 from asteria.runtime.creature.battle_style import H, W
 from asteria.runtime.creature.menu import CreatureMenuScreen
+from asteria.runtime.creature.page_places import text_box
 from asteria.runtime.pointer import hand_over
 
 PLACES = {  # shop.c's window templates (insides) and print spots, in 240 x 160 pixels
@@ -374,13 +377,13 @@ class CreatureShopScreen(CreatureMenuScreen):
                            anchor="topright")  # fmt: skip
             if index == self.buy_cursor:
                 self._cursor(lx, y + 2)
-        dx, dy = self.places["description"]
+        dx, dy, width, most = text_box(self.places["description"], step=16)
         if self.buy_cursor < len(goods):
             item_id = goods[self.buy_cursor][0]
             item = self.game.project.rpg_database.items.get(item_id)
             text = self.game.description_of(item, "") if item is not None else ""
-            lines = [part for row in text.split("\n") for part in self.wrap(row, 104)]
-            for n, line in enumerate(lines[:3]):  # the description's own lines first
+            lines = [part for row in text.split("\n") for part in self.wrap(row, width)]
+            for n, line in enumerate(lines[:most]):  # the description's own lines first
                 self._text(line, dx, dy + n * 16, letter, shadow)
             icon = self._image("item_icon", item_id, None)
             if icon is not None:

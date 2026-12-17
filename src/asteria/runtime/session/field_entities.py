@@ -179,13 +179,21 @@ class FieldEntitiesMixin:
             return True
         return any(self.pet_standing(pet) for pet in self.battle_pets())
 
+    def can_start_wild(self):
+        """``can_meet_wild``, and the player's side is not empty: ``start_encounter`` refuses a
+        battle nobody stands in."""
+        rules = self.pet_rules
+        actors = rules is None or rules.actors_fight
+        somebody = actors and self.save.rpg_state.party_active_actor_ids or self.battle_pets()
+        return bool(somebody) and self.can_meet_wild()
+
     def step_arrived(self):
         """The player finished a step (a grid cell): roll the area's random encounter.
         Returns the encounter id started, or None."""
         if self.mode != "field" or self.event_busy or not self._map_rules_ready():
             return None
         self.map_rules.update(0.0)  # the areas of the cell just reached
-        if not self.can_meet_wild():
+        if not self.can_start_wild():
             return None
         encounter_id = self.map_rules.roll_encounter(self._step_rng)
         if not encounter_id:

@@ -8,10 +8,12 @@ from asteria.rpg import BattleAction, RpgActorSnapshot
 from asteria.rpg.battle.lifecycle import resolve_escape_chance
 from asteria.rpg.battle.move_choice import choose_move, move_rules_of
 from asteria.rpg.battle.targeting import TargetRelation
+from asteria.runtime.session.battle_phases import BattlePhasesMixin
+from asteria.runtime.session.opponents import OpponentsMixin
 from asteria.runtime.session.support import BattleLogEntry, GameSessionError, _base_relative
 
 
-class TurnsMixin:
+class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
     # -- running away -----------------------------------------------------------------------
     # defaults until something sets them (code may read them first)
     _turn_delay = 0.0
@@ -117,24 +119,26 @@ class TurnsMixin:
             data={"succeeded": result.succeeded, "chance": result.chance},
         )
         if result.succeeded:
-            self._write_battle_heroes_to_save()
-            self._log("battle_finished", data={"winning_sides": (), "defeated_sides": ()})
-            self.mode = "field"
-            self.battle = None
-            self.encounter_id = None
-            self._enemy_ids = ()
-            self.interaction.reset()
+            self.leave_battle("ran")
         return result
 
     def end_turn(self):
         if self.mode != "battle":
             raise GameSessionError("no active battle")
-        self._logged_turn = None
+        logged, self._logged_turn = self._logged_turn, None
         delay, self._turn_delay = self._turn_delay, 0.0
-        result = self.battle.advance_turn(recovery=delay)
+        if logged is not None and logged[1] in self.battle.benched:
+            result = None  # it was called back in its turn: the turn left the order with it
+        else:
+            result = self.battle.advance_turn(recovery=delay)
+        self.run_battle_phases()
+        if self.battle is None:
+            return result  # a phase ended the battle
         self.settle_objectives()
         if self.battle is not None and self.battle.benched:
             self._refill_slots("enemies")  # the foes' bench fills their empty slots at once
+            if self._guest_places and not self._hold_refill:
+                self.refill_guests()
         return result
 
     def settle_objectives(self):
@@ -149,10 +153,15 @@ class TurnsMixin:
         resource = self.rules.knockout_resource_id
         for side in outcome.defeated_sides:
             party = self.battle.parties.get(side)
-            for member in () if party is None else party.members:
-                if resource and self.battle.is_active(member):
+            members = () if party is None else party.members
+            if not any(self.battle.is_active(m) for m in members):
+                continue  # an empty stage alone: the bench may still come in
+            for member in members:
+                # (those waiting on the bench too: nobody comes in for a side that lost)
+                if resource and self.battle.standing(member):
                     pool = member.subject.resources
                     if resource in pool.to_data()["values"]:
+                        pool.get(resource).minimum = 0.0
                         pool.set_current(resource, 0.0)
         return outcome
 
@@ -165,8 +174,16 @@ class TurnsMixin:
         if binding is not None:
             return self.enemy_turn(member_id, binding.ai_id)
         record = self.foe_record(member_id)
+        aimed = None  # (the targets, whether they are settled) of a planned move
         if record is not None:  # a creature: its planned move, else one with uses left
-            planned = getattr(self, "_planned", {}).pop(str(member_id), None)
+            if self._do_besides_move(member_id):
+                return None
+            planned = self._planned.pop(str(member_id), None)
+            if planned is not None and planned not in self.battle.member(member_id).ability_ids:
+                planned = None  # it changed since: it picks among the moves it has now
+            if planned is not None:
+                wanted = (self._planned_targets or {}).pop(str(member_id), None)
+                aimed = self.aim(member_id, planned, wanted)
             ability_id = planned if planned is not None else self._creature_move(member_id)
             if ability_id is None:
                 if self.out_of_uses_move(member_id):
@@ -178,13 +195,14 @@ class TurnsMixin:
             if definition is None or not definition.abilities:
                 return None
             ability_id = definition.abilities[0]
-        targets = self.default_targets(member_id, ability_id)
+        targets, settled = aimed or (self.default_targets(member_id, ability_id), False)
         if not targets:
             return None
         # the same per-hit path as a hero's action: its hits roll their checks (a miss, a
         # critical blow) and the action is logged there
-        offensive = self.ability_relation(ability_id) == TargetRelation.OPPONENT
-        targets, self._forced_cast = self._override_targets(member_id, targets)
+        offensive = self.ability_offensive(ability_id)
+        targets, forced = self._override_targets(member_id, targets)
+        self._forced_cast = forced or settled
         try:
             results = self._repeat_action(member_id, ability_id, targets, offensive, 1)
         finally:
@@ -214,33 +232,46 @@ class TurnsMixin:
         rules = move_rules_of(self._encounter_tags())
         if not rules:
             return self.battle.rng.choice(usable)
-        targets = self.active_hero_ids()
+        targets = self.opponents_of(member_id)
         return choose_move(self, member_id, usable, targets[0] if targets else None, rules)
 
     def _encounter_tags(self):
         encounter = self.project.rpg_database.encounters.get(self.encounter_id or "")
         return tuple(getattr(encounter, "tags", ()) or ())
 
+    _planned = {}  # member id -> the move it chose for this round
+
     def plan_round(self, choices=None):
         """Everyone chooses before the round, as in creature games: ``choices`` gives the
-        heroes' (``{member id: ability id or None}``); every creature foe on the stage picks
-        its move now (used on its turn). The round then goes by the moves' ``priority``, then
-        speed (a speed-ordered scheduler). Returns ``{member id: priority}``."""
+        heroes' (``{member id: ability id or None}``); every creature the game plays (the
+        foes, the player's guests) picks its move now (used on its turn) and whom it aims at,
+        or a change of creature or an item where the encounter's rules say so - those go
+        before any move. The round then goes by the moves' ``priority``, then speed (a
+        speed-ordered scheduler). Returns ``{member id: priority}``."""
         if self.battle is None:
             return {}
+        self._rounds_fought += 1
+        self._between_rounds = False
         registry = self.battle.ability_runtime.registry
-        self._planned = {}
+        self._planned, self._planned_targets = {}, {}
         priorities = {}
         for member_id, ability_id in dict(choices or {}).items():
             definition = registry.get(ability_id) if ability_id else None
             priorities[str(member_id)] = int(getattr(definition, "priority", 0) or 0)
-        for member_id in self.active_enemy_ids():
-            if self.foe_record(member_id) is None:
+        played = [
+            m
+            for m in (*self.active_enemy_ids(), *self.active_hero_ids())
+            if self.foe_record(m) is not None
+        ]
+        priorities.update(self._plan_besides_moves(played))
+        for member_id in played:
+            if member_id in self._foe_plans:
                 continue
-            ability_id = self._creature_move(member_id)
+            ability_id, target = self._game_move(member_id)
             if ability_id is None:
                 continue
             self._planned[member_id] = ability_id
+            self._planned_targets[member_id] = target
             priorities[member_id] = int(getattr(registry.get(ability_id), "priority", 0) or 0)
         scheduler = self.battle.scheduler
         if scheduler is not None and hasattr(scheduler, "set_priorities"):
@@ -254,8 +285,10 @@ class TurnsMixin:
         """
         log = []
         for _ in range(int(limit)):
+            if self.battle is None:  # a phase of the encounter ended it
+                return None, tuple(log)
             actor_id = self.current_turn_actor()
-            if actor_id is None or self.battle.member(actor_id).side != "enemies":
+            if actor_id is None or not self.game_plays(actor_id):
                 if not self.active_hero_ids() and not self.switch_needed("heroes"):
                     self._log(
                         "battle_finished",
@@ -300,7 +333,7 @@ class TurnsMixin:
         actually dropped (when ``before`` was measured), so presentation shows
         what happened rather than a multiplier.
         """
-        if self.ability_relation(ability_id) != TargetRelation.OPPONENT:
+        if not self.ability_offensive(ability_id):
             return ()
         action = BattleAction(actor_id, ability_id, tuple(target_ids))
         after = self._knockout_values(target_ids)

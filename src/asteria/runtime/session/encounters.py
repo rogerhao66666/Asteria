@@ -269,6 +269,10 @@ class EncountersMixin:
             raise GameSessionError(
                 self.tr("battle.no_one", "No one can fight: the party has no creature standing")
             )
+        guests, guest_reserve = self._guest_units(
+            encounter, random.Random(f"{encounter_id}:guests")
+        )
+        heroes += guests
         enemies = []
         enemy_definition_ids = []
         reserve = []
@@ -278,7 +282,7 @@ class EncountersMixin:
             for _ in range(member.count):
                 serial += 1
                 if member.pet_species_id:
-                    unit = self._species_foe_unit(member, serial, foe_rng)
+                    unit = self._species_foe_unit(member, serial, foe_rng, encounter)
                 else:
                     unit = self._enemy_member(member.enemy_id, serial)
                 enemies.append(unit)
@@ -339,17 +343,32 @@ class EncountersMixin:
         if pet_rules is None or not pet_rules.pets_decide_outcome:
             for unit in pet_members:  # a fallen pet unit never decides the fight
                 self.battle.outcome_exempt.add(unit.member_id)
-        slots = pet_rules.battle_slots if pet_rules is not None else 0
+            for unit in guests:
+                self.battle.outcome_exempt.add(unit.member_id)
+        rule_slots = pet_rules.battle_slots if pet_rules is not None else 0
+        self._guest_places = max(1, len(guests) - len(guest_reserve)) if guests else 0
+        slots = encounter.hero_slots or rule_slots  # the encounter's own, else the rules'
+        if encounter.hero_slots and guests:  # a guest takes one of the side's places
+            slots = max(1, encounter.hero_slots - self._guest_places)
+        foe_slots = encounter.foe_slots or rule_slots
+        self._begin_stage(encounter, slots, foe_slots)
         if slots:  # the other creatures of each side wait on the bench (creature party)
-            for unit in pet_members[slots:]:
-                self.battle.bench(unit.member_id)
+            ready = [u for u in pet_members if self.battle.standing(u)] or list(pet_members)
+            first = {u.member_id for u in ready[:slots]}  # those able to fight come first
+            for unit in pet_members:
+                if unit.member_id not in first:
+                    self.battle.bench(unit.member_id)
+        if foe_slots:
             foes = [u for u in enemies if u.member_id in self._species_foes]
-            for unit in foes[slots:]:
+            for unit in foes[foe_slots:]:
                 self.battle.bench(unit.member_id)
-        for member_id in reserve:
+        for member_id in (*reserve, *guest_reserve):
             self.battle.bench(member_id)
-        if slots:
+        if foe_slots:
             self._refill_slots("enemies")  # reserve members never leave the stage empty
+        self.refill_guests()
+        for side in ("heroes", "enemies"):
+            self.stage_places(side)  # who begins where
         for unit in pet_members:
             if unit.member_id not in self.battle.benched:
                 self._pets_sent.add(self.pet_of_member(unit.member_id).instance_id)
@@ -357,6 +376,7 @@ class EncountersMixin:
         self.encounter_background = self._area_battle_background()
         self._enemy_ids = tuple(enemy_definition_ids)
         self._captured = set()
+        self._begin_phases()
         for enemy_id in sorted(set(enemy_definition_ids)):
             self.world.note_enemy(enemy_id, "seen")
         self.mode = "battle"

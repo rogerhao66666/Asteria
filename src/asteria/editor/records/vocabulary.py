@@ -89,6 +89,10 @@ REFERENCES = {  # field name -> vocabulary source
     "composition_id": "gauges",
     "command_pages": "presentation:interaction",  # a battle layout's command menu pages
     "rules_id": None,  # a record's own id
+    "moves": "abilities",
+    "gain_states": "states",
+    "lose_states": "states",
+    "pet_species_id": "store:pet_species",
     "source_ability_id": "abilities",
     "result_ability_id": "abilities",
     "battle_ability": "abilities",
@@ -167,9 +171,9 @@ def is_tag_field(key):
 def is_chance_field(key):
     """0..1 shares shown as percentages."""
     key = str(key)
-    return key in ("chance", "base_chance", "minimum_chance", "maximum_chance") or key.endswith(
-        "_chance"
-    )
+    return key in (
+        "chance", "base_chance", "minimum_chance", "maximum_chance", "below", "heal",
+    ) or key.endswith("_chance")  # fmt: skip
 
 
 # -- technical fields: filled in automatically, shown under Advanced --------------------------
@@ -354,6 +358,29 @@ LABELS = {
     "reserve": "Reserve",
     "moves": "Moves",
     "genes": "Genes",
+    "nickname": "Own Name",
+    "hero_slots": "Player's Creatures At Once",
+    "foe_slots": "Foes At Once",
+    "guests": "Guests",
+    "guest_name": "Guests Come With",
+    "foe_items": "Items The Foes Use",
+    "battle_phases": "Turning Points",
+    "below": "Health At Or Under",
+    "ailing": "When Ailing",
+    "foe": "Which Foe",
+    "hold": "Cannot Be Skipped",
+    "from_round": "From Round",
+    "fallen": "Foes Fallen",
+    "when_switch": "When This Switch Is On",
+    "sets_switch": "Turns This Switch On",
+    "lines": "What Is Said",
+    "gain_states": "States It Gets",
+    "lose_states": "States It Loses",
+    "heal": "Health Given Back",
+    "resource_changes": "Resource Changes",
+    "ending": "Ends The Battle",
+    "exclude_actor": "Never The User",
+    "spread_power": "Strength On Several",
     "max_uses": "Max Uses",
     "experience": "Experience",
     "currencies": "Money",
@@ -593,6 +620,42 @@ HELP = {
     "moves": "The creature's moves here (empty: what its species taught it by its level).",
     "genes": "The creature's own numbers for the stat formulas (iv.attack, nature.speed...); "
     "empty = rolled by the Pet Rules.",
+    "nickname": "A name of its own (empty: its species' name).",
+    "hero_slots": "How many of the player's creatures fight at once in this battle, guests "
+    "counted. 0: as the Pet Rules say (battle slots).",
+    "foe_slots": "How many foes stand on the stage at once in this battle; the rest wait and "
+    "come in when one falls. 0: as the Pet Rules say (battle slots).",
+    "guests": "Creatures that fight beside the player in this battle only. The game plays "
+    "them, and the player does not keep them.",
+    "guest_name": "Who sends the guests out: the battle says so. Empty: the guests are said to "
+    "fight at the player's side.",
+    "foe_items": "Items the foes use on themselves in place of a move: which, how many, and "
+    "when. They never come from the player's bag.",
+    "battle_phases": "Moments that change the fight, each once: at a share of health, from a "
+    "round on, when so many foes have fallen or when a switch is on. Every condition that is "
+    "set must hold. Each can say lines, play music, change the foe or end the battle.",
+    "below": "The foe's health is at most this share of its top (0%: health is not looked at).",
+    "ailing": "Also when the foe has a state this item takes away.",
+    "foe": "The foe's place in the encounter (1 = the first creature). 0: whichever foe stands "
+    "on the stage.",
+    "hold": "The foe's health stops at this share until the moment has come, so one strong blow "
+    "cannot skip it.",
+    "from_round": "From this round on (0: rounds are not looked at).",
+    "fallen": "This many foes have fallen (0: not looked at).",
+    "when_switch": "An event switch that must be on (empty: not looked at).",
+    "sets_switch": "An event switch turned on at this moment, for the story to ask for later.",
+    "lines": "One line of the story each. {name} is the foe.",
+    "gain_states": "States the foe is given at this moment.",
+    "lose_states": "States taken off the foe at this moment.",
+    "heal": "The share of its top health the foe gets back.",
+    "resource_changes": "What is added to the foe's resources and battle counters (a minus "
+    "takes away).",
+    "ending": "Won: the foes leave and the win counts as usual. Ended: the battle just stops, "
+    "nothing won and nothing lost. Lost: the player's side can fight no more.",
+    "exclude_actor": "The one using the skill is never hit: with Targets any and Selection all "
+    "it strikes everyone around.",
+    "spread_power": "How strong each hit is when the skill lands on several at once (1: as "
+    "strong as on one).",
     "max_uses": "How many times the ability can be used before something restores it (a "
     "creature's move keeps its uses between battles; HEAL_PETS restores them). 0 = unlimited.",
     "weight": "Higher = more often, compared with the others.",
@@ -815,7 +878,10 @@ class ProjectVocabulary:
         """Display names by id of jobs, skills, states, items and gear (for tags in words)."""
         if "__names" not in self._cache:
             names = {}
-            sources = ("classes", "abilities", "states", "items", "equipment", "enemies", "actors")
+            sources = (
+                "classes", "abilities", "states", "items", "equipment", "enemies", "actors",
+                "store:pet_species",
+            )  # fmt: skip
             for source in sources:
                 for choice in self.choices(source):
                     names.setdefault(choice.value, choice.label)
@@ -1130,6 +1196,7 @@ _TAG_PREFIXES = (  # prefix -> how the rest reads
     ("vigil.", "Vigil: {}"),
     ("action.", "Action: {}"),
     ("ai.", "AI: {}"),
+    ("move_ai.switch_limit:", "Foes: Changes At Most {}"),
 )
 _OUTCOMES = {
     "outcome.crit": "Result: critical hit",
@@ -1153,6 +1220,15 @@ _PLAIN_TAGS = {
     "gem": "Gem",
     "card": "Card",
     "charm": "Charm",
+    "legendary": "Legendary Encounter",
+    "no_capture": "Capture: Not Allowed",
+    "sure_capture": "Capture: Always Works",
+    "capture_any": "Capture: Even With Several Foes",
+    "move_ai.avoid_useless": "Foes: Skip Useless Moves",
+    "move_ai.finish": "Foes: Finish Off",
+    "move_ai.weigh": "Foes: Weigh The Situation",
+    "move_ai.switch_matchup": "Foes: Change When Badly Matched",
+    "move_ai.switch_hurt": "Foes: Change When About To Fall",
 }
 
 

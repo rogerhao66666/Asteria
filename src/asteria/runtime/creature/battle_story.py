@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from asteria.platform.pygame_battle_ui import font_for_text
+from asteria.runtime.creature.battle_doubles import side_of
 from asteria.runtime.creature.battle_style import (
     BALL_SECONDS,
     BOX_SLIDE,
@@ -103,7 +104,7 @@ class BattleStoryMixin:
         """Lines of ``text`` that fit ``width`` (the message window): its own line breaks
         kept, words moved down whole (a word longer than a line is split by characters,
         which is also how text without spaces - Chinese - wraps)."""
-        width = width or self.MESSAGE_WIDTH
+        width = width or self._message_width()
         lines = []
         for paragraph in str(text).split("\n"):
             line = ""
@@ -139,6 +140,8 @@ class BattleStoryMixin:
         """A unit's top health; remembered, so the story can still draw it after the battle
         itself has ended (the last foe's fall is told after the win is settled)."""
         battle = self.game.battle
+        if member_id in self.forms:  # it changed, but the story has not come to that yet
+            return self.forms[member_id]["maximum"]
         if battle is not None and member_id in battle.members:
             pool = battle.member(member_id).subject.resources
             resource = self.game.rules.knockout_resource_id
@@ -166,7 +169,10 @@ class BattleStoryMixin:
         its box slides in."""
         foe = self._stage("enemies")
         mine = self._stage("heroes")
-        self._lead(mine)
+        foes = self._out("enemies") if self.several() else [foe]
+        own = self.choosers() if self.several() else [mine] if mine is not None else []
+        for member in reversed(own or [mine]):
+            self._lead(member)
         field = self.game.field_weather
         if dict(self.weather_rules.get(field) or {}).get("from_field"):
             self.game.set_battle_weather(field)  # the map's weather: it stays for the battle
@@ -176,7 +182,8 @@ class BattleStoryMixin:
         if self.trainer:
             self.trainer_shown = True
         else:
-            self.visible["enemies"] = foe
+            for member in foes:
+                self.visible[self._place_key(member, "enemies")] = member
         self.act("slide", name="intro", seconds=SLIDE_SECONDS)
         if self.trainer:
             self.say(
@@ -193,30 +200,59 @@ class BattleStoryMixin:
                     "creature.trainer_sent_out",
                     "{trainer} sent out {name}!",
                     trainer=self.trainer_title(),
-                    name=self.name(foe),
+                    name=self._names(foes),
                 ),
                 wait=False,
             )
-            self.act("send_out", side="enemies", member=foe)
+            for member in foes:
+                self.act("send_out", side=self._place_key(member, "enemies"), member=member)
         else:
             if "legendary" in self.tags:
                 line = self.tr(
-                    "creature.legendary_appeared", "{name} appeared!", name=self.name(foe)
+                    "creature.legendary_appeared", "{name} appeared!", name=self._names(foes)
                 )
             else:
-                line = self.tr("creature.appeared", "Wild {name} appeared!", name=self.name(foe))
-            self._cry(foe)
+                line = self.tr(
+                    "creature.appeared", "Wild {name} appeared!", name=self._names(foes)
+                )
+            for member in foes:
+                self._cry(member)
             self.say(line)
-        self.act("box", side="enemies")
-        if mine is not None:
-            self.say(self.tr("creature.go", "Go! {name}!", name=self.name(mine)), wait=False)
-            self.act("send_out", side="heroes", member=mine)
-            self.act("box", side="heroes")
+        for member in foes:
+            self.act("box", side=self._place_key(member, "enemies"))
+        if own:
+            self.say(self.tr("creature.go", "Go! {name}!", name=self._names(own)), wait=False)
+            for member in own:
+                self._tell_out(member, "heroes")
+        for member in self._out("heroes") if self.several() else ():
+            if self.game.is_guest(member):
+                self.say(self._guest_line(member), wait=False)
+                self._tell_out(member, "heroes")
         self.act("mark")
         weather = self.game.battle_weather()
         if weather is not None:
             self._weather_line(weather[0], "started")
         if self.game.battle is not None:
+            if self.game.run_battle_phases():  # a turning point may open the battle
+                self._tell(self.game.drain_battle_log())
+            self._open_round()
+
+    def _tell_out(self, member, side):
+        """Someone comes out of its ball at its place, then its info box slides in."""
+        key = self._place_key(member, side)
+        self.act("send_out", side=key, member=member, hp=self._hp(member))
+        self.act("box", side=key)
+        self.fallen.discard(member)
+
+    def _open_round(self):
+        """After the opening or a round: the commands, or the end a turning point brought."""
+        if self.game.battle is None:
+            self.act("end")
+        elif self.several():
+            self._after_several()
+        elif self.ended_by_phase:
+            self._after_round()
+        else:
             self.act("command")
 
     # -- the party's battle order ----------------------------------------------------------------
@@ -260,7 +296,7 @@ class BattleStoryMixin:
         hp, top = self._foe_hp_share()
         share = max(1, int(hp * 100 / top)) if hp else 0
         name = self.name(member_id)
-        if share > 69 or hp == 0:
+        if share > 69 or hp == 0 or self.several():
             return self.tr("creature.go", "Go! {name}!", name=name)
         if share > 39:
             return self.tr("creature.do_it", "Do it! {name}!", name=name)
@@ -273,12 +309,12 @@ class BattleStoryMixin:
         hp, _top = self._foe_hp_share()
         before = self.foe_hp_mark
         name = self.name(member_id)
-        if before is None or hp >= before or before <= 0:
+        if not self.several() and (before is None or hp >= before or before <= 0):
             return self.tr(
                 "creature.thats_enough", "{name}, that's enough!\nCome back!", name=name
             )
-        lost = (before - hp) * 100 / before
-        if lost <= 29:
+        lost = (before - hp) * 100 / before if before else 0.0
+        if lost <= 29 or self.several():
             return self.tr("creature.come_back", "{name}, come back!", name=name)
         if lost <= 69:
             return self.tr("creature.ok_come_back", "{name}, OK!\nCome back!", name=name)
@@ -344,13 +380,23 @@ class BattleStoryMixin:
             self.rt._sound(self.sounds.get("ball_throw"))
         elif kind == "command":
             self.phase, self.cursor = "command", self.cursor if self.cursor < 4 else 0
-            actor = self._stage("heroes")
+            actor = self._next_chooser() if self.several() else self._stage("heroes")
+            self.chooser = actor
             self.message = self.tr(
                 "creature.what_will",
                 "What will\n{name} do?",
                 name=self.name(actor) if actor else "",
             )
             self.shown_chars = len(self.message)
+            self.step = None
+        elif kind == "round":
+            self.step = None
+            self._play_round()
+        elif kind == "form":
+            self._take_form(step.args["member"])
+        elif kind == "gone":
+            self.visible[step.args["side"]] = self.boxes[step.args["side"]] = None
+            self.throw = None
             self.step = None
         elif kind == "party":
             self.forced_switch = bool(step.args.get("forced"))
@@ -372,11 +418,11 @@ class BattleStoryMixin:
                 cry = str(self.sounds["cry"]).replace("{species}", self._species_key(member))
                 self.rt._sound(cry)
             if member is not None:
-                value = self._hp(member)
+                value = step.args.get("hp", self._hp(member))
                 self.shown_hp[member] = self.target_hp[member] = value
                 self.drop.pop(member, None)
             start = self.time
-            if side == "heroes" and self.back_shown:
+            if side_of(side) == "heroes" and self.back_shown:
                 self.slides["back_out"] = (start, THROW_SECONDS)
                 start += THROW_SECONDS * 0.6
             self.ball = {"start": start, "side": side}
@@ -437,7 +483,7 @@ class BattleStoryMixin:
             start, seconds, _ = self.grow.get(step.args["member"], (0, 0, True))
             if self.time >= start + seconds:
                 self.ball = None
-                self.back_shown = self.back_shown and step.args["side"] != "heroes"
+                self.back_shown = self.back_shown and side_of(step.args["side"]) != "heroes"
                 self.step = None
             return
         if step.kind == "withdraw":

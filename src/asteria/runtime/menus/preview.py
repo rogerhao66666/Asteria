@@ -19,6 +19,7 @@ from pathlib import Path
 from asteria.events.dialogue import ChoiceRequest, DialogueChoice, DialogueLine, DialogueRequest
 from asteria.presentation.screens.creature import creature_battle_on, creature_settings
 from asteria.presentation.screens.menu_layout import base_screen
+from asteria.rpg.enemies.definitions import EncounterDefinition, EncounterMember
 from asteria.runtime.playable_test_runtime import PlayableTestRuntime
 
 
@@ -129,12 +130,18 @@ class MenuPreview:
         self._reset()
         return surface, boxes
 
-    def render_creature(self, screen_id, settings):
+    def render_creature(self, screen_id, settings, sides=1, show="command"):
         """A creature game's screen (``battle.creature_screen``, ``field.creature_menu``...)
         drawn once at its own 240 x 160 with ``settings`` (a ``CreatureScreenSettings``; None:
         the manifest's), for the editor's Creature screens page. The project keeps its own
         record: this one is only lent for the drawing. None when the screen cannot be shown
-        (no encounter, no creature to send out...)."""
+        (no encounter, no creature to send out...). ``sides``: how many creatures of each side
+        the battle is drawn with (2 and more: a battle made up for the drawing); ``show``: the
+        moment of it - ``command``, ``fight`` (the moves), ``yesno``, ``party``, ``bag``, or a ball
+        just leaving ``ball_from_mine`` / ``ball_from_foe`` / ``throw_from``. Of the start menu
+        ``show`` is the page (``summary1`` to ``summary3``, ``bag``, ``card``, ``options``,
+        ``dex``, ``navigator``, ``save``), of the shop ``buy``, ``buy_count`` or
+        ``buy_confirm``."""
         rt = self.runtime
         library = self.project.battle_presentation_library
         records = library._records.setdefault("creature_screen", {})
@@ -144,7 +151,7 @@ class MenuPreview:
         else:
             records[screen_id] = settings
         try:
-            screen = self._creature_screen(screen_id)
+            screen = self._creature_screen(screen_id, sides, show)
             if screen is None:
                 return None
             if screen_id in ("field.creature_menu", "field.creature_shop"):
@@ -177,7 +184,33 @@ class MenuPreview:
         out.blit(surface, (0, 0))
         return out
 
-    def _creature_screen(self, screen_id):
+    def _several_a_side(self, sides):
+        """An encounter of ``sides`` creatures against as many, only lent for the drawing."""
+        species = list(self.project.rpg_database.pet_species) or [""]
+        members = [
+            EncounterMember(pet_species_id=species[i % len(species)], level=5)
+            for i in range(sides)
+        ]
+        return EncounterDefinition(
+            "preview.several", members=members, hero_slots=sides, foe_slots=sides
+        )
+
+    @staticmethod
+    def _battle_moment(screen, show):
+        """Put the opened battle at the moment ``show`` names (see ``render_creature``)."""
+        if show == "fight":
+            screen._open_fight()
+        elif show == "yesno":
+            screen.phase, screen.prompt = "yesno", {"cursor": 0}
+        elif show in ("party", "bag"):
+            screen.phase, screen.list_cursor, screen.pocket = show, 0, 0
+        elif show in ("ball_from_mine", "ball_from_foe"):
+            side = "heroes" if show == "ball_from_mine" else "enemies"
+            screen.ball = {"start": screen.time, "side": side}
+        elif show == "throw_from":
+            screen.throw = {"start": screen.time, "shakes": 0, "caught": False, "member": None}
+
+    def _creature_screen(self, screen_id, sides=1, show="command"):
         rt = self.runtime
         game = rt.game
         self._reset()
@@ -185,23 +218,54 @@ class MenuPreview:
             encounters = tuple(self.project.rpg_database.encounters)
             if not encounters or not creature_battle_on(rt) or not game.party_pets():
                 return None
-            game.start_encounter(encounters[0])
-            rt._frame([], 1 / 60)  # the runtime opens the battle screen
+            known = self.project.rpg_database.encounters
+            # the first fight with a creature in it (this screen is made for those)
+            own = [k for k, e in known.items() if any(m.pet_species_id for m in e.members)]
+            shown = first = (own or encounters)[0]
+            if sides > 1 and self.project.rpg_database.pet_species:
+                made = self._several_a_side(sides)
+                shown = made.encounter_id
+                known[shown] = made
+            try:
+                game.start_encounter(shown)
+                rt._frame([], 1 / 60)  # the runtime opens the battle screen
+            finally:
+                if shown != first:
+                    known.pop(shown, None)
             screen = rt._creature_battle
             if screen is None:
                 return None
-            for _ in range(200):  # the creatures come out, the commands open: no drawing
+            for _ in range(1200):  # the creatures come out, the commands open: no drawing
                 screen.update(1 / 60)
+                step = screen.step
+                if step is not None and step.kind == "text":  # read, with nobody at the keys
+                    screen.step = None
+                if screen.phase == "command" and not screen.steps and screen.step is None:
+                    break
+            for _ in range(60):  # the info boxes come to rest
+                screen.update(1 / 60)
+            self._battle_moment(screen, show)
             screen.draw()
             return screen
         if screen_id == "field.creature_menu":
             from asteria.runtime.creature.menu import CreatureMenuScreen
 
             screen = CreatureMenuScreen(rt)
+            if show.startswith("summary"):
+                if not game.party_pets():
+                    return None
+                screen.phase, screen.summary_pet = "summary", 0
+                screen.page = int(show[-1]) - 1
+            elif show not in ("command", "start"):
+                screen.open(show)
         elif screen_id == "field.creature_shop":
             from asteria.runtime.creature.shop import CreatureShopScreen
 
+            if not game.open_shop_id and self.project.rpg_database.shops:
+                game.open_shop(sorted(self.project.rpg_database.shops)[0])
             screen = CreatureShopScreen(rt)
+            if show in ("buy", "buy_count", "buy_confirm"):
+                screen.phase = show if screen.goods() else "buy"
         elif screen_id == "field.name_input":
             from asteria.runtime.menus.name_input import NameInputScreen
 

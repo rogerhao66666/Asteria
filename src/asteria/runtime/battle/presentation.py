@@ -23,6 +23,7 @@ from asteria.presentation import (
     BattlePresentationScene,
     BattleScreenRuntime,
     BattleUiRenderer,
+    BattleUiTheme,
 )
 from asteria.presentation.battle.ui import BattleUiLayoutProfile
 from asteria.runtime.battle.frame import BattleFrameMixin
@@ -284,7 +285,7 @@ class CanonicalBattleAdapter(BattleTimelineMixin, GeneratedBattleArtMixin, Battl
         return None if profile_id is None else library.require(category, profile_id)
 
     def _theme(self):
-        return self._profile("ui_theme")
+        return self._profile("ui_theme") or BattleUiTheme()  # none of its own: the plain one
 
     def _command_pages(self):
         """The Command Menu Pages record the layout's ``command_pages`` names, else None."""

@@ -37,7 +37,8 @@ from asteria.runtime.session.world_commands import (
 )
 
 NOT_SET = "Not set"
-KEPT_KEYS = ("text_key",)  # a popup's key for its translation (D109): kept, never shown
+# the keys of words' translations (D109), by the words they belong to: kept, never shown
+KEPT_KEYS = {"text_key": "text", "prompt_key": "prompt"}
 FACINGS = ("down", "up", "left", "right")
 EASES = ("linear", "smooth", "ease_in", "ease_out", "cut")
 DIRECTIONS = (("up", "↑"), ("down", "↓"), ("left", "←"), ("right", "→"))
@@ -49,10 +50,11 @@ NUMBERS = frozenset(
 )
 FLAGS = frozenset(
     "permanent temporary active shown party_only protect off count_up show frame_loop "
-    "unlock".split()
+    "unlock relative cancel".split()
 )
 COLORS = frozenset(("color", "tint_color", "text_color", "shadow_color"))
-WRITTEN = frozenset(("text", "title", "nickname", "name", "default", "initial", "value", "points"))
+WRITTEN = frozenset("text title nickname name default initial value points prompt".split())
+SOUNDS = frozenset(("sound", "arrive_sound"))
 CLOSED = {  # argument -> what it can be
     "facing": FACINGS,
     "ease": EASES,
@@ -117,11 +119,14 @@ NEW_NAMES = {  # free names a project makes up: a click makes one
     "key": "key",
 }
 LABELS = {
+    "arrive_sound": "Arrival Sound",
     "asset_id": "Asset",
+    "cancel": "Can Be Cancelled",
     "class_ids": "Jobs",
     "clip_set_id": "Clip Set",
     "duration_ms": "Duration (ms)",
     "over": "Covers",
+    "relative": "Counted From The Player",
     "icon_id": "Icon",
     "instance_id": "Gear",
     "interaction_id": "Interaction",
@@ -144,9 +149,12 @@ LABELS = {
 }
 
 
+COMMANDS = {"LIFT": "Take a Lift"}  # commands whose own name says too little
+
+
 def command_words(command):
     """``GIVE_ITEM`` -> "Give Item"."""
-    return words(str(command).lower())
+    return COMMANDS.get(str(command)) or words(str(command).lower())
 
 
 def argument_label(key):
@@ -182,6 +190,8 @@ def value_words(value, key=None, names=None):
         )
     if isinstance(value, (list, tuple)):
         return " · ".join(value_words(v, key, names) for v in value)
+    if isinstance(value, dict):  # a row of a list (a lift's floor): by its name
+        return str(value.get("label") or value.get("name") or "…")
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
     return str(value)
@@ -561,6 +571,16 @@ class WorldCommandForm(QWidget):
             return _Route(as_list=False)
         if key == "steps":
             return _Route(as_list=True)
+        if key == "floors" and self.document is not None:
+            from asteria.editor.events.lift_floors import LiftFloors
+
+            return LiftFloors(self.document)
+        if key in SOUNDS:
+            from asteria.editor.events.field_names import sound_pairs
+
+            return _Pick(sound_pairs(self.document), open_ended=True)
+        if (command, key) == ("LIFT", "fade"):  # the map goes dark on the way, or not
+            return _Flag()
         if key in NUMBERS or (key == "blend" and (command, key) not in CLOSED_IN):
             return _Number()
         if key in FLAGS:
@@ -627,13 +647,13 @@ class WorldCommandForm(QWidget):
             field = self._field(command, key)
             field.changed.connect(lambda *_a: self.changed.emit())
             self.fields[key] = field
-            wide = isinstance(field, (_Chips, _Route))
+            wide = isinstance(field, (_Chips, _Route)) or key == "floors"
             self.grid.add_row(argument_label(key), field, span=wide)
-        extras, self.kept = {}, {}
+        extras, self.kept, self._kept_words = {}, {}, {}
         for key, value in dict(args or {}).items():
             if key in KEPT_KEYS:  # the Translations page's: kept as it is, not shown
                 self.kept[key] = value
-                self._kept_text = dict(args).get("text")
+                self._kept_words[key] = dict(args).get(KEPT_KEYS[key])
                 continue
             field = self.fields.get(key)
             if field is None or not field.set_value(value):
@@ -656,8 +676,9 @@ class WorldCommandForm(QWidget):
             if value is not None:
                 args[key] = value
         args.update(self.kept)
-        if "text_key" in self.kept and args.get("text") != getattr(self, "_kept_text", None):
-            del args["text_key"]  # its translation was of the old words (as a choice's is)
+        for key, text in self._kept_words.items():
+            if key in args and args.get(KEPT_KEYS[key]) != text:
+                del args[key]  # its translation was of the old words (as a choice's is)
         args.update(parse_world_args(self.other.text()))
         return args
 

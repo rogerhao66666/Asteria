@@ -32,6 +32,7 @@ from asteria.runtime.field.entity_actions import action_clip
 from asteria.runtime.field.grid_actors import GridMover2DComponent
 from asteria.runtime.field.map_rules import tile_area_keys
 from asteria.runtime.field.tile_query import TileMapQuery
+from asteria.runtime.field.tile_rows import row_fits
 from asteria.runtime.field.tilemap_field import AssetResources, tilemap_binding
 from asteria.runtime.scene.camera import Camera2D
 from asteria.runtime.scene.components import (
@@ -108,18 +109,20 @@ class _Animated:
             return False
         return self.time + dt < sum(k.duration for k in clip.keyframes)
 
-    def update(self, dt, position, facing, attacking, stride=0.0, speed=1.0, action_time=None):
+    def update(self, dt, position, facing, attacking, stride=0.0, speed=1.0, action_time=None,
+               still=False):  # fmt: skip
         """``attacking``: the strip a running action asks for (``attack2``, or ``True`` for the
         plain ``attack``). ``action_time``: how far that action is; when it goes back a new one
         began, and the same strip starts over. ``stride`` (world units of one whole walk clip,
         ``Animator2D.stride``): the walk plays by the distance moved, so the feet keep pace with
-        the ground; 0 plays it by its frame times. ``speed`` scales the clip clock."""
+        the ground; 0 plays it by its frame times. ``speed`` scales the clip clock. ``still``: it
+        moves without walking (a floor carries it)."""
         distance = 0.0
         if self.last is not None:
             distance = (
                 (position[0] - self.last[0]) ** 2 + (position[1] - self.last[1]) ** 2
             ) ** 0.5
-        moved = distance > 1e-3
+        moved = distance > 1e-3 and not still
         self.last = position
         if facing:
             self.facing = facing
@@ -168,11 +171,20 @@ class _Animated:
         return clip.keyframes[-1].frame_index
 
 
+# ``field.tile_animations``: rows of ``tag`` (the animated tiles meant, empty: all), ``play``
+# (how their pictures run) and ``pace`` (how many times as fast), with the conditions of
+# ``tile_rows`` but for where a tile lies. The first row that fits a tile counts.
+PLAYS = {"forward": 1.0, "backward": -1.0, "still": 0.0}
+
+
 class TileSceneView:
     # defaults until something sets them (code may read them first)
+    animation_rows = ()  # field.tile_animations (the host sets it)
+    _tile_clocks = {}  # replaced, never filled, until the rows run tiles on clocks of their own
     _below_shown = None
     _covers = None
     player_at = None
+    shake = _shaken = (0.0, 0.0)  # world units the camera trembles by, and did last frame
 
     def __init__(self, session, root, width, height, pygame):
         self.session = session
@@ -263,7 +275,8 @@ class TileSceneView:
 
         sets = self.session.project.rpg_database.map_rule_sets
         layer = sets[sorted(sets)[0]].region_layer if sets else "regions"
-        self.session.bind_map_rules(tile_area_keys(self.tilemap, self.tileset, layer))
+        cell = (self.tilemap.tile_width, self.tilemap.tile_height)
+        self.session.bind_map_rules(tile_area_keys(self.tilemap, self.tileset, layer), cell)
         self._texture_surface = self._texture(self.tile_sheet.texture.asset_id)
         self._frame_rects = {}
         # animated tiles: tile id -> (frame indices, ms per frame); the chunks that hold one are
@@ -274,6 +287,7 @@ class TileSceneView:
             if definition.animation and definition.frame_ms > 0 and "cover" not in definition.tags
         }
         self._tile_clock = 0.0
+        self._tile_clocks = {}  # tile id -> its own clock, once ``animation_rows`` say how it runs
         self._tile_phase = self._animation_phase()  # the frames the chunks are drawn with
         self._animated_chunks = set()
         self._cover_ids = set()
@@ -308,6 +322,15 @@ class TileSceneView:
 
     # -- camera ----------------------------------------------------------------------------------
     def follow(self, dt):
+        """The camera after the player, trembling by ``shake`` (CAMERA_SHAKE)."""
+        self.camera.x -= self._shaken[0]
+        self.camera.y -= self._shaken[1]
+        self._follow(dt)
+        self._shaken = self.shake
+        self.camera.x += self._shaken[0]
+        self.camera.y += self._shaken[1]
+
+    def _follow(self, dt):
         t = self.session.player.get(Transform)
         inset = max(0.0, min(float(self.inset_bottom), self.height / 2))
         view_w, view_h = self.width / self.camera.zoom, (self.height - inset) / self.camera.zoom
@@ -342,6 +365,8 @@ class TileSceneView:
             self.load()
         actions = getattr(self.session, "entity_actions", None)
         running = actions.running if actions is not None else {}
+        standing = getattr(self.session, "drawn_standing", None)
+        standing = standing() if standing is not None else ()
 
         self._sync_tiles()
         self._apply_class_looks()
@@ -387,6 +412,7 @@ class TileSceneView:
                 float(getattr(animator, "stride", 0.0) or 0.0),
                 float(getattr(animator, "speed", 1.0) or 1.0),
                 action_time=None if run is None else run.time,
+                still=entity.id in standing,
             )
         self.follow(dt)
 
@@ -546,7 +572,8 @@ class TileSceneView:
         animation = self._tile_animations.get(tile_id)
         if animation is not None:  # the frame the tile's animation is on now
             frames, frame_ms = animation
-            index = frames[int(self._tile_clock * 1000.0 / frame_ms) % len(frames)]
+            clock = self._tile_clocks.get(tile_id, self._tile_clock)
+            index = frames[floor(clock * 1000.0 / frame_ms) % len(frames)]
             frame = self.tile_sheet.frames[index]
             return self.pg.Rect(frame.x, frame.y, frame.width, frame.height)
         rect = self._frame_rects.get(tile_id)
@@ -651,7 +678,13 @@ class TileSceneView:
             self._chunk_cache.pop((group, cx, cy), None)
 
     def _animation_phase(self):
-        """The frame every tile animation is on now (one entry per distinct animation)."""
+        """The frame every tile animation is on now (one entry per distinct animation; one per
+        tile when each runs by its own clock)."""
+        if self._tile_clocks:
+            return tuple(
+                floor(self._tile_clocks[k] * 1000.0 / m) % len(f)
+                for k, (f, m) in self._tile_animations.items()
+            )
         ms = self._tile_clock * 1000.0
         return tuple(
             sorted({(len(f), m, int(ms / m) % len(f)) for f, m in self._tile_animations.values()})
@@ -663,12 +696,25 @@ class TileSceneView:
         self._tile_clock += max(0.0, float(dt))
         if not self._tile_animations:
             return
+        if self.animation_rows:
+            self._run_tile_clocks(max(0.0, float(dt)))
         phase = self._animation_phase()
         if phase != self._tile_phase:
             self._tile_phase = phase
             for key in self._animated_chunks:
                 self._chunk_cache.pop(key, None)
             self._animated_chunks.clear()
+
+    def _run_tile_clocks(self, dt):
+        """Each animated tile's own clock, at the pace the first row that speaks of it gives
+        (``field.tile_animations``); a tile no row speaks of runs as ever."""
+        scene, context = self.session.scene.name, self.session.save.event_context
+        rows = [r for r in self.animation_rows if row_fits(r, (), scene, context, tag=False)]
+        for tile_id in self._tile_animations:
+            tags = self.tileset.tiles[tile_id].tags
+            row = next((r for r in rows if not r.get("tag") or r["tag"] in tags), {})
+            pace = PLAYS.get(row.get("play"), 1.0) * float(row.get("pace") or 1.0)
+            self._tile_clocks[tile_id] = self._tile_clocks.get(tile_id, 0.0) + dt * pace
 
     def _chunk_surface(self, group, cx, cy):
         """The pixels of one chunk of a layer group (None when it holds nothing); kept in a

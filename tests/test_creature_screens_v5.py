@@ -357,3 +357,221 @@ def test_a_thrown_ball_spins_in_flight_by_the_screens_ball_spin():
     # the editor lists it by name with its help
     assert engine_defaults("battle.creature_screen")["ball_spin"] == BALL_SPIN
     assert "turns a thrown ball" in help_for("battle.creature_screen", ("ball_spin",))
+
+
+def test_the_editor_lists_battle_backgrounds_by_place_with_a_first_row_and_help():
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+
+    from asteria.editor import EditorDocument
+    from asteria.editor.menus.creature_screens_dialog import (
+        ROW_TEMPLATES,
+        CreatureScreensDialog,
+        engine_defaults,
+        help_for,
+    )
+
+    QApplication.instance() or QApplication([])
+    assert engine_defaults("battle.creature_screen")["backgrounds"] == []
+    battle = CreatureScreenSettings("battle.creature_screen", {"background": "bg.png"})
+    dialog = CreatureScreensDialog(EditorDocument(), {"battle.creature_screen": battle})
+    assert dialog.tree.get(("backgrounds",)) == []  # listed by name, empty
+    dialog.tree._add_row(("backgrounds",))  # the first row: every condition, none set
+    row = dialog.tree.get(("backgrounds", 0))
+    assert row == ROW_TEMPLATES["backgrounds"] and row is not ROW_TEMPLATES["backgrounds"]
+    assert {"picture", "tag", "scenes", "weather", "encounter_tag"} <= set(row)
+    dialog.tree._add_row(("backgrounds",))  # the next: a copy of the last
+    assert len(dialog.tree.get(("backgrounds",))) == 2
+    dialog.tree._remove(("backgrounds", 1))
+    dialog.tree.get(("backgrounds", 0)).update(picture="cave.png", tag="cave")
+    dialog._accept()
+    kept = dialog.changes()["battle.creature_screen"].data
+    assert kept["background"] == "bg.png" and kept["backgrounds"][0]["tag"] == "cave"
+    for path in (("backgrounds",), ("backgrounds", 0, "tag"), ("backgrounds", 0, "weather")):
+        words = help_for("battle.creature_screen", path)
+        assert "the first row that fits is drawn" in words and "property of the map tile" in words
+
+
+def test_a_background_row_with_nothing_set_fits_everywhere():
+    from types import SimpleNamespace
+
+    from asteria.editor.menus.creature_screens_dialog import ROW_TEMPLATES
+    from asteria.runtime.creature.battle import CreatureBattleScreen
+
+    context = SimpleNamespace(get_switch=lambda name: False, get_variable=lambda name, d=0: 7)
+    screen = CreatureBattleScreen.__new__(CreatureBattleScreen)
+    screen.tags = set()
+    screen.game = SimpleNamespace(
+        scene=SimpleNamespace(name="Any"),
+        save=SimpleNamespace(event_context=context),
+        field_weather="rain",
+        player_on_tile=lambda tag: False,
+    )
+    screen.settings = {"backgrounds": [dict(ROW_TEMPLATES["backgrounds"], picture="all.png")]}
+    assert screen._background_by_place() == "all.png"  # the editor's new row limits nothing
+
+
+def test_the_words_in_a_screens_settings_follow_the_players_language():
+    """A trainer's name, a menu row, an option's values and a stat's label are listed for
+    translation and drawn in it; ids and pictures are left alone."""
+    from types import SimpleNamespace
+
+    from asteria.presentation.screens.creature import creature_settings, screen_words
+
+    data = {
+        "front": "art/{species}.png",
+        "trainers": {
+            "brask": {"name": "Brask", "sprite": "warden", "defeat_text": ["Oh.", "Go."]}
+        },
+        "state_messages": {"ember": {"applied": "{name} burns."}},
+        "entries": [{"id": "bag", "label": "Bag", "screen": "bag"}],
+        "options": [{"id": "pace", "label": "Pace", "values": ["Slow", "Fast"]}],
+        "summary": {"stats": [["might", "Might", 1, 2, 3, 4], ["pace", ""]]},
+    }
+    screen = "field.creature_menu"
+    base = f"data.screen.{screen}."
+    words = {k.removeprefix(base): v for k, v in screen_words(screen, data).items()}
+    assert words == {
+        "trainers.brask.name": "Brask",
+        "trainers.brask.defeat_text.0": "Oh.",
+        "trainers.brask.defeat_text.1": "Go.",
+        "state_messages.ember.applied": "{name} burns.",
+        "entries.bag.label": "Bag",
+        "options.pace.label": "Pace",
+        "options.pace.values.0": "Slow",
+        "options.pace.values.1": "Fast",
+        "summary.stats.might": "Might",
+    }
+    table = {base + key: f"<{text}>" for key, text in words.items()}
+    manifest = {"field": {"creature_menu": data}}
+    runtime = SimpleNamespace(manifest=manifest, game=SimpleNamespace(data_lookup=table.get))
+    shown = creature_settings(runtime, screen)
+    assert {k: v for k, v in screen_words(screen, shown).items()} == table
+    assert shown["front"] == data["front"] and shown["entries"][0]["screen"] == "bag"
+    assert shown["summary"]["stats"][0] == ["might", "<Might>", 1, 2, 3, 4]
+    runtime.game.data_lookup = None
+    assert creature_settings(runtime, screen) == data
+
+
+def test_the_place_chosen_decides_which_page_is_drawn():
+    from asteria.editor.menus.creature_screens_dialog import engine_defaults, moment_of
+
+    battle, menu, shop = "battle.creature_screen", "field.creature_menu", "field.creature_shop"
+    assert moment_of(("party", "places", "slot1")) == "party"
+    assert moment_of(("bag", "colours", "list")) == "bag"
+    assert moment_of(("layout", "pp_at")) == "fight"
+    assert moment_of(("summary", "places", "info.memo"), menu) == "summary1"
+    assert moment_of(("summary", "places", "skills.exp"), menu) == "summary2"
+    assert moment_of(("summary", "move_step"), menu) == "summary3"
+    assert moment_of(("card", "places", "name"), menu) == "card"
+    assert moment_of(("start_at",), menu) == "start"
+    assert [moment_of(("places", k), shop) for k in ("menu", "list", "quantity", "yes_no")] == [
+        "menu", "buy", "buy_count", "buy_confirm",
+    ]  # fmt: skip
+    listed = engine_defaults(battle)
+    assert listed["party"]["places"]["slot1"] == [8, 24, 80, 56]
+    assert listed["bag"]["places"]["list"] == [112, 16, 120, 128]
+
+
+def test_the_party_and_bag_stand_where_the_project_puts_them():
+    from asteria.runtime.creature.battle_style import W
+    from asteria.runtime.creature.page_places import BAG_PLACES, PARTY_PLACES, PagePlacesMixin
+
+    plain = PagePlacesMixin()
+    plain.settings, plain.colours = {}, {"menu": ((1, 1, 1), (2, 2, 2))}
+    plain._begin_pages()
+    assert plain.PARTY_SLOTS[0] == PARTY_PLACES["slot1"] and len(plain.PARTY_SLOTS) == 6
+    assert plain.BAG_LIST == BAG_PLACES["list"][:3] and plain.BAG_ROWS == 8
+    assert plain.party_colours["message"] == ((1, 1, 1), (2, 2, 2))
+    moved = PagePlacesMixin()
+    moved.colours = plain.colours
+    moved.settings = {
+        "party": {"places": {"slot3": [10, 60, W - 20, 20], "other_bar": [100, 8]}},
+        "bag": {
+            "places": {"list": [20, 20, 100, 64]},
+            "colours": {"list": [[9, 9, 9], [8, 8, 8]]},
+        },
+    }
+    moved._begin_pages()
+    assert moved.PARTY_SLOTS[2] == (10, 60, W - 20, 20)
+    assert moved.PARTY_SLOTS[1] == plain.PARTY_SLOTS[1]
+    assert moved.PARTY_TEXT["wide"][4] == (100, 8) and moved.BAG_ROWS == 4
+    assert moved.bag_colours["list"] == ((9, 9, 9), (8, 8, 8))
+
+
+def test_settings_are_picked_from_the_projects_own_names():
+    """A background's conditions, a menu row's page and a pocket's Property are chosen from
+    lists (and a name of one's own still fits); a new row starts whole."""
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+
+    from asteria.core import Scene
+    from asteria.editor import EditorDocument
+    from asteria.editor.menus.creature_screens_dialog import ROW_TEMPLATES, SettingsTree
+    from asteria.events import EventProgram
+    from asteria.events.program import EventInstruction
+    from asteria.project import Project
+    from asteria.rpg import ItemDefinition
+
+    app = QApplication.instance() or QApplication([])
+    project = Project("Picks")
+    project.add_scene(Scene("Harbour"))
+    project.rpg_database.add_item(ItemDefinition("rope", "Rope", tags=("tool",)))
+    project.event_programs.register(
+        "night", EventProgram((EventInstruction("SET_SWITCH", {"name": "dark", "value": True}),))
+    )
+    document = EditorDocument()
+    document.project = project
+    tree = SettingsTree(document)
+    tree.load({"backgrounds": [], "entries": [], "bag": {"pockets": []}, "dex": {"entries": []}})
+    for path in (("backgrounds",), ("entries",), ("bag", "pockets"), ("dex", "entries")):
+        tree._add_row(path)
+    assert tree.data["dex"]["entries"] == [{"species": ""}]
+    assert tree.data["entries"] == [ROW_TEMPLATES["entries"]]
+
+    def offered(*path):
+        box = tree.fields[path]
+        return {box.itemData(i) for i in range(box.count())}
+
+    assert "dark" in offered("backgrounds", 0, "switch")
+    assert {"", "rain", "fog"} <= offered("backgrounds", 0, "weather")
+    assert {"party", "dex", "close"} <= offered("entries", 0, "screen")
+    assert {"", "capture", "tool"} <= offered("bag", "pockets", 0, "tag")
+    tree.fields[("backgrounds", 0, "switch")].setCurrentText("dark")
+    tree.fields[("entries", 0, "screen")].setCurrentText("dex")
+    tree.fields[("backgrounds", 0, "scenes")].menu().actions()[0].setChecked(True)
+    assert tree.data["backgrounds"][0]["switch"] == "dark"
+    assert tree.data["backgrounds"][0]["scenes"] == ["Harbour"]
+    assert tree.data["entries"][0]["screen"] == "dex"
+    tree.fields[("bag", "pockets", 0, "tag")].setEditText("mine")
+    assert tree.data["bag"]["pockets"][0]["tag"] == "mine"
+    assert app is not None
+
+
+def test_the_translation_page_lists_the_words_of_the_creature_screens():
+    from asteria.editor.project.data_translation import SCREENS_GROUP, data_groups
+    from asteria.project import Project
+
+    project = Project("Words")
+    if project.battle_presentation_library is None:
+        project.battle_presentation_library = BattlePresentationLibrary()
+    menu = {"entries": [{"id": "bag", "label": "Bag", "screen": "bag"}]}
+    project.battle_presentation_library.set(
+        "creature_screen",
+        "field.creature_menu",
+        CreatureScreenSettings("field.creature_menu", menu),
+    )
+    groups = dict(data_groups(project))
+    assert groups[SCREENS_GROUP] == [("data.screen.field.creature_menu.entries.bag.label", "Bag")]
+
+
+def test_the_translation_page_lists_what_an_encounter_says():
+    from asteria.editor.project.data_translation import ENCOUNTERS_GROUP, data_groups
+    from asteria.project import Project
+    from asteria.rpg import EncounterDefinition, EncounterMember
+
+    project = Project("Words")
+    fang = EncounterMember(pet_species_id="wolf", level=5, nickname="Fang")
+    project.rpg_database.add_encounter(EncounterDefinition("ridge", members=[fang]))
+    groups = dict(data_groups(project))
+    assert groups[ENCOUNTERS_GROUP] == [("data.encounter.ridge.member1.nickname", "Fang")]

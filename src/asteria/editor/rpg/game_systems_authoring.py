@@ -432,6 +432,13 @@ FORMS = {
         F("display_name", "Name", "text", default=""),
         F("icon_id", "Icon", "icon", default=""),
         F(
+            "description",
+            "Description",
+            "multiline",
+            default="",
+            help="Shown on the first page of its summary",
+        ),
+        F(
             "stats",
             "Level 1 Stats",
             "amounts",

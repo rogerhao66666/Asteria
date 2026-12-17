@@ -60,7 +60,7 @@ class BattlePartyMixin:
             return
         s.blit(background, (0, 0))
         pets = self._party()
-        letter, shadow = (248, 248, 248), (112, 112, 112)
+        letter, shadow = self.party_colours["words"]
         for index in range(6):
             x, y, _w, _h = self.PARTY_SLOTS[index]
             kind = "main" if index == 0 else "wide"
@@ -115,7 +115,10 @@ class BattlePartyMixin:
             s.blit(message, self.PARTY_MESSAGE)
         text = self.party_note or self.tr("creature.choose", "Choose a creature.")
         self._text(
-            text, self.PARTY_MESSAGE[0] + 8, self.PARTY_MESSAGE[1] + 8, *self.colours["menu"]
+            text,
+            self.PARTY_MESSAGE[0] + 8,
+            self.PARTY_MESSAGE[1] + 8,
+            *self.party_colours["message"],
         )
         _ = pg
 
@@ -235,8 +238,7 @@ class BattlePartyMixin:
         self._text(
             pockets[self.pocket],
             *self.BAG_POCKET_NAME,
-            (248, 248, 248),
-            (232, 64, 56),
+            *self.bag_colours["pocket"],
             anchor="midtop",
         )
         arrow = self._bag_art("arrow")
@@ -246,10 +248,10 @@ class BattlePartyMixin:
         items = self._bag_items()
         db = self.game.project.rpg_database
         left, top, width = self.BAG_LIST
-        ink, ink_shadow = (72, 72, 72), (208, 208, 200)
+        ink, ink_shadow = self.bag_colours["list"]
         rows = [(i, db.items[i].display_name, f"x{n}") for i, n in items]
         rows.append(("", self.tr("creature.close_bag", "CLOSE BAG"), ""))
-        for i, (_item, name, count) in enumerate(rows[:8]):
+        for i, (_item, name, count) in enumerate(rows[: self.BAG_ROWS]):
             y = top + 1 + i * 16
             self._text(name, left + 8, y, ink, ink_shadow)
             if count:
@@ -264,9 +266,10 @@ class BattlePartyMixin:
                 s.blit(icon, self.BAG_ICON)
             # Players See It and the player's language, as the shop (game.description_of)
             words = self.game.description_of(item, "") or item.display_name
-            for i, line in enumerate(self.wrap(words, 104)[:3]):
-                y = self.BAG_DESCRIPTION[1] + i * 14
-                self._text(line, self.BAG_DESCRIPTION[0], y, (248, 248, 248), (98, 98, 98))
+            x, top, width, lines = self.BAG_DESCRIPTION
+            for i, line in enumerate(self.wrap(words, width)[:lines]):
+                y = top + i * 14
+                self._text(line, x, y, *self.bag_colours["description"])
 
     def font_cursor(self, x, y):
         letter, shadow = self.colours["menu"]

@@ -165,6 +165,8 @@ class GameSessionRuntime(
         self.player_drawn_height = 0  # the last height that was not 0: how the player is drawn
         self.height_over = frozenset()  # field.height_over: drawn over the layers above people
         self.grid_reserved = ()  # cells the player's grid walk holds (column, row)
+        self.fishing_request = None  # FISH: the rod asked for ("" any), for the host
+        self.carried_still = set()  # the player while a floor carries them (field.slides...)
         self.player_lift = 0.0  # how high the player is off the ground (a ledge hop)
         self.area_music = ""  # the music of the map area the player is in ('' = none)
         self.area_title_shown = ""  # the last area name shown (reset by a scene change)

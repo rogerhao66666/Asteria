@@ -23,6 +23,7 @@ from PySide6.QtCore import QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -42,6 +43,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from asteria.editor.menus.creature_picks import picks, scene_names
+from asteria.editor.records.vocabulary import words
+from asteria.editor.ui.fit import ValueCombo
 from asteria.editor.ui.i18n import translate
 from asteria.presentation.screens.creature import RESOLUTION, SCREENS, CreatureScreenSettings
 
@@ -54,25 +58,57 @@ def _listed(places):
     return {k: (list(v) if v is not None else None) for k, v in places.items()}
 
 
+def _pairs(colours):
+    return {k: [list(letter), list(shadow)] for k, (letter, shadow) in colours.items()}
+
+
 def engine_defaults(screen_id):
     """The settings a screen draws with when the project says nothing: listed so an author
     can change them by name (the battle's places and text colours, the start menu's summary
     and trainer card places, the shop's windows, the name screen's letter pages)."""
     if screen_id == "battle.creature_screen":
         from asteria.runtime.creature.battle import COLOURS, LAYOUT
+        from asteria.runtime.creature.battle_doubles import BattleDoublesMixin
         from asteria.runtime.creature.battle_style import BALL_SPIN
+        from asteria.runtime.creature.page_places import (
+            BAG_COLOURS,
+            BAG_PLACES,
+            PARTY_COLOURS,
+            PARTY_PLACES,
+        )
 
         return {
             "layout": {k: list(v) for k, v in LAYOUT.items()},
-            "colours": {k: [list(a), list(b)] for k, (a, b) in COLOURS.items()},
+            "colours": _pairs(COLOURS),
             "ball_spin": BALL_SPIN,
+            "backgrounds": [],
+            "strips": [],
+            "small_box": {
+                word: {k: list(v) for k, v in places.items()}
+                for word, places in BattleDoublesMixin.SMALL_POINTS.items()
+            },
+            "narrow_box": {
+                word: {k: list(v) for k, v in places.items()}
+                for word, places in BattleDoublesMixin.NARROW_POINTS.items()
+            },
+            "party": {"places": _listed(PARTY_PLACES), "colours": _pairs(PARTY_COLOURS)},
+            "bag": {"places": _listed(BAG_PLACES), "colours": _pairs(BAG_COLOURS)},
         }
     if screen_id == "field.creature_menu":
-        from asteria.runtime.creature.menu_style import CARD_PLACES, SUMMARY_PLACES
+        from asteria.runtime.creature.menu_style import (
+            CARD_PLACES,
+            DEX_COLOURS,
+            SUMMARY_COLOURS,
+            SUMMARY_PLACES,
+        )
 
         return {
-            "summary": {"places": _listed(SUMMARY_PLACES)},
+            "summary": {
+                "places": _listed(SUMMARY_PLACES),
+                "colours": _pairs(SUMMARY_COLOURS),
+            },
             "card": {"places": _listed(CARD_PLACES)},
+            "dex": {"colours": _pairs(DEX_COLOURS)},
         }
     if screen_id == "field.creature_shop":
         from asteria.runtime.creature.shop import PLACES
@@ -83,6 +119,49 @@ def engine_defaults(screen_id):
 
         return {"pages": [{"label": p["label"], "rows": list(p["rows"])} for p in DEFAULT_PAGES]}
     return {}
+
+
+ROW_TEMPLATES = {  # the first row of a table that starts empty, by the table's name
+    "backgrounds": {
+        "picture": "ui/picture.png",
+        "tag": "",
+        "unless_tag": "",
+        "scenes": [],
+        "switch": "",
+        "variable": "",
+        "value": 0,
+        "weather": "",
+        "encounter_tag": "",
+    },
+    "strips": {
+        "species": "*",
+        "side": "both",
+        "frames": 4,
+        "seconds": 0.15,
+        "scale": 1.0,
+        "flip": False,
+    },
+    "entries": {"id": "", "label": "New Row", "screen": "bag", "switch": ""},
+    "pockets": {"name": "New Pocket", "picture": "", "tag": ""},
+    "badges": {"switch": "", "picture": "ui/picture.png", "at": [0, 0]},
+    "options": {"id": "new_option", "label": "New Option", "values": ["Off", "On"]},
+    "badge_switches": "",
+    ("dex", "entries"): {"species": ""},
+}
+
+
+def row_choices(document, path):
+    """``[(value, words)]`` a field of a table's row is picked from, or None (typed): an
+    animated picture's species and side."""
+    if len(path) != 3 or path[0] != "strips":
+        return None
+    if path[2] == "side":
+        return [("both", "Both"), ("front", "Front"), ("back", "Back")]
+    if path[2] == "species":
+        project = getattr(document, "project", None)
+        species = {} if project is None else project.rpg_database.pet_species
+        return [("*", "Every species"), *((k, species[k].display_name or k) for k in species)]
+    return None
 
 
 MODULES = {  # where each screen's settings are described (the help shown in the editor)
@@ -108,7 +187,8 @@ def help_for(screen_id, path):
     if module is None:
         return ""
     words = " ".join((importlib.import_module(module).__doc__ or "").split())
-    keys = [k for k in path if isinstance(k, str)]
+    # (every place of a side with several is told of with the first of two)
+    keys = [re.sub(r"^(?:foe|mine)\d+of\d+_", "foe1of2_", k) for k in path if isinstance(k, str)]
     sentences = re.split(r"(?<=\.)\s+|;\s+|\s\*\s", words)  # sentences, clauses, bullets
     for depth in range(len(keys) - 1, -1, -1):  # the deepest key first
         key, parents = keys[depth], keys[:depth]
@@ -157,6 +237,61 @@ def is_point(key, value, parent_key=""):
         return parent_key == "places"
     named = str(key) == "at" or str(key).endswith(("_at", "_box"))
     return numbers and (named or parent_key in ("layout", "places"))
+
+
+def sides_of(path):
+    """How many creatures a side the setting at ``path`` is about: ``foe1of2_at`` 2, the small
+    info boxes 2, the narrow ones 3, anything else 1."""
+    for key in path or ():
+        found = re.fullmatch(r"(?:foe|mine)\d+of(\d+)_(?:at|box)", str(key))
+        if found:
+            return int(found[1])
+        if str(key) in ("small_box", "healthbox_foe_small", "healthbox_mine_small"):
+            return 2
+        if str(key) in ("narrow_box", "healthbox_foe_narrow", "healthbox_mine_narrow"):
+            return 3
+    return 1
+
+
+FIRST_MOMENT = {  # what of a screen is drawn when nothing of it is chosen
+    "battle.creature_screen": "command",
+    "field.creature_menu": "start",
+    "field.creature_shop": "menu",
+}
+MENU_PAGES = ("bag", "card", "options", "dex", "navigator", "save")  # the start menu's tables
+
+
+def moment_of(path, screen_id="battle.creature_screen"):
+    """The moment of a screen that shows the place at ``path``. The battle's: the moves, the
+    yes / no box, a ball leaving a hand, the party, the bag, else the commands. The start
+    menu's: the page the setting is about. The shop's: its first window, the goods, how many,
+    the question. "" for a place every moment shows."""
+    key, table = (str(path[-1]), str(path[0])) if path else ("", "")
+    if screen_id == "field.creature_menu":
+        if table == "summary":
+            page = {"skills": 2, "stats": 2, "exp_labels": 2, "moves": 3, "move_step": 3}
+            named = next((page[w] for w in map(str, path[1:]) for w in (w.split(".")[0],)
+                          if w in page), 1)  # fmt: skip
+            return f"summary{named}"
+        return table if table in MENU_PAGES else "start"
+    if screen_id == "field.creature_shop":
+        if table == "places" and key == "menu":
+            return "menu"
+        if table == "places" and key in ("in_bag", "quantity"):
+            return "buy_count"
+        return "buy_confirm" if table == "places" and key == "yes_no" else "buy"
+    if screen_id != "battle.creature_screen":
+        return ""
+    if table in ("party", "bag"):
+        return table
+    if table == "layout":
+        if key in ("yes_no", "ball_from_mine", "ball_from_foe", "throw_from"):
+            return "yesno" if key == "yes_no" else key
+        if re.fullmatch(r"move\d_at|move_info_box|pp_at|pp_count_at|type_at", key):
+            return "fight"
+        if re.fullmatch(r"command\d_at|commands_box", key):
+            return "command"
+    return ""
 
 
 def is_colour(key, value, parent_key=""):
@@ -423,6 +558,25 @@ class SettingsTree(QTreeWidget):
             box.setValue(value)
             box.valueChanged.connect(store)
             return box
+        if key == "scenes" and isinstance(value, list):
+            from asteria.editor.tools.field_rows import ScenesField
+
+            field = ScenesField(scene_names(self.document), value)
+            field.changed.connect(lambda: store(list(field.chosen)))
+            return field
+        choices = row_choices(self.document, path)
+        if choices is not None:
+            box = QComboBox()
+            for choice, shown in choices:
+                box.addItem(translate(shown), choice)
+            if box.findData(value) < 0:
+                box.addItem(str(value), value)
+            box.setCurrentIndex(box.findData(value))
+            box.activated.connect(lambda _i, b=box: store(b.currentData()))
+            return box
+        offer = picks(self.document, path, self.data) if isinstance(value, str) else None
+        if offer is not None:
+            return self._pick(value, offer, store)
         if isinstance(value, str):
             kind = file_kind(key, value)
             if kind in ("image", "sound"):
@@ -449,10 +603,10 @@ class SettingsTree(QTreeWidget):
             pair = QWidget()
             row = QHBoxLayout(pair)
             row.setContentsMargins(0, 0, 0, 0)
-            fields = [ColorField(), ColorField()]
+            fields = [ColorField(clearable=False), ColorField(clearable=False)]
             for colour, field in zip(value, fields, strict=True):
                 field.setColor(colour)
-                row.addWidget(QLabel("letter" if field is fields[0] else "shadow"))
+                row.addWidget(QLabel("Text" if field is fields[0] else "Shadow"))
                 row.addWidget(field)
 
             def both():
@@ -462,6 +616,19 @@ class SettingsTree(QTreeWidget):
                 field.changed.connect(both)
             return pair
         return None
+
+    def _pick(self, value, offer, store):
+        """A list to choose from that also takes a name written in it."""
+        pairs, none, new = offer
+        combo = ValueCombo()
+        combo.setEditable(True)
+        combo.setProperty("i18n_choices", True)
+        if new:
+            combo.offer_new(f"New {words(new)}", f"new_{new}")
+        combo.set_choices(pairs, none=none)
+        combo.setCurrentText(value)
+        combo.currentTextChanged.connect(lambda _t: store(combo.currentText().strip()))
+        return combo
 
     def _set(self, path, value):
         target = self.data
@@ -502,7 +669,8 @@ class SettingsTree(QTreeWidget):
 
     def _add_row(self, path):
         rows = self.get(path)
-        rows.append(copy.deepcopy(rows[-1]) if rows else "")
+        first = ROW_TEMPLATES.get(path) or ROW_TEMPLATES.get(path[-1] if path else "", "")
+        rows.append(copy.deepcopy(rows[-1] if rows else first))
         self.rebuild()
         self.edited.emit()
 
@@ -575,6 +743,8 @@ class CreatureScreensDialog(QDialog):
         self.convert = convert  # () -> {screen_id: CreatureScreenSettings} (the manifest's)
         # (screen_id, settings) -> QPixmap of the screen drawn by the game, or None
         self.render = render
+        self.sides = 1  # how many creatures a side the battle is drawn with (sides_of)
+        self.moment = "command"  # what of the battle is drawn (moment_of)
         self.drawn = QPixmap()
         self.redraw = QTimer(self)
         self.redraw.setSingleShot(True)
@@ -665,6 +835,7 @@ class CreatureScreensDialog(QDialog):
         self.enabled.blockSignals(False)
         defaults = engine_defaults(self.screen_id)
         self.tree.screen_id = self.screen_id
+        self.sides, self.moment = 1, FIRST_MOMENT.get(self.screen_id, "")
         self.drawn = QPixmap()  # another screen: drawn again
         self.help.setText("")
         self.tree.setEnabled(has)
@@ -693,9 +864,37 @@ class CreatureScreensDialog(QDialog):
     def _points(self):
         chosen = self.tree.currentItem()
         chosen = chosen.data(0, Qt.UserRole) if chosen is not None else None
-        self.canvas.show_points(self._picture(), self.tree.points(), chosen)
+        points = self.tree.points()
+        if self.screen_id in FIRST_MOMENT:  # the dots of what is drawn
+            points = [p for p in points if p[0] == chosen or self._drawn_with(p[0])]
+        self.canvas.show_points(self._picture(), points, chosen)
         if self.render is not None:
             self.redraw.start()
+
+    ALONE = ("at", "box", "name", "level", "hp", "hp_text")  # one creature's own places
+
+    def _drawn_with(self, path):
+        """Whether the battle now drawn shows the place at ``path``: a lone creature's places
+        with one a side, else those of that many, and a window's or a ball's at its moment."""
+        key = str(path[-1])
+        moment = moment_of(path, self.screen_id)
+        if self.screen_id != "battle.creature_screen":
+            return moment in ("", self.moment)
+        if path[0] in ("party", "bag"):  # (inside a slot: counted from its corner, no dot)
+            return moment == self.moment and not key.startswith(("first_", "other_"))
+        if self.moment in ("party", "bag"):
+            return False
+        if path[0] != "layout":
+            return path[0] not in (
+                "small_box",
+                "narrow_box",
+            )  # (counted from a box's corner: no dot of its own)
+        alone = key == "exp" or any(key == f"{s}_{p}" for s in ("foe", "mine") for p in self.ALONE)
+        if alone:
+            return self.sides == 1
+        if re.match(r"(?:foe|mine)\d+of\d+_", key):
+            return sides_of(path) == self.sides
+        return moment in ("", self.moment)
 
     def _picture(self):
         """The screen drawn by the game, else its ``background`` picture, else nothing."""
@@ -716,7 +915,10 @@ class CreatureScreensDialog(QDialog):
             return
         settings = self.work.get(self.screen_id)
         try:
-            drawn = self.render(self.screen_id, settings)
+            more = {"sides": self.sides} if self.sides > 1 else {}
+            if self.moment and self.moment != FIRST_MOMENT.get(self.screen_id):
+                more["show"] = self.moment
+            drawn = self.render(self.screen_id, settings, **more)
         except Exception as error:  # noqa: BLE001 - a half-typed setting: the dots stay
             drawn = None
             self.status.setText(f"Could not draw the screen: {error}")
@@ -729,6 +931,14 @@ class CreatureScreensDialog(QDialog):
         self.canvas.chosen = path
         self.canvas.update()
         self.help.setText(help_for(self.screen_id, path) if path else "")
+        if not path:
+            return
+        asked = (sides_of(path), moment_of(path, self.screen_id) or self.moment)
+        if asked[1] in ("party", "bag") and str(path[0]) == "layout":
+            asked = (asked[0], "command")  # back from the party to the battle
+        if asked != (self.sides, self.moment):  # drawn as the place needs it to be seen
+            self.sides, self.moment = asked
+            self._points()
 
     def _canvas_picked(self, path):
         item = self.tree.item_of(path)

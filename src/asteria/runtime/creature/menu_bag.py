@@ -64,7 +64,7 @@ class CreatureMenuBagMixin:
         if self._pressed("move_down"):
             self.list_cursor = min(count - 1, self.list_cursor + 1)
         self.bag_scroll = min(self.bag_scroll, self.list_cursor)
-        self.bag_scroll = max(self.bag_scroll, self.list_cursor - 5)
+        self.bag_scroll = max(self.bag_scroll, self.list_cursor + 1 - self.BAG_ROWS)
         if self._pressed("cancel"):
             self._back()
         elif self._pressed("confirm"):

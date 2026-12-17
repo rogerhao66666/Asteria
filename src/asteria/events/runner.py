@@ -12,6 +12,7 @@ from asteria.events.dialogue import (
     DialogueRequest,
     DialogueRuntimeState,
 )
+from asteria.events.program import EventInstruction, EventProgram
 from asteria.events.registry import EventProgramRegistry
 from asteria.events.state import EventVMStatus
 from asteria.events.vm import EventVM
@@ -58,6 +59,8 @@ class EventRunner:
         # (program_id, EventSequence); foreground (blocking) ones hold the program
         self.sequences: list = []
         self.background_tweens: list = []
+        # programs a world command made up for this event (LIFT): id -> EventProgram
+        self.inline: dict = {}
 
     @property
     def local_scope(self):
@@ -126,7 +129,14 @@ class EventRunner:
                     EventVMStatus.STOPPED,
                 }
             )
+            or self._called_and_done
         )
+
+    @property
+    def _called_and_done(self):
+        """A called program ended by itself: its caller goes on at the next update."""
+        done = self.vm is not None and self.vm.state.status == EventVMStatus.COMPLETED
+        return done and bool(self.call_stack)
 
     @property
     def waiting(self) -> bool:
@@ -149,6 +159,7 @@ class EventRunner:
         scope = str(local_scope_id or source_entity_id)
         self.dialogue.clear()
         self.call_stack.clear()
+        self.inline = {}
         for _, sequence in self.sequences:
             sequence.cancel()
         self.sequences = []
@@ -203,7 +214,11 @@ class EventRunner:
             "IF_FALSE_SKIP",
         }
 
-        while self.vm.state.status == EventVMStatus.RUNNING:
+        while True:
+            if self.vm.state.status != EventVMStatus.RUNNING:
+                if self._complete_or_return():  # a called program's last command was its end
+                    continue
+                break
             result = self.vm.step()
             instruction = result.instruction
             if instruction is None:
@@ -239,7 +254,9 @@ class EventRunner:
                 break
 
             if instruction.opcode == "WORLD":
-                self._dispatch_world_command(instruction)
+                made = self._dispatch_world_command(instruction)
+                if isinstance(made, EventProgram):  # a command that is a program of its own
+                    self._call_inline(made)
                 continue
 
             if instruction.opcode == "SEQUENCE":
@@ -267,13 +284,23 @@ class EventRunner:
 
         return tuple(passthrough)
 
+    def _program(self, program_id):
+        return self.inline.get(program_id) or self.registry.require(program_id)
+
+    def _call_inline(self, program):
+        """Run a program a world command returned, as a CALL would: the event goes on after it
+        (and a game saved meanwhile keeps it)."""
+        program_id = f"@{program.name or 'command'}:{len(self.inline) + 1}"
+        self.inline[program_id] = program
+        self._call_event(EventInstruction("CALL", {"program_id": program_id}))
+
     def _call_event(self, instruction):
         if self.vm is None or self.active is None:
             raise EventRunnerError("CALL requires an active event")
         program_id = str(instruction.args.get("program_id", "")).strip()
         if not program_id:
             raise EventRunnerError("CALL requires program_id")
-        program = self.registry.require(program_id)
+        program = self._program(program_id)
 
         scope_mode = str(instruction.args.get("scope", "inherit")).strip().lower()
         if scope_mode not in {"inherit", "callee"}:
@@ -312,7 +339,7 @@ class EventRunner:
             return
 
         frame = self.call_stack.pop()
-        program = self.registry.require(frame.program_id)
+        program = self._program(frame.program_id)
         self.vm = EventVM.restore(
             program,
             frame.vm_state,
@@ -483,7 +510,9 @@ class EventRunner:
     def snapshot(self):
         if self.vm is None or self.active is None:
             return None
+        made = {"inline": {k: p.to_data() for k, p in self.inline.items()}} if self.inline else {}
         return {
+            **made,
             "schema": "asteria.active_event",
             "version": 4,
             "program_id": self.active.program_id,
@@ -521,11 +550,14 @@ class EventRunner:
             expected.add("dialogue_state")
         if version == 4:
             expected |= {"sequences", "background_tweens"}
-        if set(data) != expected:
+        if set(data) - {"inline"} != expected:
             raise ValueError("invalid active event")
 
+        self.inline = {
+            str(k): EventProgram.from_data(p) for k, p in (data.get("inline") or {}).items()
+        }
         program_id = str(data["program_id"])
-        program = self.registry.require(program_id)
+        program = self._program(program_id)
         self.vm = EventVM.restore(
             program,
             data["vm_state"],
@@ -551,7 +583,7 @@ class EventRunner:
             from asteria.events.sequencer import EventSequence, _Tween
 
             for saved in data["sequences"]:
-                program = self.registry.require(saved["program_id"])
+                program = self._program(saved["program_id"])
                 self.sequences.append(
                     (saved["program_id"], EventSequence.from_data(saved, program, self))
                 )

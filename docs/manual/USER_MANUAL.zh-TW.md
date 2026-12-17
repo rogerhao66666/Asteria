@@ -448,6 +448,18 @@ lina.event("Greeting").dialogue("Lina", "Hello!").set_switch("met_lina").end()
 - 生物戰鬥畫面：用 **演出 ▸ 選單畫面 ▸ 共用設定 ▸ 生物畫面…** 開啟（`battle.creature_screen`
   資料；或在遊戲資料夾設定裡設 `battle.style: "creature"`）。畫面的圖片、字型、音效與位置都在
   同一個對話框裡編輯。
+- 同一個對話框也設定同伴頁、背包頁（「生物戰鬥」的 `party`、`bag`）與資料頁、圖鑑、資料卡（「開始選單」的
+  `summary`、`dex`、`card`）：底圖、每樣東西的位置、文字顏色。點選一個位置，右邊就畫出那一頁。條件、頁面、
+  特徵與場景都從清單點選。圖鑑不必另外準備資料：不填 `entries` 時列出專案的所有物種，名稱與說明取自物種資料。
+- 寵物種類的 **說明** 會顯示在資料頁第一頁與圖鑑。畫面上的字（選單列、訓練家名字、狀態訊息）在翻譯頁的
+  「資料：生物遊戲畫面」翻成各語言。
+
+- 二對二、三對三：在遭遇戰的 **我方同時上場數** 與 **對手同時上場數** 設定。同一張表單可以加客串夥伴、對手的
+  道具與 **戰鬥轉折**（例如體力降到 50% 時說話、換音樂、變身或結束戰鬥）。遭遇的特徵決定對手會不會換下生物。
+
+地圖的地塊玩法在 **執行 ▸ 遊戲資料夾設定… ▸ 場景（field）** 右上角的 **新增** 加一列：滑行地板、水流或
+輸送帶、釣魚點、騎乘、地塊動作、動畫圖塊（倒著播、停住、快慢）。每一列都能限定場景、開關或變數。
+電梯與主動釣魚是事件指令 `LIFT`、`FISH`。
 
 以下畫面取自 Full Verification 範例，生物暫用 Foozle 的圖：
 
@@ -968,8 +980,8 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `game.ability_unavailable(actor_id, ability_id)` | 角色現在不能用某技能的原因（`''` 表示可以）。 |
 | `game.default_targets(actor_id, ability_id)` | 選擇目標時的預設目標。 |
 | `game.preview(actor_id, ability_id, target_ids)` | 預測行動的結果（不會改變任何東西）。 |
-| `game.use_ability(actor_id, ability_id, target_ids=None, *, boost_level=0, form=None, choices=None)` | 依專案規則執行一次玩家行動。 |
-| `game.use_battle_item(actor_id, item_id, target_ids=None)` | 在戰鬥中使用道具。 |
+| `game.use_ability(actor_id, ability_id, target_ids=None, *, boost_level=0, form=None, choices=None, settled=False)` | 依專案規則執行一次玩家行動。 |
+| `game.use_battle_item(actor_id, item_id, target_ids=None, *, from_bag=True)` | 在戰鬥中使用道具。 |
 | `game.end_turn()` | 結束目前回合。 |
 | `game.run_enemy_turns(*, limit=1000)` | 執行敵人回合，直到輪到我方。 |
 | `game.plan_round(choices=None)` | 回合開始前所有人先選擇（生物式）。 |
@@ -1116,7 +1128,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 
 ### 15.16 世界指令
 
-`WORLD` 指令可以執行的 84 個世界指令與各自讀取的參數名（`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`）。編輯器裡：事件 ▸ 世界。
+`WORLD` 指令可以執行的 86 個世界指令與各自讀取的參數名（`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`）。編輯器裡：事件 ▸ 世界。
 
 | 指令 | 參數 |
 | --- | --- |
@@ -1135,6 +1147,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `EQUIP_ITEM` | actor_id, equipment_id, slot_id, index |
 | `ERASE_PICTURE` | picture_id |
 | `FAIL_QUEST` | quest_id |
+| `FISH` | item_id |
 | `GIVE_EQUIPMENT` | equipment_id, quantity |
 | `GIVE_ITEM` | item_id, quantity |
 | `GIVE_PET` | species_id, level, nickname, moves |
@@ -1146,6 +1159,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `LEARN_ABILITY` | actor_id, ability_id |
 | `LEARN_RECIPE` | recipe_id |
 | `LEAVE_PARTY` | actor_id |
+| `LIFT` | floors, prompt, variable, duration, intensity, sound, arrive_sound, fade, cancel, prompt_key |
 | `MORPH_ENTITY` | entity, prefab_id |
 | `MOVE_NPC` | npc, scene_id, x, y |
 | `MOVE_PICTURE` | picture_id, x, y, scale, opacity, tint, tint_color, duration, easing, delay |
@@ -1181,7 +1195,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `SET_PICTURE_FRAME` | picture_id, frame |
 | `SET_POSITION` | entity, x, y, facing, permanent |
 | `SET_RESPAWN` | scene_id, x, y, facing |
-| `SET_TILE` | layer, x, y, tile, permanent |
+| `SET_TILE` | layer, x, y, tile, permanent, relative |
 | `SET_WEATHER` | kind |
 | `SHOW_BALLOON` | entity, balloon, duration_ms |
 | `SHOW_ENTITY` | entity, shown |
@@ -1200,7 +1214,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `TIMER_START` | timer_id, seconds, on_expire, count_up, show |
 | `TIMER_STOP` | timer_id |
 | `TITLE_COMMAND` | action, screen |
-| `TRANSFER` | scene_id, x, y, facing |
+| `TRANSFER` | scene_id, x, y, facing, relative |
 | `UNSOCKET_ITEM` | actor_id, instance_id, socket_id |
 | `UPGRADE_EQUIPMENT` | actor_id, instance_id, node_id |
 | `WALK_TO` | entity, x, y, speed |

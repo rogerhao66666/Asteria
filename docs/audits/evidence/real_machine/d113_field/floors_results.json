@@ -1,0 +1,128 @@
+{
+ "check": "D113 floors that carry, fishing and lifts in a real window",
+ "driver": "cocoa",
+ "steps": [
+  {
+   "step": "slides_to_the_far_side",
+   "ok": true,
+   "middle": [
+    6,
+    1
+   ]
+  },
+  {
+   "step": "a_pushed_boulder_slides_on",
+   "ok": true,
+   "boulder": [
+    10,
+    2
+   ],
+   "player": [
+    2,
+    2
+   ]
+  },
+  {
+   "step": "carried_round_the_bends",
+   "ok": true,
+   "at": [
+    11,
+    4
+   ]
+  },
+  {
+   "step": "carried_back_while_the_switch_is_on",
+   "ok": true,
+   "at": [
+    1,
+    1
+   ]
+  },
+  {
+   "step": "on_foot_the_water_blocks",
+   "ok": true
+  },
+  {
+   "step": "the_boat_is_carried_along",
+   "ok": true,
+   "at": [
+    8,
+    1
+   ]
+  },
+  {
+   "step": "slide_hops_a_ledge",
+   "ok": true,
+   "at": [
+    7,
+    0
+   ],
+   "lifted": 11.995698873331744
+  },
+  {
+   "step": "slide_stops_at_another_height",
+   "ok": true,
+   "at": [
+    3,
+    0
+   ],
+   "lifted": 0.0
+  },
+  {
+   "step": "slide_stops_at_a_one_way_edge",
+   "ok": true,
+   "at": [
+    5,
+    0
+   ],
+   "lifted": 0.0
+  },
+  {
+   "step": "slide_passes_under_a_bridge",
+   "ok": true,
+   "at": [
+    5,
+    0
+   ],
+   "lifted": 0.0
+  },
+  {
+   "step": "slide_goes_through_a_door",
+   "ok": true,
+   "at": [
+    1,
+    0
+   ],
+   "lifted": 0.0
+  },
+  {
+   "step": "the_door_leads_to_the_room",
+   "ok": true
+  },
+  {
+   "step": "a_bite_answered_is_a_catch",
+   "ok": true
+  },
+  {
+   "step": "a_bite_left_alone_is_lost",
+   "ok": true
+  },
+  {
+   "step": "a_battle_on_the_line",
+   "ok": true,
+   "mode": "battle"
+  },
+  {
+   "step": "lift_rides_to_the_floor_picked",
+   "ok": true,
+   "floor": "2F"
+  },
+  {
+   "step": "lift_many_rides_to_the_floor_picked",
+   "ok": true,
+   "floor": "12F"
+  }
+ ],
+ "failed": [],
+ "pass": true
+}

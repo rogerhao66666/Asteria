@@ -211,6 +211,8 @@ class _Mover:
     height: int = 0  # how high it stands (runtime/field/grid_heights.py)
     drawn: int = 0  # the last height that was not 0: how it is drawn
     at: tuple | None = None  # the cell its height was last read on
+    came: str | None = None  # the way of the step that just ended
+    push: object = None  # the ``Carry`` behind the step under way (forced_movement.py)
 
 
 class GridMoverSystem:
@@ -226,6 +228,10 @@ class GridMoverSystem:
         self.state = {}  # entity id -> _Mover
         self.heights = None  # the map's GridHeights, when it is known
         self.over = set()  # ids of the movers drawn over the layers above people
+        self.floors = None  # the map's ForcedFloors (slippery floors, currents), or None
+        self.walked = ()  # ids a scripted route walks now: no floor takes hold of them
+        self.came = {}  # entity id -> the way something pushed it (it slides on that way)
+        self.carried = set()  # ids a floor carries now, drawn standing
 
     @staticmethod
     def cell_of(spec, x, y):
@@ -239,6 +245,7 @@ class GridMoverSystem:
             mover = self.state[entity.id] = _Mover(cell, cell)
             mover.wait = self.rng.choice(parse_pauses(spec.pauses))
             mover.height = mover.drawn = int(spec.height)
+            mover.came = self.came.pop(entity.id, None)
         return mover
 
     def _read_height(self, entity_id, mover):
@@ -311,12 +318,20 @@ class GridMoverSystem:
             self._read_height(entity.id, mover)
             if holders is not None and not known:
                 _hold(holders, entity.id, mover)
-            if mover.target is not None:
+            left, arrived = dt, mover.target is not None
+            if arrived:
                 if holders is not None:
                     _hold(holders, entity.id, mover, -1)
-                self._walk(spec, mover, transform, dt)
+                left = self._walk(spec, mover, transform, dt)
                 if holders is not None:
                     _hold(holders, entity.id, mover)
+            if self.floors and left > 0 and entity.id not in self.walked:
+                # standing, or just arrived with some of the frame left: a floor may carry it
+                if holders is None:
+                    holders = self._holders()
+                if self._carry(entity, spec, mover, transform, left, holders, walls, reserved):
+                    continue
+            if arrived:
                 continue
             if spec.behaviour == "still":
                 continue
@@ -336,19 +351,9 @@ class GridMoverSystem:
             cell = (mover.cell[0] + ox, mover.cell[1] + oy)
             if not self._inside(spec, mover, cell):
                 continue
-            size = spec.grid_size
-            centre = (cell[0] * size + size / 2, cell[1] * size + size / 2)
-            if cell in reserved:
-                continue
             if holders is None:
-                holders = {}
-                for entity_id, held in self.state.items():
-                    _hold(holders, entity_id, held)
-            if any(owner != entity.id for owner in holders.get(cell, ())):
-                continue
-            if walls is not None and walls(*centre):
-                continue
-            if self.heights is not None and self.heights.stopped(mover.cell, cell, mover.height):
+                holders = self._holders()
+            if not self._free(entity, spec, mover, cell, holders, walls, reserved):
                 continue
             mover.target = cell
             holders.setdefault(cell, []).append(entity.id)
@@ -356,6 +361,53 @@ class GridMoverSystem:
             if entity_id not in alive:
                 del self.state[entity_id]
                 self.over.discard(entity_id)
+                self.carried.discard(entity_id)
+
+    def _holders(self):
+        """cell -> the ids of the movers holding it."""
+        holders = {}
+        for entity_id, held in self.state.items():
+            _hold(holders, entity_id, held)
+        return holders
+
+    def _free(self, entity, spec, mover, cell, holders, walls, reserved):
+        """Whether ``mover`` may step into ``cell``: nobody there, no wall, its own height."""
+        size = spec.grid_size
+        if cell in reserved:
+            return False
+        if any(owner != entity.id for owner in holders.get(cell, ())):
+            return False
+        if walls is not None and walls(cell[0] * size + size / 2, cell[1] * size + size / 2):
+            return False
+        heights = self.heights
+        return heights is None or not heights.stopped(mover.cell, cell, mover.height)
+
+    def _carry(self, entity, spec, mover, transform, dt, holders, walls, reserved):
+        """Let the floor under a standing mover carry it a cell on; True when it does."""
+        self._read_height(entity.id, mover)
+        push = self.floors.at(mover.cell, mover.came, "others")
+        cell = None
+        if push is not None:
+            ox, oy = STEP[push.way]
+            cell = (mover.cell[0] + ox, mover.cell[1] + oy)
+            if not self._free(entity, spec, mover, cell, holders, walls, reserved):
+                cell = None
+        if cell is None:
+            mover.came = mover.push = None
+            self.carried.discard(entity.id)
+            return False
+        if push.turn:
+            spec.facing = push.way
+        (self.carried.discard if push.animate else self.carried.add)(entity.id)
+        mover.push, mover.target = push, cell
+        holders.setdefault(cell, []).append(entity.id)
+        if not self._inside(spec, mover, cell):
+            mover.home = cell  # carried off: it wanders where it ends up
+        before = (mover.cell, mover.target)
+        self._walk(spec, mover, transform, dt * 0.99)
+        if (mover.cell, mover.target) != before:  # a floor so fast that it is there already
+            holders[before[0]].remove(entity.id)
+        return True
 
     @staticmethod
     def _inside(spec, mover, cell):
@@ -367,20 +419,29 @@ class GridMoverSystem:
 
     @staticmethod
     def _walk(spec, mover, transform, dt):
+        """Walk on toward the target; what is left of ``dt`` once there, else 0."""
         size = spec.grid_size
+        pace = spec.walk_speed if mover.push is None else mover.push.speed
         tx = mover.target[0] * size + size / 2
         ty = mover.target[1] * size + size / 2
-        left = spec.walk_speed * dt
+        left = pace * dt
         dx, dy = tx - transform.x, ty - transform.y
         distance = abs(dx) + abs(dy)
         if distance <= left:
             transform.x, transform.y = tx, ty
+            cell = mover.cell
             mover.cell, mover.target = mover.target, None
-            return
+            mover.push = None
+            mover.came = next(
+                (w for w, (ox, oy) in STEP.items() if mover.cell == (cell[0] + ox, cell[1] + oy)),
+                None,
+            )
+            return (left - distance) / pace
         if dx:
             transform.x += left if dx > 0 else -left
         if dy:
             transform.y += left if dy > 0 else -left
+        return 0.0
 
 
 __all__ = [

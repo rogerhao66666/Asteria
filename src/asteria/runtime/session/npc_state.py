@@ -12,6 +12,9 @@ class NpcStateMixin:
     last_battle_outcome = ""
     name_input_request = None
     picture_choice_request = None
+    fishing_request = None
+    fishing_state = ""
+    fishing_result = ""
     saves_used = 0
 
     def _record_npc(self, entity):
@@ -36,7 +39,10 @@ class NpcStateMixin:
         while SET_LIGHT's circle changes), ``pressed:<action>`` / ``held:<action>`` (a control
         - confirm, cancel, menu... - pressed this frame / held now; ``a|b``: any of them) and
         ``saves`` (how many save slots hold a game, as the title screen found them),
-        ``party_move:<ability>`` (a creature in the party knows that move)."""
+        ``party_move:<ability>`` (a creature in the party knows that move) and ``tile:<tag>``
+        (the map tile the player stands on has that tag), ``fishing`` ("open" while a line is
+        out, else "") and ``fishing_result`` (how the last cast ended: caught, missed,
+        nothing, stopped or no_place)."""
         kind, _, rest = str(name).partition(":")
         state = self.save.rpg_state
         if kind == "scene":  # the scene the player is in, by name
@@ -60,10 +66,16 @@ class NpcStateMixin:
             return int(self.saves_used)
         if kind == "party_move":  # a creature travelling with the player knows this move
             return self.party_pet_with_move(rest) is not None
+        if kind == "tile":  # the tile under the player has this tag
+            return self.player_on_tile(rest)
         if kind == "light":  # "moving" while SET_LIGHT's circle grows or shrinks, else ""
             return "moving" if self.light_moving() else ""
         if kind == "picture_choice":  # "open" while a PICTURE_CHOICE waits, else ""
             return "open" if self.picture_choice_request else ""
+        if kind == "fishing":  # "open" while a line is out (or FISH waits for it), else ""
+            return "open" if self.fishing_state or self.fishing_request is not None else ""
+        if kind == "fishing_result":
+            return self.fishing_result
         if kind == "gold":
             return state.currencies.get("gold", 0.0)
         if kind == "currency":

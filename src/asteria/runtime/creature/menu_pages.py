@@ -45,12 +45,43 @@ class CreatureMenuPagesMixin:
 
     def dex_entries(self):
         if self._dex is None:
-            path = (self.menu.get("dex") or {}).get("entries")
-            entries = []
-            if path and self._path(path).is_file():
-                entries = json.loads(self._path(path).read_text(encoding="utf-8"))
+            path = self._dex_file()
+            if path:
+                entries = []
+                if self._path(path).is_file():
+                    entries = json.loads(self._path(path).read_text(encoding="utf-8"))
+            else:
+                entries = self._dex_of_the_project()
             self._dex = entries
         return self._dex
+
+    def _dex_file(self):
+        entries = (self.menu.get("dex") or {}).get("entries")
+        return entries if isinstance(entries, str) else ""
+
+    def _dex_of_the_project(self):
+        """The dex made from the project's own species: the ``entries`` rows (only ``species``
+        is needed), or every species, each named, sorted into its types and described as its
+        record says in the player's language. None when the start menu has neither a ``dex``
+        table nor a row opening it."""
+        opens = any(row.get("screen") == "dex" for row in self.menu.get("entries") or ())
+        if "dex" not in self.menu and not opens:
+            return []
+        known = self.game.project.rpg_database.pet_species
+        rows = (self.menu.get("dex") or {}).get("entries") or [{"species": k} for k in known]
+        out = []
+        for number, row in enumerate(rows, 1):
+            species = known.get(row.get("species"))
+            if species is None:
+                continue
+            out.append({
+                "number": number,
+                "name": self.game.name_of(species, species.species_id),
+                "category": self._types(species),
+                "text": self.game.description_of(species),
+                **{k: v for k, v in row.items() if v not in ("", None)},
+            })  # fmt: skip
+        return out
 
     def dex_status(self, species_id):
         """``(seen, owned)`` of a species."""

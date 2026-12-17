@@ -120,12 +120,17 @@ def draw_message_window(rt, request, line):
     c.finish()
 
 
+PAGE = 9  # options shown at once, one for each number key
+
+
 def _draw_choice(rt, request):
     game = rt.game
     prompt = game.prompt_of(request) or game.tr("dialogue.choose", "Choose")
     c = rt.menu_canvas("dialogue_choice", {"prompt": prompt})
     c.begin()
-    choices = request.choices[:9]
+    cursor = rt._choice_index(request)
+    first = cursor // PAGE * PAGE  # more options than number keys: a page of them at a time
+    choices = request.choices[first : first + PAGE]
     columns = c.number("choices", "columns", 3)
     cell = c.number("choices", "cell", 270)
     row = c.row_height("choices", 26)
@@ -137,9 +142,13 @@ def _draw_choice(rt, request):
         box = _grown(c, box, place, rows, row)  # taller rows or more of them: room for all
     c.panel("box", box, fill=(10, 14, 24, 235), border=(240, 201, 93))
     c.text("prompt", prompt, 84, rt.height - 218, size=22, color=(255, 220, 124))
+    if len(request.choices) > PAGE:
+        pages = -(-len(request.choices) // PAGE)
+        rt.text(f"{first // PAGE + 1}/{pages}", box[0] + box[2] - 24, rt.height - 216, size=18,
+                color=(170, 210, 240), anchor="topright")  # fmt: skip
     element = c.element("choices")
     look = element is not None and (element.selection_skin or element.selection_fill)
-    cursor = rt._choice_index(request)
+    cursor -= first
     size = c.size("choices", 20)
     color = c.color("choices", (245, 245, 250))
     font = c.font_of(element)
@@ -149,7 +158,8 @@ def _draw_choice(rt, request):
         if look and i - 1 == cursor:
             c.selection("choices", (cx - 6, cy - 2, cell - 12, row), lambda: None)
         rt.hotspot(
-            (cx - 6, cy - 2, cell - 12, row), lambda i=i: setattr(rt, "_choice_cursor", i - 1)
+            (cx - 6, cy - 2, cell - 12, row),
+            lambda i=i: setattr(rt, "_choice_cursor", first + i - 1),
         )
         mark = "> " if i - 1 == cursor and not look else "   "
         rt.text(f"{mark}{i}. {game.line_text(choice)}", cx, cy, size=size, color=color,

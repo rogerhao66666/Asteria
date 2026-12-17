@@ -5,7 +5,9 @@ and player sheet, the sprites of the map's figures, the battle's heroes, enemy p
 layouts, skill labels, music, controls words... This dialog shows every section as the same
 typed settings tree as Creature screens… (a picture picker, colour button, place, number box,
 yes / no or table for each value; right click adds, duplicates or removes rows and settings),
-so none of it has to be typed as JSON. OK writes the file back (two-space indented, the order
+so none of it has to be typed as JSON. The field's own tables (sliding floors, currents, fishing,
+rides, tile actions) are added whole with "Add" and picked from what the project has
+(``tools/field_rows.py``). OK writes the file back (two-space indented, the order
 kept) as one step of Edit ▸ Undo, which puts the file's old text back; Cancel leaves it as it
 was. The file is never created here: a game folder with one plays through the play-test
 runtime, one without plays the plain preview.
@@ -22,6 +24,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
+    QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
@@ -30,7 +33,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from asteria.editor.menus.creature_screens_dialog import SettingsTree
+from asteria.editor.tools.field_rows import SECTION as FIELD
+from asteria.editor.tools.field_rows import AddRowButton, FieldSettingsTree
 from asteria.editor.ui.i18n import translate
 
 FILE = "playable_test_manifest.json"
@@ -125,8 +129,10 @@ class GameFolderSettingsDialog(QDialog):
             item = QListWidgetItem(translate(title))
             item.setData(Qt.UserRole, section)
             self.list.addItem(item)
-        self.tree = SettingsTree(document)
+        self.tree = FieldSettingsTree(document)
         self.tree.setColumnWidth(0, 280)
+        self.add_row = AddRowButton(self.tree)
+        self.add_row.setToolTip("Sliding floors, currents, fishing, rides and tile actions.")
         note = QLabel(
             f"{FILE} in the game folder: the settings templates and older games keep outside "
             "the project. Right click a row to add, duplicate or remove settings."
@@ -135,7 +141,10 @@ class GameFolderSettingsDialog(QDialog):
         right = QWidget()
         column = QVBoxLayout(right)
         column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(note)
+        head = QHBoxLayout()
+        head.addWidget(note, 1)
+        head.addWidget(self.add_row, 0, Qt.AlignTop)
+        column.addLayout(head)
         column.addWidget(self.tree, 1)
         split = QSplitter()
         split.addWidget(self.list)
@@ -155,11 +164,12 @@ class GameFolderSettingsDialog(QDialog):
         item = self.list.item(row)
         self.section = item.data(Qt.UserRole) if item is not None else None
         if self.section is not None:
-            self.tree.load(section_data(self.work, self.section))
+            self.tree.load_section(self.section, section_data(self.work, self.section))
+        self.add_row.setVisible(self.section == FIELD)
 
     def _keep(self):
         if self.section is not None:
-            self.work = with_section(self.work, self.section, self.tree.data)
+            self.work = with_section(self.work, self.section, self.tree.result())
 
     def settings(self):
         """The file's contents as they are now in the dialog."""

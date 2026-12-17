@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 
 from asteria.events.program import EventInstruction, EventProgram
+from asteria.presentation.screens.creature import screen_words
+from asteria.rpg.enemies.encounter_parts import encounter_words
 from asteria.rpg.text.data_text import credits_key, key, kind_of, words
 
 # (title, the RpgDatabase tables or gameplay libraries it lists, nested records)
@@ -62,6 +64,8 @@ QUALITY_GROUP = "Data: crafting qualities"
 SPEAKERS_GROUP = "Dialogue: who speaks"
 LINES_GROUP = "Dialogue: lines and choices"
 RECRUIT_GROUP = "Data: recruiting notes"
+SCREENS_GROUP = "Data: creature screens"
+ENCOUNTERS_GROUP = "Data: encounters"
 CATEGORY_GROUP = "Data: quest card categories"
 # quest objectives, skill-tree / growth nodes, workstation tabs, gacha rarities, the Items
 # page's tabs and filters
@@ -323,12 +327,27 @@ def data_groups(project):
     categories = sorted({q.category for q in quests if getattr(q, "category", "")})
     if categories:  # the corner of a quest card (U5)
         groups.append((CATEGORY_GROUP, [(key("quest_category", c), c) for c in categories]))
+    library = getattr(project, "battle_presentation_library", None)
+    screens = getattr(library, "_records", {}).get("creature_screen", {})
+    said = {}
+    for screen_id, record in screens.items():
+        said.update(screen_words(screen_id, record.data))
+    if said:  # the creature screens' own words: menu rows, trainers, what a state says
+        groups.append((SCREENS_GROUP, list(said.items())))
+    fights = {}  # who brings the guests, the creatures' own names, what a turning point says
+    for encounter in (getattr(db, "encounters", None) or {}).values():
+        fights.update(encounter_words(encounter))
+    if fights:
+        groups.append((ENCOUNTERS_GROUP, list(fights.items())))
     speakers, lines = {}, {}
     for _program_id, _index, instruction in _instructions(project):
         args = instruction.args
         popup = _popup(instruction)
         if popup is not None and popup.get("text_key"):  # a popup's words (D109)
             lines.setdefault(str(popup["text_key"]), str(popup.get("text", "")))
+        for text, line_key in _lift_words(_lift(instruction) or {}):  # a lift's floors
+            if line_key:
+                lines.setdefault(str(line_key), str(text or ""))
         if instruction.opcode == "DIALOGUE":
             speaker = str(args.get("speaker", "") or "")
             if speaker:
@@ -357,8 +376,44 @@ def _popup(instruction):
     return None
 
 
+def _lift(instruction):
+    """A LIFT world command's own arguments (its prompt and floors), else None."""
+    args = instruction.args
+    if instruction.opcode == "WORLD" and args.get("command") == "LIFT":
+        inner = args.get("args")
+        return inner if isinstance(inner, dict) else None
+    return None
+
+
+def _lift_words(lift):
+    """``[(words, key)]`` of a lift: its prompt, then its floors' labels."""
+    rows = [(lift.get("prompt"), lift.get("prompt_key"))]
+    floors = [f for f in lift.get("floors") or () if isinstance(f, dict)]
+    return rows + [(f.get("label"), f.get("label_key")) for f in floors]
+
+
+def _keyed_lift(lift, base, fresh):
+    """A lift's arguments with a key on each of its words that has none."""
+
+    def keyed(table, words, key, name):
+        if isinstance(table, dict) and _translatable(table.get(words)) and not table.get(key):
+            return {**table, key: fresh(name)}
+        return table
+
+    floors = [
+        keyed(floor, "label", "label_key", f"{base}.{number}")
+        if isinstance(floor, dict)
+        else floor
+        for number, floor in enumerate(lift.get("floors") or (), 1)
+    ]
+    return keyed({**lift, "floors": floors}, "prompt", "prompt_key", f"{base}.prompt")
+
+
 def _needs_keys(instruction):
     args = instruction.args
+    lift = _lift(instruction)
+    if lift is not None:
+        return any(_translatable(text) and not key for text, key in _lift_words(lift))
     popup = _popup(instruction)
     if popup is not None:
         return _translatable(popup.get("text")) and not popup.get("text_key")
@@ -409,6 +464,7 @@ def keyed_programs(project):
         popup = _popup(instruction)
         if popup is not None and popup.get("text_key"):
             used.add(str(popup["text_key"]))
+        used.update(str(key) for _text, key in _lift_words(_lift(instruction) or {}) if key)
         for choice in args.get("choices") or ():
             if isinstance(choice, dict) and choice.get("text_key"):
                 used.add(str(choice["text_key"]))
@@ -435,6 +491,8 @@ def keyed_programs(project):
             base = f"dlg.{short}.{index}"
             if _popup(instruction) is not None:
                 args["args"] = {**args["args"], "text_key": fresh(base)}
+            elif _lift(instruction) is not None:
+                args["args"] = _keyed_lift(args["args"], base, fresh)
             elif instruction.opcode == "SEQUENCE":
                 args["tracks"] = _keyed_tracks(args.get("tracks") or (), base, fresh)
             elif instruction.opcode == "DIALOGUE":

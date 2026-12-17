@@ -27,6 +27,23 @@ BUILT_IN = {
     "rules:*": "On an encounter: rules:<id> runs the battle with those Battle Rules.",
     "escape:*": "On an encounter: escape:<id> uses those Escape Rules.",
     "stage:*": "On an encounter: stage:<id> lays the battle out with that battle stage.",
+    "move_ai.avoid_useless": "On an encounter: its creatures leave out moves that would do "
+    "nothing now.",
+    "move_ai.finish": "On an encounter: its creatures use a move that fells its target when "
+    "they have one.",
+    "move_ai.weigh": "On an encounter: its creatures weigh the situation (they heal when hurt, "
+    "and do not repeat what only needs doing once).",
+    "move_ai.switch_matchup": "On an encounter: a creature that is badly matched is called back "
+    "for one waiting that stands better.",
+    "move_ai.switch_hurt": "On an encounter: a creature low on health that the next blow could "
+    "fell is called back for one in better shape.",
+    "move_ai.switch_limit:*": "On an encounter: move_ai.switch_limit:<n> lets its creatures be "
+    "called back at most n times a battle (3 when left out).",
+    "no_capture": "On an encounter: nothing can be caught here (a trainer's creatures).",
+    "sure_capture": "On an encounter: whatever is thrown at it catches it.",
+    "capture_any": "On an encounter: a ball can be aimed while several wild foes stand there "
+    "(else only at the last one).",
+    "legendary": "On an encounter: it opens with its own words and music.",
     "cures:*": "On an item: cures:<state> removes that state when the item is used.",
     "teaches:*": "On an item: teaches:<skill> teaches a pet that skill.",
     "capture": "On an item: it is a capture item (the creature bag's capture pocket).",
@@ -34,6 +51,22 @@ BUILT_IN = {
     "equip.*": "In an event condition: equip.<tag> is true while the party leader wears gear "
     "with that tag.",
 }
+
+# what an encounter's Properties offer before any encounter uses them
+ENCOUNTER_TAGS = (
+    "no_escape",
+    "no_capture",
+    "sure_capture",
+    "capture_any",
+    "legendary",
+    "move_ai.avoid_useless",
+    "move_ai.finish",
+    "move_ai.weigh",
+    "move_ai.switch_matchup",
+    "move_ai.switch_hurt",
+    "move_ai.switch_limit:1",
+    "move_ai.switch_limit:5",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,4 +143,4 @@ def built_in(tag):
     return ""
 
 
-__all__ = ["BUILT_IN", "TagDefinition", "built_in", "definition_for"]
+__all__ = ["BUILT_IN", "ENCOUNTER_TAGS", "TagDefinition", "built_in", "definition_for"]

@@ -181,15 +181,16 @@ class AssetField(QWidget):
 
 
 class ColorField(QWidget):
-    """A colour (with alpha) or none; the swatch opens the colour picker."""
+    """A colour (with alpha) or none; the swatch opens the colour picker. ``clearable`` false:
+    always a colour, with no button that takes it away."""
 
     changed = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, clearable=True):
         super().__init__(parent)
         self.value = None
         self.button = QPushButton()
-        self.button.setFixedWidth(96)
+        self.button.setFixedWidth(96 if clearable else 72)
         self.button.clicked.connect(self._pick)
         clear = QToolButton()
         clear.setText("×")
@@ -198,7 +199,10 @@ class ColorField(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.button)
-        layout.addWidget(clear)
+        if clearable:
+            layout.addWidget(clear)
+        else:
+            clear.deleteLater()
         layout.addStretch(1)
         self._show()
 
@@ -1557,13 +1561,13 @@ class MenuLayoutWorkspace(QWidget):
         self._after_change()  # the preview reads the new file (Edit ▸ Undo: the old one)
         return True
 
-    def _render_creature(self, screen_id, settings):
+    def _render_creature(self, screen_id, settings, **more):
         """The creature screen drawn by the game's own code with ``settings`` (None: the
         manifest's), as a picture for the Creature screens page; None when it cannot be."""
         preview = self.preview()
         if preview is None:
             return None
-        surface = preview.render_creature(screen_id, settings)
+        surface = preview.render_creature(screen_id, settings, **more)
         if surface is None:
             return None
         import pygame

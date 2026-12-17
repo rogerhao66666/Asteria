@@ -288,6 +288,10 @@ class BattleTargetingDefinition:
     metric_conditions: tuple[TargetMetricCondition, ...] = ()
     adjacent_to_actor: bool = False
     active_only: bool = True
+    exclude_actor: bool = False  # the user is never among the targets (everyone around it)
+    spread_power: float = 1.0  # a hit's power when the action lands on several targets at once
+
+    OPTIONAL_DATA = {"exclude_actor": False, "spread_power": 1.0}
 
     def __init__(
         self,
@@ -305,6 +309,8 @@ class BattleTargetingDefinition:
         metric_conditions=(),
         adjacent_to_actor=False,
         active_only=True,
+        exclude_actor=False,
+        spread_power=1.0,
     ):
         relation = TargetRelation(relation)
         selection_mode = TargetSelectionMode(selection_mode)
@@ -332,6 +338,11 @@ class BattleTargetingDefinition:
         object.__setattr__(self, "metric_conditions", metric_conditions)
         object.__setattr__(self, "adjacent_to_actor", bool(adjacent_to_actor))
         object.__setattr__(self, "active_only", bool(active_only))
+        object.__setattr__(self, "exclude_actor", bool(exclude_actor))
+        spread_power = float(spread_power)
+        if not isfinite(spread_power) or spread_power < 0:
+            raise ValueError("spread_power must be finite and >= 0")
+        object.__setattr__(self, "spread_power", spread_power)
 
     def to_data(self):
         return {
@@ -350,6 +361,8 @@ class BattleTargetingDefinition:
             "metric_conditions": [x.to_data() for x in self.metric_conditions],
             "adjacent_to_actor": self.adjacent_to_actor,
             "active_only": self.active_only,
+            **({"exclude_actor": True} if self.exclude_actor else {}),
+            **({"spread_power": self.spread_power} if self.spread_power != 1.0 else {}),
         }
 
     @classmethod
@@ -375,6 +388,8 @@ class BattleTargetingDefinition:
             ],
             adjacent_to_actor=data["adjacent_to_actor"],
             active_only=data["active_only"],
+            exclude_actor=data.get("exclude_actor", False),
+            spread_power=data.get("spread_power", 1.0),
         )
 
 
@@ -474,6 +489,8 @@ class BattleTargetingRuntime:
             if not self._matches_relation(actor, candidate, definition.relation):
                 continue
             if definition.active_only and not self.is_active(candidate):
+                continue
+            if definition.exclude_actor and candidate.member_id == actor.member_id:
                 continue
             if adjacent is not None and candidate.member_id not in adjacent:
                 continue

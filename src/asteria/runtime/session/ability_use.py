@@ -55,11 +55,21 @@ class AbilityUseMixin:
             return True
         return member.subject.resources.current(resource) > 0
 
+    last_target_outcomes = {}  # target id -> its own outcome tags (a creature's spread move)
+
     def ability_relation(self, ability_id):
         if self.mode != "battle":
             raise GameSessionError("no active battle")
         definition = self.battle.targeting.definition_for(ability_id)
         return TargetRelation.OPPONENT if definition is None else definition.relation
+
+    def ability_offensive(self, ability_id):
+        """Whether the ability is a blow to others: aimed at opponents, or at everyone around
+        its user (relation ``any`` without the user)."""
+        definition = self.battle.targeting.definition_for(ability_id)
+        if definition is None or definition.relation == TargetRelation.OPPONENT:
+            return True
+        return definition.relation == TargetRelation.ANY and definition.exclude_actor
 
     def default_targets(self, actor_id, ability_id):
         """Targets a manual selection would default to, from the ability's targeting data."""
@@ -82,14 +92,16 @@ class AbilityUseMixin:
         return min(rules.boost_max_level, int(available // rules.boost_cost_per_level))
 
     def use_ability(
-        self, actor_id, ability_id, target_ids=None, *, boost_level=0, form=None, choices=None
-    ):
+        self, actor_id, ability_id, target_ids=None, *, boost_level=0, form=None, choices=None,
+        settled=False,
+    ):  # fmt: skip
         """Run one player action through project rules: targeting, boost and hit gauges.
 
         Each boost level spends ``boost_cost_per_level`` of the boost resource
         and repeats the action once more. ``choices`` (``{step_id: [option_id, ...]}``) answer the
         ability's Command Input Steps (its first options when left out). Every action against
-        opponents emits ``hit_trigger`` into all project gauge compositions.
+        opponents emits ``hit_trigger`` into all project gauge compositions. ``settled``: the
+        targets are final (``aim`` already picked them for a move that chooses by itself).
         """
         if self.mode != "battle":
             raise GameSessionError("no active battle")
@@ -115,7 +127,7 @@ class AbilityUseMixin:
         )
         if not targets:
             raise GameSessionError(f"{ability_id} has no valid targets")
-        offensive = self.ability_relation(ability_id) == TargetRelation.OPPONENT
+        offensive = self.ability_offensive(ability_id)
         targets, forced = self._override_targets(actor_id, targets)
         battle_costs = dict(getattr(definition, "battle_costs", None) or {})
         if boost_level:  # boost and the ability's own battle costs come from the same gauges
@@ -166,7 +178,7 @@ class AbilityUseMixin:
         added = [t for t in boost_tags if not actor_tags.contains(t)]
         for tag in added:
             actor_tags.add(tag)
-        self._forced_cast = forced
+        self._forced_cast = forced or settled
         try:
             results = self._repeat_action(
                 actor_id,
@@ -365,9 +377,13 @@ class AbilityUseMixin:
                         member_id, gain["resource"], gain["amount"], trigger="rpg.session.gain"
                     )
                     self._log("resource_gain", member_id=str(member_id), data=dict(gain))
+        spread = dict(self.last_target_outcomes)  # a hit on several: each with its own outcome
         for entry in definition.apply_states:
             outcome = getattr(self, "last_outcome_tags", set())
-            if set(entry.get("unless_outcome", ())) & outcome:
+            unless = set(entry.get("unless_outcome", ()))
+            if spread and entry["to"] != "targets":  # the user's own part: it struck someone
+                outcome = set.intersection(*spread.values())
+            if unless & outcome:
                 continue  # the action missed: nothing of it lands
             chance = entry.get("chance", 1.0)
             if chance < 1.0 and battle.rng.random() >= chance:
@@ -385,6 +401,8 @@ class AbilityUseMixin:
             for member_id in members:
                 if not battle.is_active(battle.member(member_id)):
                     continue
+                if entry["to"] == "targets" and unless & spread.get(member_id, set()):
+                    continue  # this one was missed
                 if entry["remove"]:
                     states = battle.member(member_id).subject.states
                     if states is not None and states.get(entry["state"]) is not None:
@@ -571,17 +589,17 @@ class AbilityUseMixin:
             return ()  # the recipe failed (success chance): materials are gone, nothing acts
         return self.use_battle_item(actor_id, made[0], target_ids)
 
-    def use_battle_item(self, actor_id, item_id, target_ids=None):
+    def use_battle_item(self, actor_id, item_id, target_ids=None, *, from_bag=True):
         """Use an item in battle: its ``battle_ability`` runs for ``actor_id`` (targets,
         interaction rules, gauges,
         VFX); the item is consumed. Items without one apply their use effects to the target
-        member."""
+        member. ``from_bag=False``: an item the player's bag does not give (a foe's own)."""
 
         item = self.project.rpg_database.items.get(str(item_id))
         if item is None:
             raise GameSessionError(f"unknown item {item_id}")
         inventory = self.save.rpg_state.inventory
-        if inventory.count(item.item_id) < 1:
+        if from_bag and inventory.count(item.item_id) < 1:
             raise GameSessionError(
                 self.tr("battle.item_none_left", "no {name} left", name=self.name_of(item))
             )
@@ -593,7 +611,8 @@ class AbilityUseMixin:
                 else self.default_targets(actor_id, item.battle_ability)
             )
             offensive = self.ability_relation(item.battle_ability) == TargetRelation.OPPONENT
-            inventory.remove(item.item_id, 1)
+            if from_bag:
+                inventory.remove(item.item_id, 1)
             battle.granted_abilities = {(str(actor_id), item.battle_ability)}
             try:
                 results = self._repeat_action(actor_id, item.battle_ability, targets, offensive, 1)
@@ -605,7 +624,8 @@ class AbilityUseMixin:
             self._log("item_used", member_id=str(actor_id), data={"item": item.item_id})
             return results
         targets = tuple(target_ids) if target_ids else (actor_id,)
-        inventory.remove(item.item_id, 1)
+        if from_bag:
+            inventory.remove(item.item_id, 1)
         for target_id in targets:
             subject = battle.member(target_id).subject
             for effect in item.use_effects:

@@ -483,6 +483,23 @@ A creature game (catch creatures, fight with a party of them) uses the same rule
 - The creature battle screen: turn it on with **Presentation ▸ Menu Screens ▸ Shared
   Settings ▸ Creature Screens…** (the `battle.creature_screen` record; or `battle.style: "creature"` in the
   game folder settings). Its pictures, font, sounds and positions are edited in the same dialog.
+- The same dialog sets the party page and the bag (`party` and `bag` of Creature battle) and the summary,
+  species list and player card (`summary`, `dex` and `card` of Start menu): their pictures, where everything
+  stands and the colours of the words. Pick a place and that page is drawn beside it. Conditions, pages,
+  Properties and scenes are chosen from lists. The species list needs no data of its own: without `entries` it
+  lists every species, named and described as its record says.
+- A pet species' **Description** shows on the first page of its summary and in the species list. The words of
+  these screens (menu rows, trainers' names, what a state says) are translated under "Data: creature screens".
+
+- Two against two or three against three: set **Player's Creatures At Once** and **Foes At Once** of the
+  encounter. The same form adds guests who fight beside the player, items the foes may use, and **Turning
+  Points** (at 50% health, say: lines, other music, a new form, the end of the battle). The encounter's
+  Properties say whether its foes change creature.
+
+What the map's tiles do is set in **Run ▸ Game Folder Settings… ▸ field**, with **Add** at the top right:
+sliding floors, currents and conveyors, fishing spots, rides, tile actions and animated tiles (in reverse,
+standing still, faster or slower). Every row can be kept to some scenes, a switch or a variable. A lift and
+fishing on command are the event commands `LIFT` and `FISH`.
 
 These frames come from the Full Verification demo with stand-in Foozle creatures:
 
@@ -1031,8 +1048,8 @@ Every word a screen draws goes through `game.tr(key, english)`; the keys are lis
 | `game.ability_unavailable(actor_id, ability_id)` | Why an actor cannot use an ability now (`''`: can). |
 | `game.default_targets(actor_id, ability_id)` | The targets a selection would default to. |
 | `game.preview(actor_id, ability_id, target_ids)` | Predicted results of an action (nothing changes). |
-| `game.use_ability(actor_id, ability_id, target_ids=None, *, boost_level=0, form=None, choices=None)` | One player action through the project's rules. |
-| `game.use_battle_item(actor_id, item_id, target_ids=None)` | Use an item in battle. |
+| `game.use_ability(actor_id, ability_id, target_ids=None, *, boost_level=0, form=None, choices=None, settled=False)` | One player action through the project's rules. |
+| `game.use_battle_item(actor_id, item_id, target_ids=None, *, from_bag=True)` | Use an item in battle. |
 | `game.end_turn()` | End the current turn. |
 | `game.run_enemy_turns(*, limit=1000)` | Play enemy turns until a hero must act. |
 | `game.plan_round(choices=None)` | Everyone chooses before the round (creature style). |
@@ -1179,7 +1196,7 @@ Conditions (`JUMP_IF`, `IF_FALSE_SKIP`, `WAIT until`, event pages) are `{source,
 
 ### 15.16 World commands
 
-The 84 commands a `WORLD` instruction can run, with the argument names each reads (`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`). In the editor: Events ▸ World.
+The 86 commands a `WORLD` instruction can run, with the argument names each reads (`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`). In the editor: Events ▸ World.
 
 | Command | Arguments |
 | --- | --- |
@@ -1198,6 +1215,7 @@ The 84 commands a `WORLD` instruction can run, with the argument names each read
 | `EQUIP_ITEM` | actor_id, equipment_id, slot_id, index |
 | `ERASE_PICTURE` | picture_id |
 | `FAIL_QUEST` | quest_id |
+| `FISH` | item_id |
 | `GIVE_EQUIPMENT` | equipment_id, quantity |
 | `GIVE_ITEM` | item_id, quantity |
 | `GIVE_PET` | species_id, level, nickname, moves |
@@ -1209,6 +1227,7 @@ The 84 commands a `WORLD` instruction can run, with the argument names each read
 | `LEARN_ABILITY` | actor_id, ability_id |
 | `LEARN_RECIPE` | recipe_id |
 | `LEAVE_PARTY` | actor_id |
+| `LIFT` | floors, prompt, variable, duration, intensity, sound, arrive_sound, fade, cancel, prompt_key |
 | `MORPH_ENTITY` | entity, prefab_id |
 | `MOVE_NPC` | npc, scene_id, x, y |
 | `MOVE_PICTURE` | picture_id, x, y, scale, opacity, tint, tint_color, duration, easing, delay |
@@ -1244,7 +1263,7 @@ The 84 commands a `WORLD` instruction can run, with the argument names each read
 | `SET_PICTURE_FRAME` | picture_id, frame |
 | `SET_POSITION` | entity, x, y, facing, permanent |
 | `SET_RESPAWN` | scene_id, x, y, facing |
-| `SET_TILE` | layer, x, y, tile, permanent |
+| `SET_TILE` | layer, x, y, tile, permanent, relative |
 | `SET_WEATHER` | kind |
 | `SHOW_BALLOON` | entity, balloon, duration_ms |
 | `SHOW_ENTITY` | entity, shown |
@@ -1263,7 +1282,7 @@ The 84 commands a `WORLD` instruction can run, with the argument names each read
 | `TIMER_START` | timer_id, seconds, on_expire, count_up, show |
 | `TIMER_STOP` | timer_id |
 | `TITLE_COMMAND` | action, screen |
-| `TRANSFER` | scene_id, x, y, facing |
+| `TRANSFER` | scene_id, x, y, facing, relative |
 | `UNSOCKET_ITEM` | actor_id, instance_id, socket_id |
 | `UPGRADE_EQUIPMENT` | actor_id, instance_id, node_id |
 | `WALK_TO` | entity, x, y, speed |

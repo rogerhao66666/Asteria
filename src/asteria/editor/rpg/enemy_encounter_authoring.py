@@ -174,16 +174,35 @@ class RpgEnemyEncounterAuthoringController:
             )
         self._execute(_MapCommand(self.database.enemies, key, None, old, f"Delete Enemy {key}"))
 
+    def _validate_encounter(self, value):
+        """Everything the encounter names exists: its enemies or pet species, the items the
+        foes carry, the moves and states of its turning points."""
+        db, library = self.database, self.project.gameplay_library
+        who = (*value.members, *value.guests)
+        phases = value.battle_phases
+        species = {m.pet_species_id for m in who} | {p.pet_species_id for p in phases}
+        moves = {x for part in (*who, *phases) for x in part.moves}
+        states = {x for p in phases for x in (*p.gain_states, *p.lose_states)}
+        enemies = {m.enemy_id for m in who if not m.pet_species_id}
+        for label, named, known in (
+            ("enemies", enemies, set(db.enemies)),
+            ("pet species", species - {""}, set(db.pet_species)),
+            ("items", {x.item_id for x in value.foe_items}, set(db.items)),
+            ("moves", moves, set(library.abilities.ids())),
+            ("states", states, set(library.states._definitions)),
+        ):
+            missing = sorted(named - known)
+            if missing:
+                raise RpgEnemyEncounterAuthoringError(
+                    f"unknown encounter {label}: " + ", ".join(missing)
+                )
+
     def create_encounter(self, value):
         value = self._coerce(value, EncounterDefinition)
         key = value.encounter_id
         if key in self.database.encounters:
             raise RpgEnemyEncounterAuthoringError(f"duplicate encounter: {key}")
-        missing = sorted({m.enemy_id for m in value.members} - set(self.database.enemies))
-        if missing:
-            raise RpgEnemyEncounterAuthoringError(
-                "unknown encounter enemies: " + ", ".join(missing)
-            )
+        self._validate_encounter(value)
         self._execute(
             _MapCommand(self.database.encounters, key, value, None, f"Add Encounter {key}")
         )
@@ -197,11 +216,7 @@ class RpgEnemyEncounterAuthoringController:
         value = self._coerce(value, EncounterDefinition)
         if value.encounter_id != key:
             raise RpgEnemyEncounterAuthoringError("encounter id cannot change during edit")
-        missing = sorted({m.enemy_id for m in value.members} - set(self.database.enemies))
-        if missing:
-            raise RpgEnemyEncounterAuthoringError(
-                "unknown encounter enemies: " + ", ".join(missing)
-            )
+        self._validate_encounter(value)
         self._execute(
             _MapCommand(self.database.encounters, key, value, old, f"Edit Encounter {key}")
         )

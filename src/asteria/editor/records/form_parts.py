@@ -719,7 +719,9 @@ class CardList(QWidget):
         if self.entries:
             entry = deepcopy(self.entries[-1])
         else:
-            entry = engine_template(self.key) or deepcopy(LIST_TEMPLATES.get(str(self.key)))
+            entry = engine_template(self.key, self.form.vocabulary) or deepcopy(
+                LIST_TEMPLATES.get(str(self.key))
+            )
             if entry is None:
                 return  # nothing known to start from (copy an entry from another record)
         self.entries.append(fresh_ids(entry, self.entries, self.form))

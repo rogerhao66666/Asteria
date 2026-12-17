@@ -267,6 +267,7 @@ class PetSpeciesDefinition:
     visual_profile_id: str = ""
     back_visual_profile_id: str = ""
     teachable: tuple = ()  # abilities an item tagged ``teaches:<ability>`` can teach it
+    description: str = ""  # what the player reads about it (the summary's first page)
 
     def __init__(
         self,
@@ -293,6 +294,7 @@ class PetSpeciesDefinition:
         visual_profile_id="",
         back_visual_profile_id="",
         teachable=(),
+        description="",
     ):
         species_id = _text(species_id, "species_id")
         max_level, exp_base = int(max_level), float(exp_base)
@@ -352,6 +354,7 @@ class PetSpeciesDefinition:
             "back_visual_profile_id",
             _text(back_visual_profile_id, "back visual", required=False),
         )
+        object.__setattr__(self, "description", str(description or ""))
 
     def resources_at(self, level, genes=None, formulas=None):
         """Resource maximums when the pet fights as a unit: ``resources[name]``, or the pet stat
@@ -448,6 +451,7 @@ class PetSpeciesDefinition:
                 else {}
             ),
             **({"teachable": list(self.teachable)} if self.teachable else {}),
+            **({"description": self.description} if self.description else {}),
         }
 
     @classmethod
@@ -477,6 +481,7 @@ class PetSpeciesDefinition:
             visual_profile_id=data.get("visual_profile_id", ""),
             back_visual_profile_id=data.get("back_visual_profile_id", ""),
             teachable=data.get("teachable", ()),
+            description=data.get("description", ""),
         )
 
 

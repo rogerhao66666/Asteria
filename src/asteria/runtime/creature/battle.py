@@ -40,6 +40,13 @@ bottom 240 x 48 in its three states), ``healthbox_foe`` / ``healthbox_mine``, ``
 tiles, 0 to 8 pixels filled), ``exp_bar`` (the same for experience) and ``font`` (a
 ``graphics.bitmap_font`` JSON; text it cannot draw falls back to a system face). ``layout``
 moves any point of ``LAYOUT`` and ``colours`` any text colour pair of ``COLOURS``.
+``backgrounds`` picks the background by where and whom the battle is fought - rows of
+``picture``, each drawn only when all it names fit: ``tag`` (a property of the map tile the
+player stands on), ``unless_tag`` (a property that tile must not have), ``scenes`` (the scenes
+it is for), ``switch`` (a switch that is on), ``variable`` with ``value`` (a variable holding
+that value), ``weather`` (the field's weather) and ``encounter_tag`` (a property of the
+encounter), and the first row that fits is drawn, else the map area's own battle background,
+else ``background``.
 
 The opening: the foe (or its trainer) slides in from the left while the player's back picture
 (``player_back``: frames of ``player_back_size`` under each other - standing, then throwing)
@@ -60,17 +67,55 @@ prevented, expired, cured}}``, with ``{name}``) and ``status_icons`` (``{state: 
 drawn over the bar's HP label, or at ``status_at[side]`` from the info box's corner);
 ``outcome_lines`` (``{outcome tag: line}``, with ``{name}``: a hit whose interaction gave that
 tag is told so - "protected itself!"). A trainer's ``defeat_text`` (a line or a list of pages)
-is said by the trainer, back on the screen, after the win."""
+is said by the trainer, back on the screen, after the win.
+
+Several creatures a side: an encounter says how many fight at once, and each of the player's is
+asked in turn (cancel goes back to the one before). ``layout`` has a place for each of them:
+``foe1of2_at`` is the middle of the first of two foes and ``foe1of2_box`` the corner of its info
+box, ``mine2of2_at`` the middle of the player's second, and so on up to three a side (``foe_at``
+and ``mine_at`` when one fights alone). ``small_box`` moves what is written in those smaller
+info boxes, for the ``foe`` and for ``mine``: ``name_at``, ``level_at``, ``hp_at`` and
+``hp_text_at``, counted from the box's corner; ``healthbox_foe_small`` and
+``healthbox_mine_small`` are their pictures. With three a side the boxes are narrower and lie
+in a row: ``narrow_box``, ``healthbox_foe_narrow`` and ``healthbox_mine_narrow`` are theirs.
+
+The bottom windows and the balls are ``layout`` points too. ``message1_at`` and ``message2_at``
+are where the two lines of a message start and ``message_arrow`` is the mark that waits for a
+key. ``commands_box`` is the top-left corner of the command window. ``command1_at``,
+``command2_at``, ``command3_at`` and ``command4_at`` are its words: fight, bag, party and run.
+``move1_at``, ``move2_at``, ``move3_at`` and ``move4_at`` are the four moves. ``move_info_box``
+is the corner of the window beside them, with ``pp_at`` for its word, ``pp_count_at`` for the
+right edge of the uses left and ``type_at`` for the type. ``yes_no`` is the corner of the
+question's yes and no. ``ball_from_mine`` and ``ball_from_foe`` are where the ball a creature
+comes out of is thrown from, and ``throw_from`` is where a ball thrown to catch one starts. The
+mouse follows the words wherever they are. A trainer, the player and the info boxes leave and
+come in by the side edge nearer to where they stand.
+
+``strips`` makes a species' pictures move: rows of ``species`` (* for every species), ``side``
+(front, back or both), ``frames`` (how many the picture holds, side by side or one under the
+other), ``seconds`` (how long each shows), ``scale`` and ``flip`` (turned round left to right),
+and a picture without a row is drawn still.
+
+``party`` has the party screen's pictures, its ``places`` and its ``colours``: ``slot1`` to
+``slot6`` are the creatures' boards, ``icon1`` and ``ball1`` what is drawn over the first of
+them, ``first_name`` and the like the words inside the first slot and ``other_name`` inside the
+others, ``cancel`` the way out and ``message`` the line asking for one. ``bag`` is the same for
+the bag: ``list`` is where the goods stand (as many rows as fit in it), ``pocket`` the pocket's
+name, ``description`` the chosen item's words (four numbers also say how wide they run and how high
+they stand) and ``icon`` its picture."""
 
 from __future__ import annotations
 
 from asteria.presentation.screens.creature import creature_settings
+from asteria.runtime.creature.battle_doubles import BattleDoublesMixin, small_layout
 from asteria.runtime.creature.battle_draw import BattleDrawMixin
 from asteria.runtime.creature.battle_menus import BattleMenusMixin
 from asteria.runtime.creature.battle_party import BattlePartyMixin
+from asteria.runtime.creature.battle_places import WINDOW_LAYOUT, BattlePlacesMixin
 from asteria.runtime.creature.battle_round import BattleRoundMixin
 from asteria.runtime.creature.battle_story import BattleStoryMixin
-from asteria.runtime.creature.battle_style import H, W
+from asteria.runtime.creature.battle_style import FOE_CENTRE, MINE_CENTRE, H, W
+from asteria.runtime.creature.page_places import PagePlacesMixin
 
 # every point a project can move (battle.creature_screen.layout): boxes are top-left corners,
 # names and bars start there, "level" and "hp_text" are right edges
@@ -85,6 +130,10 @@ LAYOUT = {
     "mine_hp": (174, 89),
     "mine_hp_text": (222, 94),
     "exp": (158, 106),
+    "foe_at": FOE_CENTRE,
+    "mine_at": MINE_CENTRE,
+    **WINDOW_LAYOUT,
+    **small_layout(),
 }
 
 
@@ -99,7 +148,14 @@ MSG_TEXT, MSG_SHADOW = (248, 248, 248), (104, 88, 112)
 
 
 class CreatureBattleScreen(
-    BattleStoryMixin, BattleRoundMixin, BattleMenusMixin, BattleDrawMixin, BattlePartyMixin
+    BattleStoryMixin,
+    BattleRoundMixin,
+    BattleMenusMixin,
+    BattleDrawMixin,
+    BattlePartyMixin,
+    BattleDoublesMixin,
+    BattlePlacesMixin,
+    PagePlacesMixin,
 ):
     """Made when a battle starts; each frame ``update(dt, events)`` then ``draw()``.
     ``done`` turns true when the battle is over and the field resumes; ``defeated`` when the
@@ -147,6 +203,7 @@ class CreatureBattleScreen(
             **COLOURS,
             **{k: (tuple(v[0]), tuple(v[1])) for k, v in self.settings.get("colours", {}).items()},
         }
+        self._begin_pages()
         self.font = self._load_font("font")
         # the party screen's smaller face (``font_small``), else the main one
         self.font_small = self._load_font("font_small") or self.font
@@ -179,33 +236,14 @@ class CreatureBattleScreen(
         self.ball = None  # a ball in flight to a spot: {"start", "side"}
         self.back_shown = False  # the player's back picture (before the first throw)
         self.back_frame = 0
+        self._begin_places()
         self._intro()
-
-    MESSAGE_WIDTH = 208  # pixels of text a line of the message window holds (26 tiles)
 
     BOX_KEYS = {
         "enemies": ("foe_box", "foe_name", "foe_level", "foe_hp"),
         "heroes": ("mine_box", "mine_name", "mine_level", "mine_hp", "mine_hp_text", "exp"),
     }
 
-    # -- the party screen --------------------------------------------------------------------
-    # where the original game's single-battle party menu puts things: the big first slot and
-    # the five wide ones (top-left corners), the text and bar spots inside a slot, the icons
-    # and balls
-    PARTY_SLOTS = ((8, 24, 80, 56),) + tuple((96, 8 + 24 * k, 144, 24) for k in range(5))
-    PARTY_TEXT = {  # name, level, hp (right edge), max hp (right edge), bar
-        "main": ((24, 11), (32, 20), (51, 37), (77, 37), (24, 35)),
-        "wide": ((22, 3), (30, 12), (115, 12), (141, 12), (88, 10)),
-    }
-    PARTY_ICON = ((0, 24),) + tuple((88, 2 + 24 * k) for k in range(5))
-    PARTY_BALL = ((0, 18),) + tuple((86, 9 + 24 * k) for k in range(5))
-    PARTY_CANCEL, PARTY_MESSAGE = (184, 136), (0, 128)
-
-    # -- the bag ----------------------------------------------------------------------------
-    # the original game's bag: the bag picture's centre, the pocket name window and its arrows, the
-    # item list window (rows of 16 pixels), the description window and the item's icon
-    BAG_CENTRE, BAG_POCKET_NAME, BAG_ARROWS = (68, 66), (64, 9), ((20, 8), (92, 8))
-    BAG_LIST, BAG_DESCRIPTION, BAG_ICON = (112, 16, 120), (4, 106), (12, 76)
     BAG_POCKETS = ("items", "balls")
 
 

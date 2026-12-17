@@ -13,7 +13,7 @@
   （Command Menu Pages 的名稱）、`battle.group.<分組名>`（技能的 `menu_category`）、
   `pause.entry.<項目 id>`（暫停選單的自訂項目）。沒寫譯文就照專案寫的顯示。
 
-共 712 個鍵，29 組。
+共 731 個鍵，29 組。
 
 ## Creature battle
 
@@ -98,6 +98,18 @@
 | `creature.hit_times` | Hit {count} time(s)! | 命中了{count}次！ |
 | `creature.drained` | {name} had its energy drained! | {name}的 體力被吸取了！ |
 | `creature.recoil` | {name} is hit with recoil! | {name}受到了 反作用力的傷害！ |
+| `creature.and` | {first} and {second} | {first}和{second} |
+| `creature.comma` | {first}, {second} | {first}、{second} |
+| `creature.guest_joined` | {name} fights at your side! | {name} 和你並肩作戰！ |
+| `creature.aim` | At whom? {name} | 要對誰？ {name} |
+| `creature.already_chosen` | {name} has already been chosen! | {name} 已經選好要上場了！ |
+| `creature.too_many_to_catch` | There's no aiming a ball while several stand there! | 對手不只一隻， 沒辦法瞄準！ |
+| `creature.avoided` | {name} avoided the attack! | {name} 避開了攻擊！ |
+| `creature.critical_on` | A critical hit on {name}! | 擊中了{name}的 要害！ |
+| `creature.super_effective_on` | It's super effective on {name}! | 對{name} 效果絕佳！ |
+| `creature.not_very_effective_on` | It's not very effective on {name}... | 對{name} 效果不太好…… |
+| `creature.trainer_withdrew` | {trainer} withdrew {name}! | {trainer}收回了{name}！ |
+| `creature.cured` | {name} is well again! | {name}恢復正常了！ |
 | `menu.exit` | EXIT | 離開 |
 | `creature.menu.summary` | SUMMARY | 能力 |
 | `creature.menu.switch` | SWITCH | 替換 |
@@ -196,6 +208,13 @@
 | `equip_offer.keys` | 1 / Enter: wear it     2 / Esc: keep it in the bag | 1／Enter：裝備     2／Esc：收進背包 |
 | `field.saved` | Saved: {file} | 已存檔：{file} |
 | `notice.no_room` | No room for {name} | 背包放不下 {name} |
+| `fishing.no_place` | There is nowhere to fish here | 這裡沒有地方可以釣魚 |
+| `fishing.nothing` | Nothing bites | 什麼都沒上鉤 |
+| `fishing.hooked` | Got one! | 釣到了！ |
+| `fishing.tug` | It pulls! Hold on... | 它在用力拉！撐住…… |
+| `fishing.missed` | It got away | 讓牠跑掉了 |
+| `lift.prompt` | Which floor? | 要去幾樓？ |
+| `lift.here` | {floor} (here) | {floor}（目前樓層） |
 
 ## Dialogue
 

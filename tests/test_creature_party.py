@@ -455,3 +455,89 @@ def test_the_creature_screen_tells_effectiveness_by_its_rules_and_switch_lines()
     assert _effectiveness(outcome, "type.") == 2.0  # the type chart only
     immune = SimpleNamespace(value=SimpleNamespace(trace=(("type.normal_vs_ghost", 5.0, 0.0),)))
     assert _effectiveness(immune, "type.") == 0.0
+
+
+def test_the_creature_screen_picks_its_background_by_the_place_and_the_encounter():
+    from types import SimpleNamespace
+
+    from asteria.runtime.creature.battle import CreatureBattleScreen
+
+    switches, variables, tiles = set(), {}, set()
+    context = SimpleNamespace(
+        get_switch=lambda name: name in switches,
+        get_variable=lambda name, default=0: variables.get(name, default),
+    )
+    game = SimpleNamespace(
+        scene=SimpleNamespace(name="Cave"),
+        save=SimpleNamespace(event_context=context),
+        player_on_tile=lambda tag: tag in tiles,
+    )
+    screen = CreatureBattleScreen.__new__(CreatureBattleScreen)
+    screen.game, screen.tags = game, set()
+    screen.settings = {
+        "background": "plain.png",
+        "backgrounds": [
+            {"picture": "leader.png", "encounter_tag": "leader"},
+            {"picture": "grass.png", "tag": "tall_grass"},
+            {"picture": "pond.png", "tag": "bridge", "variable": "player.ride", "value": 1},
+            {"picture": "storm.png", "switch": "weather.sandstorm", "unless_tag": "water"},
+            {"picture": "cave.png", "scenes": ["Cave", "Tunnel"]},
+            {"picture": "ash.png", "weather": "ash"},
+        ],
+    }
+    assert screen._background_by_place() == "cave.png"  # nothing else fits: by the scene
+    game.scene.name = "Route"
+    assert screen._background_by_place() is None  # no row: ``background`` is drawn
+    game.field_weather = "ash"
+    assert screen._background_by_place() == "ash.png"
+    game.field_weather = ""
+    switches.add("weather.sandstorm")
+    assert screen._background_by_place() == "storm.png"
+    tiles.add("water")
+    assert screen._background_by_place() is None  # (not on the water)
+    tiles.add("bridge")
+    assert screen._background_by_place() is None  # on foot over the bridge
+    variables["player.ride"] = 1
+    assert screen._background_by_place() == "pond.png"
+    tiles.add("tall_grass")
+    assert screen._background_by_place() == "grass.png"  # the first row that fits
+    screen.tags = {"leader"}
+    assert screen._background_by_place() == "leader.png"
+    screen.settings = {"background": "plain.png"}
+    assert screen._background_by_place() is None
+
+
+def test_the_creature_screen_draws_the_map_areas_battle_background(tmp_path):
+    import os
+    from types import SimpleNamespace
+
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+
+    from asteria.runtime.creature.battle import CreatureBattleScreen
+
+    pygame.init()
+    pygame.display.set_mode((1, 1))
+    for name, colour in (("own", (10, 20, 30)), ("area", (40, 50, 60)), ("row", (70, 80, 90))):
+        picture = pygame.Surface((240, 160))
+        picture.fill(colour)
+        pygame.image.save(picture, str(tmp_path / f"{name}.png"))
+    game = SimpleNamespace(
+        scene=SimpleNamespace(name="Route"),
+        save=SimpleNamespace(event_context=None),
+        encounter_background="",
+        player_on_tile=lambda tag: False,
+    )
+
+    def drawn(settings, area=""):
+        screen = CreatureBattleScreen.__new__(CreatureBattleScreen)
+        screen.game, screen.tags, screen.pg = game, set(), pygame
+        screen.rt = SimpleNamespace(resource_root=str(tmp_path))
+        screen.settings, screen._images = settings, {}
+        game.encounter_background = area
+        return tuple(screen._art("background").get_at((5, 5)))[:3]
+
+    assert drawn({"background": "own.png"}) == (10, 20, 30)
+    assert drawn({"background": "own.png"}, area="area.png") == (40, 50, 60)
+    rows = [{"picture": "row.png", "scenes": ["Route"]}]
+    assert drawn({"background": "own.png", "backgrounds": rows}, "area.png") == (70, 80, 90)

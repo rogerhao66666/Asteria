@@ -84,7 +84,7 @@ PRESENTATION_COMMANDS = (
 # Argument names each standard command reads; editors use these as prompts.
 WORLD_COMMAND_ARGUMENTS = {
     "START_ENCOUNTER": ("encounter_id",),
-    "TRANSFER": ("scene_id", "x", "y", "facing"),
+    "TRANSFER": ("scene_id", "x", "y", "facing", "relative"),
     "GIVE_ITEM": ("item_id", "quantity"),
     "TAKE_ITEM": ("item_id", "quantity"),
     "CHANGE_CURRENCY": ("currency_id", "amount"),
@@ -146,9 +146,22 @@ WORLD_COMMAND_ARGUMENTS = {
     "SET_MOVEMENT": ("entity", "behaviour", "facing"),
     "PARTY_STASH": (),
     "PARTY_RESTORE": (),
-    "SET_TILE": ("layer", "x", "y", "tile", "permanent"),
+    "SET_TILE": ("layer", "x", "y", "tile", "permanent", "relative"),
     "NAME_INPUT": ("target", "max_length", "title", "default", "initial"),
     "PICTURE_CHOICE": ("layout", "variable"),
+    "LIFT": (
+        "floors",
+        "prompt",
+        "variable",
+        "duration",
+        "intensity",
+        "sound",
+        "arrive_sound",
+        "fade",
+        "cancel",
+        "prompt_key",
+    ),
+    "FISH": ("item_id",),
     "SET_LIGHT": ("radius", "speed", "off"),
     "TITLE_COMMAND": ("action", "screen"),
     "SHOW_BALLOON": ("entity", "balloon", "duration_ms"),
@@ -243,6 +256,7 @@ WORLD_COMMAND_REQUIRED = {  # the arguments a command fails without (its editor 
     ),
     "LEARN_RECIPE": ("recipe_id",),
     "LEAVE_PARTY": ("actor_id",),
+    "LIFT": ("floors",),
     "MORPH_ENTITY": (
         "entity",
         "prefab_id",
@@ -363,12 +377,13 @@ def _register_world_and_items(router, session):
         scene_id = str(
             command.args.get("scene_id") or command.args.get("destination") or session.scene.id
         )
-        return session.transfer_player(
-            scene_id,
-            command.args.get("x"),
-            command.args.get("y"),
-            facing=command.args.get("facing"),
-        )
+        x, y = command.args.get("x"), command.args.get("y")
+        if command.args.get("relative"):  # the same place on another map, x and y further on
+            from asteria.core import Transform
+
+            here = session.player.get(Transform)
+            x, y = here.x + float(x or 0.0), here.y + float(y or 0.0)
+        return session.transfer_player(scene_id, x, y, facing=command.args.get("facing"))
 
     def give_item(command):
         item_id = str(_required(command, "item_id"))
@@ -710,10 +725,14 @@ def _register_entity_commands(router, session):
 
     def set_tile(command):
         try:
+            x, y = int(_amount(command, "x", 0)), int(_amount(command, "y", 0))
+            if command.args.get("relative"):  # counted from the cell the player stands in
+                here = session.player_tile()
+                x, y = here[0] + x, here[1] + y
             return session.set_tile(
                 _required(command, "layer"),
-                int(_amount(command, "x", 0)),
-                int(_amount(command, "y", 0)),
+                x,
+                y,
                 int(_amount(command, "tile", -1)),
                 permanent=bool(command.args.get("permanent", False)),
             )
@@ -872,6 +891,31 @@ def _register_entity_commands(router, session):
             str(command.args.get("facing") or ""),
         )
 
+    def lift(command):  # an event program of its own: the event goes on after the ride
+        from asteria.runtime.field.lift import lift_program
+
+        args = dict(command.args)
+        _required(command, "floors")
+        for key, default in (("fade", False), ("cancel", True)):
+            args[key] = _flag(args.get(key, default))
+        for key, default in (("duration", 1.5), ("intensity", 2.0)):
+            args[key] = _amount(command, key, default)
+        try:
+            return lift_program(session, args)
+        except (TypeError, ValueError) as exc:
+            raise WorldCommandError(f"LIFT: {exc}") from exc
+
+    def fish(command):  # the event waits until the line is in again
+        from asteria.events.program import EventInstruction, EventProgram
+
+        session.fishing_request = str(command.args.get("item_id") or "")
+        session.fishing_result = ""
+        until = {"source": "rpg", "name": "fishing", "operator": "==", "value": "",
+                 "scope_id": None}  # fmt: skip
+        return EventProgram(
+            (EventInstruction("WAIT", {"until": until}), EventInstruction("END")), name="FISH"
+        )
+
     for name, handler in (
         ("PARTY_STASH", lambda command: session.stash_pets()),
         ("PARTY_RESTORE", lambda command: session.restore_pets()),
@@ -906,6 +950,8 @@ def _register_entity_commands(router, session):
     ):
         router.register(name, handler)
     router.register("SHOW_BALLOON", show_balloon)
+    router.register("LIFT", lift)
+    router.register("FISH", fish)
 
 
 def _register_weather_pictures_timers(router, session):

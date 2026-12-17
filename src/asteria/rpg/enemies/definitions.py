@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from asteria.core.values import finite, lower_id_set, required_id
 from asteria.gameplay import ResourcePool, StatBlock, TagSet
+from asteria.rpg.enemies.encounter_parts import EncounterItem, EncounterPhase
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,7 +218,8 @@ class EncounterMember:
     game, ``count`` creatures of a pet species (``pet_species_id``) at ``level`` (up to
     ``level_max`` when set, rolled per creature) with the species' moves (or ``moves``) and
     ``genes`` - a wild creature or a trainer's team member. ``reserve`` members wait on the
-    bench and come in when a stage slot of their side empties (PetRules.battle_slots)."""
+    bench and come in when a stage slot of their side empties (PetRules.battle_slots).
+    ``nickname``: a name of its own for a creature (empty: its species' name)."""
 
     enemy_id: str
     count: int = 1
@@ -228,9 +230,11 @@ class EncounterMember:
     reserve: bool = False
     moves: tuple = ()
     genes: dict = None
+    nickname: str = ""
 
     OPTIONAL_DATA = {
         "pet_species_id": "",
+        "nickname": "",
         "level": 1,
         "level_max": 0,
         "reserve": False,
@@ -250,6 +254,7 @@ class EncounterMember:
         reserve=False,
         moves=(),
         genes=None,
+        nickname="",
     ):
         count = int(count)
         weight = finite(weight, "weight")
@@ -273,6 +278,7 @@ class EncounterMember:
         object.__setattr__(self, "moves", tuple(dict.fromkeys(str(x) for x in moves if x)))
         genes = {str(k): finite(v, "gene") for k, v in dict(genes or {}).items() if str(k)}
         object.__setattr__(self, "genes", genes)
+        object.__setattr__(self, "nickname", str(nickname or "").strip())
 
     @property
     def kind_id(self):
@@ -290,6 +296,7 @@ class EncounterMember:
             **({"reserve": True} if self.reserve else {}),
             **({"moves": list(self.moves)} if self.moves else {}),
             **({"genes": dict(sorted(self.genes.items()))} if self.genes else {}),
+            **({"nickname": self.nickname} if self.nickname else {}),
         }
 
     @classmethod
@@ -297,23 +304,84 @@ class EncounterMember:
         return cls(**data)
 
 
+def _parts(values, kind, label):
+    values = tuple(values or ())
+    if any(not isinstance(x, kind) for x in values):
+        raise TypeError(f"{label} must be {kind.__name__} values")
+    return values
+
+
 @dataclass(frozen=True, slots=True)
 class EncounterDefinition:
+    """Who is fought. In a creature game the rest is optional: ``hero_slots`` / ``foe_slots``
+    creatures of each side on the stage at once (0: the Pet Rules' ``battle_slots``), so one
+    fight can be two against two, one against two or two against one; ``guests`` fight beside
+    the player for this battle only, played by the game (each takes one of the side's places),
+    sent out by ``guest_name`` when it is set;
+    ``foe_items`` the foes may use; ``battle_phases``, the fight's turning points."""
+
     encounter_id: str
     members: tuple[EncounterMember, ...]
     tags: tuple[str, ...] = ()
+    hero_slots: int = 0
+    foe_slots: int = 0
+    guests: tuple[EncounterMember, ...] = ()
+    guest_name: str = ""
+    foe_items: tuple[EncounterItem, ...] = ()
+    battle_phases: tuple[EncounterPhase, ...] = ()
 
-    NESTED_OPTIONAL = {"members": EncounterMember}  # the editor shows the members' options
+    OPTIONAL_DATA = {
+        "hero_slots": 0,
+        "foe_slots": 0,
+        "guests": [],
+        "guest_name": "",
+        "foe_items": [],
+        "battle_phases": [],
+    }
+    NESTED_OPTIONAL = {  # the editor shows the options of each entry
+        "members": EncounterMember,
+        "guests": EncounterMember,
+        "foe_items": EncounterItem,
+        "battle_phases": EncounterPhase,
+    }
 
-    def __init__(self, encounter_id, *, members, tags=()):
+    def __init__(
+        self,
+        encounter_id,
+        *,
+        members,
+        tags=(),
+        hero_slots=0,
+        foe_slots=0,
+        guests=(),
+        guest_name="",
+        foe_items=(),
+        battle_phases=(),
+    ):
         members = tuple(members)
         if not members:
             raise ValueError("encounter requires at least one member")
         if any(not isinstance(x, EncounterMember) for x in members):
             raise TypeError("members must be EncounterMember values")
-        object.__setattr__(self, "encounter_id", required_id(encounter_id, "encounter_id"))
-        object.__setattr__(self, "members", members)
-        object.__setattr__(self, "tags", lower_id_set(tags))
+        s = object.__setattr__
+        s(self, "encounter_id", required_id(encounter_id, "encounter_id"))
+        s(self, "members", members)
+        s(self, "tags", lower_id_set(tags))
+        for name, value in (("hero_slots", hero_slots), ("foe_slots", foe_slots)):
+            value = int(value)
+            if value < 0:
+                raise ValueError(f"{name} must be >= 0")
+            s(self, name, value)
+        guests = _parts(guests, EncounterMember, "guests")
+        if any(not guest.pet_species_id for guest in guests):
+            raise ValueError("a guest needs a pet_species_id")
+        s(self, "guests", guests)
+        s(self, "guest_name", str(guest_name or "").strip())
+        s(self, "foe_items", _parts(foe_items, EncounterItem, "foe_items"))
+        phases = _parts(battle_phases, EncounterPhase, "battle_phases")
+        if len({phase.phase_id for phase in phases}) != len(phases):
+            raise ValueError("duplicate battle phase_id")
+        s(self, "battle_phases", phases)
 
     def to_data(self):
         return {
@@ -322,6 +390,16 @@ class EncounterDefinition:
             "encounter_id": self.encounter_id,
             "members": [x.to_data() for x in self.members],
             "tags": list(self.tags),
+            **({"hero_slots": self.hero_slots} if self.hero_slots else {}),
+            **({"foe_slots": self.foe_slots} if self.foe_slots else {}),
+            **({"guests": [x.to_data() for x in self.guests]} if self.guests else {}),
+            **({"guest_name": self.guest_name} if self.guest_name else {}),
+            **({"foe_items": [x.to_data() for x in self.foe_items]} if self.foe_items else {}),
+            **(
+                {"battle_phases": [x.to_data() for x in self.battle_phases]}
+                if self.battle_phases
+                else {}
+            ),
         }
 
     @classmethod
@@ -332,6 +410,12 @@ class EncounterDefinition:
             data["encounter_id"],
             members=[EncounterMember.from_data(x) for x in data["members"]],
             tags=data["tags"],
+            hero_slots=data.get("hero_slots", 0),
+            foe_slots=data.get("foe_slots", 0),
+            guests=[EncounterMember.from_data(x) for x in data.get("guests") or ()],
+            guest_name=data.get("guest_name", ""),
+            foe_items=[EncounterItem.from_data(x) for x in data.get("foe_items") or ()],
+            battle_phases=[EncounterPhase.from_data(x) for x in data.get("battle_phases") or ()],
         )
 
 

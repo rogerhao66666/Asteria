@@ -231,3 +231,78 @@ def test_the_choice_window_grows_to_hold_every_row(runtime):
     )
     _draw(runtime, request)
     assert boxes["dialogue_choice"]["box"] == (40, 300, 500, 100)  # placed: kept as it is
+
+
+# --- the speaker's name board, wrapped lines, pages (D113) -----------------------------------
+def test_a_long_line_wraps_and_waits_at_each_full_window(runtime):
+    """``wrap`` + ``pages`` on the picture window: the text stays inside its area and the
+    confirm key turns the page before it closes the line."""
+    manifest = _legacy_files(runtime.resource_root)
+    manifest["dialogue"].update(text_area=[12, 10, 30, 30], wrap=True, pages=True, rows=2)
+    runtime.manifest = manifest
+    line = DialogueLine("ABA BAB ABA BAB ABA", "Hana")  # 18 wide each, 22 with the space
+    runtime._draw_dialogue_window(line)
+    cache = runtime._dialogue_window_cache
+    assert cache["wrapped"][1] == "ABA\nBAB\nABA\nBAB\nABA"
+    assert cache["more"] and not cache["written"]
+    assert runtime._next_page() and runtime._dialogue_window_cache["page"] == 1
+    runtime._draw_dialogue_window(line)
+    assert cache["more"] and runtime._next_page()
+    runtime._draw_dialogue_window(line)
+    assert cache["written"] and not runtime._next_page()  # its last window: the line closes
+    runtime._draw_dialogue_window(DialogueLine("AB", "Hana"))
+    assert cache["page"] == 0  # the next line starts on its first window
+
+
+def test_chinese_wraps_between_letters_but_not_before_a_closing_mark():
+    from asteria.runtime.playtest.dialogue_ui import wrap_pieces
+
+    assert wrap_pieces("河水倒流，燈 ok go") == ["河", "水", "倒", "流，", "燈 ", "ok ", "go"]
+
+
+def test_the_speaker_has_a_name_board_on_the_picture_window(runtime):
+    from PIL import Image
+
+    manifest = _legacy_files(runtime.resource_root)
+    root = runtime.resource_root
+    Image.new("RGBA", (60, 16), (200, 20, 20, 255)).save(root / "ui" / "name.png")
+    manifest["dialogue"].update(name_board="ui/name.png", name_at=[8, -16], name_text_at=[4, 4])
+    runtime.manifest = manifest
+    top = runtime.height - 48 * (runtime.width // 240)
+    runtime.screen.fill((0, 0, 0))
+    runtime._draw_dialogue_window(DialogueLine("AB", "AB"))
+    scale = runtime.width // 240
+    left = (runtime.width - 240 * scale) // 2
+    assert runtime.screen.get_at((left + 10 * scale, top - 14 * scale))[:3] == (200, 20, 20)
+    runtime.screen.fill((0, 0, 0))
+    runtime._draw_dialogue_window(DialogueLine("AB", ""))  # nobody speaks: no board
+    assert runtime.screen.get_at((left + 10 * scale, top - 14 * scale))[:3] == (0, 0, 0)
+
+
+def test_a_choice_in_the_picture_window_is_drawn_in_a_face_that_has_its_words(runtime):
+    from PIL import Image
+
+    manifest = _legacy_files(runtime.resource_root)
+    Image.new("RGBA", (24, 24), (30, 30, 30, 255)).save(runtime.resource_root / "ui" / "f.png")
+    manifest["dialogue"].update(choice_frame="ui/f.png", choice_after_text=False)
+    runtime.manifest = manifest
+    used = []
+    real = runtime._window_face
+    runtime._window_face = lambda value: used.append((value, real(value))) or real(value)
+    runtime._draw_dialogue_window(None, text="A")
+    runtime._draw_choice_window(ChoiceRequest("A", (DialogueChoice("好", 1),)))
+    font, face = dict(used)["好"]
+    assert font is None and face.size("好")[0] >= 8  # a CJK face, not the built-in one
+    assert runtime._window_text_width("好") == face.size("好")[0]
+
+
+def test_the_new_window_settings_round_trip_and_reach_the_editor():
+    style = DialogueWindowStyle(
+        window="w.png", rows=3, wrap=True, pages=True, name_board="n.png", name_at=(4, -20)
+    )
+    assert DialogueWindowStyle.from_data(style.to_data()) == style
+    settings = style.settings()
+    assert settings["rows"] == 3 and settings["wrap"] and settings["pages"]
+    assert settings["name_at"] == [4, -20] and settings["name_colours"][0] == [98, 98, 98]
+    back = DialogueWindowStyle.from_manifest(settings)
+    assert back.rows == 3 and back.name_board == "n.png" and back.pages

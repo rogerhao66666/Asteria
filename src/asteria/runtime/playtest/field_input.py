@@ -8,11 +8,14 @@ from asteria.presentation.screens.creature import creature_settings
 from asteria.runtime.action.abilities import ActionCombatComponent
 from asteria.runtime.field.character_control import CharacterController2DComponent
 from asteria.runtime.field.collision import CombinedQuery, box_blocked, feet_box
+from asteria.runtime.field.fishing import FishingMixin
+from asteria.runtime.field.forced_movement import ForcedFloors
 from asteria.runtime.field.grid_walk import FACING_STEP, GridWalker
+from asteria.runtime.field.tile_rows import row_fits
 from asteria.runtime.scene.components import Interaction2DComponent
 
 
-class FieldInputMixin:
+class FieldInputMixin(FishingMixin):
     """The player's input on the field: walking, riding, pushing, clicking, grid steps."""
 
     # defaults until something sets them (code may read them first)
@@ -20,7 +23,9 @@ class FieldInputMixin:
     _grid_walker = None
     _grid_walker_scene = None
     _height_cell = None
+    _forced = None
     _ledge_keys = None
+    _ride_clip = ""
     _network_event_busy = False
 
     def _field_input(self, events, dt):
@@ -38,6 +43,8 @@ class FieldInputMixin:
             self._dialogue_input(events)
             return False
         if self._equip_offer_input(events):
+            return False
+        if not self._multiplayer_connected() and self._fishing_input(dt):
             return False
         if self._dialogue_input(events) or (
             self._network_event_busy if self._multiplayer_connected() else self.game.event_busy
@@ -114,6 +121,10 @@ class FieldInputMixin:
 
         if self.input.just_pressed("menu") and self.settings.developer_menu:
             self._ui_mode = "build"
+        for key in () if self._carried_off() else self._tile_action_keys():  # on its own key
+            if self.input.just_pressed(key) and not connected:
+                if self._tile_action(key) or self._cast_line(key):
+                    return moving
         if self.input.just_pressed("cancel"):
             if creature_settings(self, "field.creature_menu"):  # the game's own menu
                 from asteria.runtime.creature.menu import CreatureMenuScreen
@@ -133,12 +144,15 @@ class FieldInputMixin:
             return moving
         if moving and not connected and self.game.mode == "field":
             self.game.field_step({})  # doors and other triggers walked into
+        if self._carried_off():
+            return moving  # a floor has hold of the player: the action key waits
         # GameSessionRuntime interaction is edge-triggered. Emit release after press.
         if self.input.just_pressed("interact") and not connected:
-            self.game.field_step({"interact": 1.0})
+            self.game.field_step({"interact": 1.0}, reach_from=self._reach_over())
             if self.game.mode == "field":
                 self.game.field_step({"interact": 0.0})
-                self._tile_action()
+                if not self._tile_action():
+                    self._cast_line()
         return moving
 
     def _tile_keys(self):
@@ -203,32 +217,64 @@ class FieldInputMixin:
             game.world_commands.dispatch(
                 WorldCommand("GRID_ROUTE", {"entity": entity.name, "steps": [f"walk_{way}"]})
             )
+            movers.came[entity_id] = way  # on a slippery floor it slides on that way
             self._sound(rule.get("sound"))
             return True
         return False
 
-    def _tile_action(self):
+    def _reach_over(self):
+        """``field.reach_over``: a tile tag the action key reaches over (a shop's counter).
+        Facing such a tile, whoever stands on its far side is talked to as if the player
+        stood on it; returns that point, or None."""
+        tag = self.manifest.get("field", {}).get("reach_over")
+        keys_at = self._tile_keys() if tag else None
+        if keys_at is None:
+            return None
+        size = float(self.manifest.get("field", {}).get("grid_size", 16.0))
+        transform = self.game.player.get(Transform)
+        ox, oy = FACING_STEP.get(self.game.facing, (0, 0))
+        ahead = (transform.x + ox * size, transform.y + oy * size)
+        return ahead if f"tag:{tag}" in keys_at(*ahead) else None
+
+    def _tile_action_keys(self):
+        """The controls other than the action key that ``field.tile_actions`` and
+        ``field.fishing`` listen to."""
+        field = self.manifest.get("field", {})
+        rows = [*(field.get("tile_actions") or ()), *(field.get("fishing") or ())]
+        own = {str(a.get("key") or "interact") for a in rows} - {"interact", "step", "none"}
+        return sorted(own)
+
+    def _tile_action(self, key="interact"):
         """``field.tile_actions``: the action key on a tile with ``tag`` starts ``program``
-        (when nobody there took the key), unless variable ``unless`` is ``unless_value``."""
+        (when nobody there took the key), unless variable ``unless`` is ``unless_value``. The
+        tile is the one the player faces, or the one stood on with ``at`` ``"here"``; ``key``
+        names another control (``cancel``, ``run``...) or is ``"step"``: no key, the player
+        walking onto the tile (thin ice, a floor that gives way). ``scenes`` are the scenes
+        it works in, ``switch`` a switch that must be on, ``unless_tag`` a tag the tile must
+        not have (and the other conditions of ``runtime/field/tile_rows.py``); with no ``tag``
+        any tile does. The first that fits runs; True when one did."""
         actions = self.manifest.get("field", {}).get("tile_actions")
         keys_at = self._tile_keys() if actions else None
         game = self.game
         if keys_at is None or game.event_busy or game.mode != "field":
-            return
+            return False
 
         size = float(self.manifest.get("field", {}).get("grid_size", 16.0))
         transform = game.player.get(Transform)
         ox, oy = FACING_STEP.get(game.facing, (0, 0))
-        keys = keys_at(transform.x + ox * size, transform.y + oy * size)
-        get = game.save.event_context.get_variable
+        ahead = keys_at(transform.x + ox * size, transform.y + oy * size)
+        here = keys_at(transform.x, transform.y)
+        context = game.save.event_context
         for action in actions:
-            if f"tag:{action.get('tag')}" not in keys:
+            if str(action.get("key", "interact")) != key:
                 continue
-            if "unless" in action and get(action["unless"], 0) == action.get("unless_value"):
+            keys = here if key == "step" or action.get("at") == "here" else ahead
+            if not action.get("program") or not row_fits(action, keys, game.scene.name, context):
                 continue
             game.events.start(str(action["program"]))
             game.update_events(0.0)
-            return
+            return True
+        return False
 
     def _click_move_to(self, screen_x, screen_y):
         """Click to move (``InputActionMap.click_move``, D85): a left click on the map that hit
@@ -338,6 +384,42 @@ class FieldInputMixin:
             self.game.field_step({"interact": 0.0})
         return True
 
+    def _forced_floors(self):
+        """The floors that carry people (``field.slides`` / ``field.currents``), or None in a
+        project without any. The session's grid characters are moved by the same ones."""
+        field = self.manifest.get("field", {})
+        if not field.get("slides") and not field.get("currents"):
+            return None
+        floors = self._forced
+        if floors is None or floors.session is not self.game:  # a loaded save: a new session
+            floors = self._forced = ForcedFloors(field, self.game)
+        self.game.forced_floors = floors
+        return floors
+
+    def _carried_off(self):
+        """Whether a floor moves the player now and leaves the keys no say."""
+        walker = self._grid_walker
+        push = walker.carrying if walker is not None else None
+        return push is not None and not push.steer
+
+    def _show_carried(self, before, push):
+        """The look and sound of a player a floor has taken hold of, or let go."""
+        game = self.game
+        player = game.player.id
+        if push is not None and not push.animate:
+            game.carried_still.add(player)  # drawn standing, not walking
+        else:
+            game.carried_still.discard(player)
+        clip = str(push.row.get("clip") or "") if push is not None else ""
+        if clip:
+            game.route_clips[player] = self._ride_clip = clip
+        elif self._ride_clip:
+            if game.route_clips.get(player) == self._ride_clip:
+                del game.route_clips[player]
+            self._ride_clip = ""
+        if push is not None and before is None:
+            self._sound(push.row.get("sound"))
+
     def _grid_field_step(self, dx, dy, dt):
         """``field.movement: "grid"``: a whole cell a step (runtime/field/grid_walk.py)."""
 
@@ -347,6 +429,7 @@ class FieldInputMixin:
             walker is None
             or self._grid_walker_scene != self.game.scene.id
             or getattr(self, "_grid_walker_moves", moves) != moves
+            or self._taken_elsewhere(walker)
         ):
             walker = self._grid_walker = GridWalker(self.manifest.get("field", {}))
             self._grid_walker_scene = self.game.scene.id
@@ -369,7 +452,11 @@ class FieldInputMixin:
         held = movers.held_cells() if movers is not None else set()
         size = walker.size
 
-        before = walker.target
+        before, pushed = walker.target, walker.carrying
+        floors = self._forced_floors()
+
+        def carried(x, y, way):
+            return floors.at((int(x // size), int(y // size)), way)
 
         ride = self._field_ride()
         ride_tag = f"tag:{ride['tag']}" if ride and ride.get("tag") else None
@@ -398,11 +485,14 @@ class FieldInputMixin:
             if ride_tag in keys_at(x, y):
                 return False
             if not blocked.collides_world_point(x, y):
-                leaving.append(cell)  # free ground ahead: the ride ends
+                if walker.carrying is None:  # (a current alone puts nobody ashore)
+                    leaving.append(cell)  # free ground ahead: the ride ends
             return True
 
-        if walker.target is None and self._field_push(dx, dy, size, stopped):
-            return
+        if walker.target is None and (dx or dy):
+            push = carried(transform.x, transform.y, walker.came) if floors else None
+            if (push is None or push.steer) and self._field_push(dx, dy, size, stopped):
+                return
         if ride is not None and ride.get("speed"):
             running, walker.run_speed = True, float(ride["speed"])
         elif ride is None:
@@ -416,27 +506,48 @@ class FieldInputMixin:
             stopped,
             running=running,
             ledge=None if ride_tag else self._grid_ledge(),
+            carried=carried if floors else None,
         )
+        if floors is not None:
+            self._show_carried(pushed, walker.carrying)
+            if self._carried_off():
+                self._click_path = None
         if leaving and ride.get("leave_program") and not game.event_busy:
             game.events.start(str(ride["leave_program"]))
             game.update_events(0.0)
         game.player_lift = walker.lift  # the view draws a hopping player raised
         if before is not None and walker.target != before and game.mode == "field":
             # a step ended on a cell: the area there may start a random encounter
-            if game.step_arrived():
-                transform.x, transform.y = before  # the battle starts on that cell
+            quiet = pushed is not None and pushed.row.get("encounters", True) is False
+            on, (transform.x, transform.y) = (transform.x, transform.y), before
+            stays = (
+                (not quiet and game.step_arrived())  # the battle starts on that cell
+                # a tile that answers being walked onto: the player waits on it meanwhile
+                or (self._tile_action("step") and game.event_busy)
+                # somebody who keeps walking (or slides) is noticed on the way
+                or game.check_sight() is not None
+            )
+            if stays or (transform.x, transform.y) != before:  # (or it put the player elsewhere)
                 walker.target, walker.jump, walker.lift = None, None, 0.0
                 game.player_lift = 0.0
+            else:
+                transform.x, transform.y = on
         target = walker.target
         game.grid_reserved = (
             ((int(target[0] // size), int(target[1] // size)),) if target is not None else ()
         )
         if facing != game.facing:
             game.set_player_facing(facing)
-        game.save.player_position = (transform.x, transform.y)
+        game.save.player_position = walker.left_at = (transform.x, transform.y)
         if moving:
             self._field_step += 1
         return moving
+
+    def _taken_elsewhere(self, walker):
+        """Whether something else moved the player off in the middle of a step (a door to
+        another place of the same map): the step ends there."""
+        transform = self.game.player.get(Transform)
+        return walker.target is not None and walker.left_at != (transform.x, transform.y)
 
     def _read_player_height(self, heights, transform):
         """Keep the player's height current: a step changes it by the cell's rules; anything

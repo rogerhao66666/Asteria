@@ -40,6 +40,7 @@ class FieldUiMixin(DialogueUiMixin, FieldInputMixin):
         self._draw_field_windows()
         self._draw_entity_icons()
         self._draw_area_name()
+        self._draw_fishing()
         self._draw_emotes()
         if self.game.cutscene_active:
             self._draw_dialogue()

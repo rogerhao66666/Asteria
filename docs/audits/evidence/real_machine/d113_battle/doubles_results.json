@@ -1,0 +1,289 @@
+{
+ "check": "D113 several creatures a side in a real window",
+ "driver": "cocoa",
+ "editor": "cocoa",
+ "steps": [
+  {
+   "step": "01_two_appeared",
+   "ok": true,
+   "read": [
+    "Wild Cub and Wolf appeared!"
+   ],
+   "phase": "story",
+   "message": "Wild Cub and Wolf appeared!"
+  },
+  {
+   "step": "02_first_command",
+   "ok": true,
+   "read": [
+    "Go! MOCHI and TOFU!"
+   ],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "03_aim_first",
+   "ok": true,
+   "read": [],
+   "phase": "target",
+   "message": "At whom?\nWild Cub"
+  },
+  {
+   "step": "04_aim_second",
+   "ok": true,
+   "read": [],
+   "phase": "target",
+   "message": "At whom?\nWild Wolf"
+  },
+  {
+   "step": "05_second_command",
+   "ok": true,
+   "read": [],
+   "phase": "command",
+   "message": "What will\nTOFU do?"
+  },
+  {
+   "step": "06_back_to_first",
+   "ok": true,
+   "read": [],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "07_one_fell",
+   "ok": true,
+   "read": [
+    "MOCHI used Sling Shot!",
+    "A critical hit!",
+    "It's super effective!",
+    "Wild Cub fainted!"
+   ],
+   "phase": "story",
+   "message": "Wild Cub fainted!"
+  },
+  {
+   "step": "08_everyone_around",
+   "ok": true,
+   "read": [
+    "TOFU used Quake!"
+   ],
+   "phase": "story",
+   "message": "TOFU used Quake!"
+  },
+  {
+   "step": "09_the_next_is_in",
+   "ok": true,
+   "read": [
+    "Wild Wolf used Sling Shot!",
+    "The foe sent out Cub!"
+   ],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "10_bag",
+   "ok": true,
+   "read": [],
+   "phase": "bag",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "11_two_stand_there",
+   "ok": true,
+   "read": [
+    "There's no aiming a ball while several stand there!"
+   ],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "12_guest_comes",
+   "ok": true,
+   "read": [
+    "Wild Wolf and Cub appeared!",
+    "Go! MOCHI!",
+    "Ranger Oda sent out Boulder!"
+   ],
+   "phase": "story",
+   "message": "Ranger Oda sent out Boulder!"
+  },
+  {
+   "step": "13_guest_stands",
+   "ok": true,
+   "read": [],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "14_guest_plays_itself",
+   "ok": true,
+   "read": [
+    "MOCHI used Sling Shot!",
+    "Wild Cub used Sling Shot!",
+    "Boulder used Sling Shot!"
+   ],
+   "phase": "story",
+   "message": "Boulder used Sling Shot!"
+  },
+  {
+   "step": "15_foe_uses_an_item",
+   "ok": true,
+   "read": [
+    "Wild Wolf appeared!",
+    "Go! MOCHI!",
+    "Wild Wolf used Salve!"
+   ],
+   "phase": "story",
+   "message": "Wild Wolf used Salve!"
+  },
+  {
+   "step": "16_foe_is_called_back",
+   "ok": true,
+   "reached": "withdrew",
+   "read": [
+    "Wild Wolf's HP was restored.",
+    "MOCHI used Sling Shot!",
+    "The foe withdrew Wolf!"
+   ],
+   "phase": "story",
+   "message": "The foe withdrew Wolf!"
+  },
+  {
+   "step": "17_another_stands_there",
+   "ok": true,
+   "read": [
+    "The foe sent out Cub!",
+    "MOCHI used Sling Shot!"
+   ],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "18_turning_point",
+   "ok": true,
+   "read": [
+    "Wild Cub appeared!",
+    "Go! MOCHI!",
+    "MOCHI used Sling Shot!",
+    "The ground shakes..."
+   ],
+   "phase": "story",
+   "message": "The ground shakes..."
+  },
+  {
+   "step": "19_new_form",
+   "ok": true,
+   "read": [
+    "Wild Cub is growing!",
+    "Wild Titan used Sling Shot!"
+   ],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "20_ends_by_itself",
+   "ok": true,
+   "read": [
+    "MOCHI used Sling Shot!",
+    "Wild Titan used Sling Shot!",
+    "Wild Titan has had enough and lies down."
+   ],
+   "phase": "story",
+   "message": "Wild Titan has had enough and lies\ndown."
+  },
+  {
+   "step": "21_back_on_the_field",
+   "ok": true,
+   "read": [
+    "MOCHI gained 1600 EXP. Points!",
+    "MOCHI grew to LV. 14!"
+   ]
+  },
+  {
+   "step": "22_trainer_leaves_left",
+   "ok": true,
+   "read": [
+    "GUARD MO would like to battle!"
+   ],
+   "phase": "story",
+   "message": "GUARD MO would like to battle!"
+  },
+  {
+   "step": "23_player_leaves_right",
+   "ok": true,
+   "read": [
+    "GUARD MO sent out Wolf!",
+    "Go! MOCHI!"
+   ],
+   "phase": "story",
+   "message": "Go! MOCHI!"
+  },
+  {
+   "step": "24_ball_from_the_right",
+   "ok": true,
+   "read": [],
+   "phase": "story",
+   "message": "Go! MOCHI!"
+  },
+  {
+   "step": "25_mirrored_commands",
+   "ok": true,
+   "read": [],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "26_mouse_on_run",
+   "ok": true,
+   "cursor": 3,
+   "read": [],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "27_mirrored_moves",
+   "ok": true,
+   "read": [],
+   "phase": "fight",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "28_three_a_side",
+   "ok": true,
+   "places": [
+    3,
+    3
+   ],
+   "read": [
+    "Wild Cub, Wolf and Cub appeared!",
+    "Go! MOCHI, TOFU and BEAN!"
+   ],
+   "phase": "command",
+   "message": "What will\nMOCHI do?"
+  },
+  {
+   "step": "29_aim_among_three",
+   "ok": true,
+   "read": [],
+   "phase": "target",
+   "message": "At whom?\nWild Cub"
+  },
+  {
+   "step": "30_third_command",
+   "ok": true,
+   "read": [],
+   "phase": "command",
+   "message": "What will\nBEAN do?"
+  },
+  {
+   "step": "editor_encounter_en",
+   "ok": true
+  },
+  {
+   "step": "editor_encounter_zh_TW",
+   "ok": true
+  }
+ ],
+ "failed": [],
+ "pass": true
+}

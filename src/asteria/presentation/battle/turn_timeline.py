@@ -60,6 +60,8 @@ class BattleTurnTimelineRuntime:
         return self._view
 
     def sync(self, scheduler, timing=None, *, current_member_id=None):
+        if scheduler is None:  # a battle with no turn scheduler: nobody waits in a line
+            return self._view
         current_time = finite(scheduler.current_time, "current_time")
         current_member_id = None if current_member_id is None else str(current_member_id)
 

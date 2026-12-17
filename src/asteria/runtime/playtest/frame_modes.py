@@ -356,6 +356,7 @@ class FrameModesMixin:
         self._last_player_xy = (pt.x, pt.y)
         self.field_camera.update(dt, (pt.x, pt.y), velocity)
         if self.tile_view is not None:
+            self.tile_view.shake = self.field_camera.director.shake_offset  # CAMERA_SHAKE
             self.tile_view.update(dt)
         self.field_effects.sync_emitters(self.game.scene, self.game.project.assets)  # VFX-01
         self.field_effects.update(dt)

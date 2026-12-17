@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import small_field as field
 
 from asteria.core import Entity, Transform
 from asteria.events.world_commands import WorldCommand
@@ -203,3 +204,23 @@ def test_an_event_can_keep_an_icon_over_an_entity(game):
         game.world_commands.dispatch(
             WorldCommand("SET_ENTITY_ICON", {"entity": "nobody", "icon_id": "x"})
         )
+
+
+def test_paths_of_a_played_tile_map_go_around_its_walls(tmp_path):
+    """The walls the player meets are the ones WALK_TO and click-to-move go around, also
+    after the scene changes (the game host gave the path finder no tiles at all)."""
+    rows = ["........", "........", "#######.", "........", "........"]
+    runtime = field.build(tmp_path, {"one": rows, "two": [*rows[:2], ".#######", *rows[3:]]})
+    game = runtime.game
+    size = field.SIZE
+    here, there = (size * 1.5, size * 0.5), (size * 1.5, size * 4.5)
+    for name, gap in (("one", 7), ("two", 0)):
+        scene = next(s for s in game.project.scenes() if s.name == name)
+        game.transfer_player(scene.id, *here)
+        field.run(runtime, 0.3)
+        grid = game.navigation_grid()
+        assert [
+            grid.is_blocked(*grid.cell_of(size * (x + 0.5), size * 2.5)) for x in range(8)
+        ] == [x != gap for x in range(8)]
+        path = game.find_path(here, there)
+        assert path and any(int(x // size) == gap for x, _y in path)

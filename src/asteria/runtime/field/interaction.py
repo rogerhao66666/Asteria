@@ -38,8 +38,10 @@ class InteractionQuery:
             raise ValueError("facing_dot_threshold must be between -1 and 1")
         self.facing_dot_threshold = threshold
 
-    def candidates(self, scene, actor, facing: str):
-        actor_x, actor_y = world_position(actor)
+    def candidates(self, scene, actor, facing: str, origin=None):
+        """``origin``: the point distances are counted from instead of where the actor
+        stands (reaching over a counter: the far side is as near as the counter)."""
+        actor_x, actor_y = world_position(actor) if origin is None else origin
         facing_vector = _FACING_VECTORS.get(str(facing).lower())
         if facing_vector is None:
             raise ValueError(f"unsupported facing: {facing}")
@@ -77,8 +79,8 @@ class InteractionQuery:
         result.sort(key=lambda item: (item.distance, item.entity.id))
         return tuple(result)
 
-    def nearest(self, scene, actor, facing: str):
-        items = self.candidates(scene, actor, facing)
+    def nearest(self, scene, actor, facing: str, origin=None):
+        items = self.candidates(scene, actor, facing, origin)
         return items[0] if items else None
 
 
@@ -98,14 +100,14 @@ class InteractionController:
         and the next press counts as new."""
         self._was_down = float(input_snapshot.actions.get(self.action, 0.0)) > 0.0
 
-    def step(self, input_snapshot, scene, actor, facing: str):
+    def step(self, input_snapshot, scene, actor, facing: str, origin=None):
         down = float(input_snapshot.actions.get(self.action, 0.0)) > 0.0
         pressed = down and not self._was_down
         self._was_down = down
         if not pressed:
             return None
 
-        candidate = self.query.nearest(scene, actor, facing)
+        candidate = self.query.nearest(scene, actor, facing, origin)
         if candidate is None:
             return None
 

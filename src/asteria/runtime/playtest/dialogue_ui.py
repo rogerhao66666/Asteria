@@ -9,6 +9,26 @@ from asteria.presentation.text.message_codes import DEFAULT_PALETTE, parse_messa
 from asteria.runtime.menus.dialogue import draw_message_window
 from asteria.runtime.menus.icons import icon_source
 
+NO_LINE_START = "，。、；：？！）」』”’…—,.;:?!)"
+
+
+def wrap_pieces(text):
+    """The parts a line may be broken between: words with their spaces, single CJK letters
+    (with the closing marks that follow them)."""
+    pieces = []
+    for char in text:
+        wide = ord(char) > 0x2E7F
+        last = pieces[-1] if pieces else ""
+        if last and (
+            char in NO_LINE_START
+            or char == " "
+            or not (wide or last[-1] == " " or ord(last[-1]) > 0x2E7F)  # fmt: skip
+        ):
+            pieces[-1] += char
+        else:
+            pieces.append(char)
+    return pieces
+
 
 class DialogueUiMixin:
     """Dialogue on the field: portraits, the message and choice windows, emotes, the area name"""
@@ -145,14 +165,14 @@ class DialogueUiMixin:
         frame = cache.get("choice_frame")
         if frame is None:
             frame = cache["choice_frame"] = self.load_image(settings["choice_frame"])
-        font, window = cache.get("font"), cache["window"]
+        window = cache["window"]
         letter, shadow = (
             tuple(c) for c in settings.get("colours", ((98, 98, 98), (213, 213, 205)))
         )
         step = int(settings.get("choice_line_height", 16))
         names = [self.game.expand_message(self.game.line_text(c), plain=True) for c in
                  request.choices]  # fmt: skip
-        width = max((font.width(n) if font is not None else len(n) * 6) for n in names) + 16
+        width = max(self._window_text_width(n) for n in names) + 16
         columns = max(1, getattr(request, "columns", 1))
         rows = (len(names) + columns - 1) // columns
         column = (width + 7) // 8 * 8  # a grid's options side by side, a column each
@@ -183,11 +203,7 @@ class DialogueUiMixin:
         choice_spots = []  # (option, x, y, width, height) in the box's own pixels
         for index, name in enumerate(names):
             tx, ty = 16 + index % columns * column, 8 + index // columns * step
-            if font is not None and font.covers(name):
-                font.render(box, name, tx, ty, letter, shadow)
-            else:
-                face = self.pg.font.Font(None, 16)
-                box.blit(face.render(name, False, letter), (tx, ty))
+            self._window_text(box, name, tx, ty, letter, shadow)
             choice_spots.append((index, tx - 8, ty, column, step))
             if index == cursor:  # the pointer (menu.c's arrow)
                 tip = [(tx - 7, ty + 3), (tx - 7, ty + 11), (tx - 3, ty + 7)]
@@ -209,7 +225,10 @@ class DialogueUiMixin:
         text it lacks is drawn in a system face), ``colours`` ``[letter, shadow]``, ``speed``
         (letters a second, 0 = all at once), ``arrow`` (a strip of frames under each other,
         ``arrow_size`` ``[w, h]``) shown at ``arrow_at`` once the line is written out; ``rows``
-        lines show at once (2), a longer line scrolls up as it is written."""
+        lines show at once (2), a longer line scrolls up as it is written - or, with ``pages``,
+        waits for the confirm key at each full window; ``wrap`` breaks lines wider than the
+        text area. ``name_board`` (a picture at ``name_at`` from the window's corner) carries
+        the speaker's name at ``name_text_at`` in ``name_colours``."""
         settings = self.dialogue_settings()
         cache = self._dialogue_window_cache
         if cache.get("settings") is not settings:  # another window (edited in the editor)
@@ -225,7 +244,7 @@ class DialogueUiMixin:
                 from asteria.graphics.bitmap_font import BitmapFont
 
                 cache["font"] = BitmapFont(self.pg, self.path(settings["font"]))
-        window, arrow, font = cache["window"], cache["arrow"], cache["font"]
+        window, arrow = cache["window"], cache["arrow"]
         ww, wh = window.get_size()
         scale = max(1, self.width // ww)
         surface = window.copy()
@@ -240,17 +259,27 @@ class DialogueUiMixin:
             isinstance(line, tuple) and cache.get("line") == line  # the same prompt
         ):
             cache["line"], cache["start"] = line, self.pg.time.get_ticks()
+            cache["page"] = 0
         cache["held"], cache["text"] = held, text
         speed = float(settings.get("speed", 40))
         speeds = settings.get("speeds")  # letters a second by the option.text_speed choice
         if speeds:
             chosen = int(self.game.save.event_context.get_variable("option.text_speed", 0) or 0)
             speed = float(speeds[min(chosen, len(speeds) - 1)])
+        x0, y0, room, _h = settings.get("text_area", (16, 8, 216, 32))
+        if settings.get("wrap"):
+            text = self._wrapped(text, room)
+        rows, more = int(settings.get("rows", 2)), False
+        if settings.get("pages"):
+            lines = text.split("\n")
+            first = cache.get("page", 0) * rows
+            more = first + rows < len(lines)  # the confirm key turns to the next window
+            text = "\n".join(lines[first : first + rows])
         shown = len(text)
         if speed > 0:
             shown = int((self.pg.time.get_ticks() - cache["start"]) / 1000 * speed)
-        cache["written"] = shown >= len(text)  # a choice's box waits for its prompt
-        x0, y0, _w, _h = settings.get("text_area", (16, 8, 216, 32))
+        # a choice's box waits for its prompt
+        cache["written"], cache["more"] = shown >= len(text) and not more, more
         step = int(settings.get("line_height", 16))
         letter, shadow = (
             tuple(c) for c in settings.get("colours", ((98, 98, 98), (213, 213, 205)))
@@ -261,18 +290,9 @@ class DialogueUiMixin:
                 break
             typed.append(words[: max(0, left)])
             left -= len(words) + 1
-        for row, part in enumerate(typed[-int(settings.get("rows", 2)) :]):
-            if not part:
-                continue
-            if font is not None and font.covers(part):
-                font.render(surface, part, x0, y0 + row * step, letter, shadow)
-            else:
-                face = font_for_text(
-                    self.pg, self.pg.font.Font(None, 16), part, self._cjk_fonts, 12
-                )
-                image = face.render(part, False, letter)
-                surface.blit(face.render(part, False, shadow), (x0 + 1, y0 + row * step + 1))
-                surface.blit(image, (x0, y0 + row * step))
+        for row, part in enumerate(typed[-rows:]):
+            if part:
+                self._window_text(surface, part, x0, y0 + row * step, letter, shadow)
         if arrow is not None and shown >= len(text) and not held:  # held: no key awaited
             aw, ah = settings.get("arrow_size", (8, 16))
             frames = max(1, arrow.get_height() // ah)
@@ -286,7 +306,72 @@ class DialogueUiMixin:
             shade.fill((*effects.fade_color, mix))
             surface.blit(shade, (0, 0))
         big = self.pg.transform.scale(surface, (ww * scale, wh * scale))
-        self.screen.blit(big, ((self.width - ww * scale) // 2, self.height - wh * scale))
+        left, top = (self.width - ww * scale) // 2, self.height - wh * scale
+        self.screen.blit(big, (left, top))
+        self._draw_name_board(settings, line, left, top, scale)
+
+    def _draw_name_board(self, settings, line, left, top, scale):
+        """The speaker's name on its own board by the picture window (``name_board``)."""
+        if not settings.get("name_board") or not getattr(line, "speaker", ""):
+            return
+        name = self.game.expand_message(self.game.speaker_of(line), plain=True)
+        cache = self._dialogue_window_cache
+        if "name_board" not in cache:
+            cache["name_board"] = self.load_image(settings["name_board"])
+        board = cache["name_board"].copy()
+        letter, shadow = (
+            tuple(c) for c in settings.get("name_colours", ((98, 98, 98), (213, 213, 205)))
+        )
+        self._window_text(board, name, *settings.get("name_text_at", (8, 4)), letter, shadow)
+        x, y = settings.get("name_at", (8, -18))
+        w, h = board.get_size()
+        self.screen.blit(
+            self.pg.transform.scale(board, (w * scale, h * scale)),
+            (left + x * scale, top + y * scale),
+        )
+
+    def _window_face(self, value):
+        """The picture window's bitmap font when it has every letter of ``value`` (else None)
+        and the system face to draw it with instead."""
+        font = self._dialogue_window_cache.get("font")
+        if font is not None and font.covers(value):
+            return font, None
+        plain = self.pg.font.Font(None, 16)
+        return None, font_for_text(self.pg, plain, value, self._cjk_fonts, 12)
+
+    def _window_text_width(self, value):
+        font, face = self._window_face(value)
+        return font.width(value) if font is not None else face.size(value)[0]
+
+    def _window_text(self, surface, value, x, y, letter, shadow):
+        font, face = self._window_face(value)
+        if font is not None:
+            font.render(surface, value, x, y, letter, shadow)
+            return
+        surface.blit(face.render(value, False, shadow), (x + 1, y + 1))
+        surface.blit(face.render(value, False, letter), (x, y))
+
+    def _wrapped(self, text, room):
+        """``text`` with lines wider than ``room`` window pixels broken: between words, and
+        between any two letters of Chinese, Japanese or Korean (a mark that closes a phrase
+        never starts a line)."""
+        key = (text, room)
+        cache = self._dialogue_window_cache
+        if cache.get("wrapped", (None,))[0] == key:
+            return cache["wrapped"][1]
+        lines = []
+        for paragraph in text.split("\n"):
+            line = ""
+            for piece in wrap_pieces(paragraph):
+                if line and self._window_text_width((line + piece).rstrip()) > room:
+                    lines.append(line.rstrip())
+                    line = piece.lstrip()
+                else:
+                    line += piece
+            lines.append(line.rstrip())
+        result = "\n".join(lines)
+        cache["wrapped"] = (key, result)
+        return result
 
     def _draw_emotes(self):
         """Marks over characters (``game.emotes``: a character that noticed the player...),
@@ -437,6 +522,15 @@ class DialogueUiMixin:
         cache = self._dialogue_window_cache
         return cache.get("written", True)
 
+    def _next_page(self):
+        """With ``dialogue.pages``, show the next window of a long line; False on its last."""
+        cache = self._dialogue_window_cache
+        if not self.dialogue_settings().get("pages") or not cache.get("more"):
+            return False
+        cache["page"] = cache.get("page", 0) + 1
+        cache["start"], cache["more"] = self.pg.time.get_ticks(), False
+        return True
+
     def _dialogue_input(self, events):
         """Route keys to a waiting dialogue/choice. Returns True when one is open."""
         request = (
@@ -446,6 +540,8 @@ class DialogueUiMixin:
             return False
         if getattr(request, "line", None) is not None:
             if self.input.just_pressed("confirm") or self.input.just_pressed("interact"):
+                if self._next_page():
+                    return True
                 self.game.acknowledge_dialogue()
                 sound = self.dialogue_settings().get("confirm_sound")
                 self._sound(sound or self.manifest.get("dialogue_confirm_sfx"))
@@ -458,7 +554,7 @@ class DialogueUiMixin:
             if event.type != self.pg.KEYDOWN or not choices:
                 continue
             if self.pg.K_1 <= event.key <= self.pg.K_9:
-                index = event.key - self.pg.K_1
+                index = event.key - self.pg.K_1 + cursor // 9 * 9  # of the page shown
                 if index < len(choices):
                     self.game.choose(index)
                     return True

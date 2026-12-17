@@ -610,8 +610,9 @@ class PetsMixin:
             raise GameSessionError(f"unknown pet species {pet.species_id}")
         return self._creature_unit(self.pet_member_id(pet), "heroes", pet, species)
 
-    def _species_foe_unit(self, member, serial, rng):
-        """A wild creature or a trainer's team member built from an encounter member."""
+    def _species_foe_unit(self, member, serial, rng, encounter, *, guest=False):
+        """A wild creature or a trainer's team member built from an encounter member; with
+        ``guest`` one that fights beside the player."""
 
         species = self.project.rpg_database.pet_species[member.pet_species_id]
         level = member.level
@@ -624,6 +625,7 @@ class PetsMixin:
         record = PetRecord(
             f"{member.pet_species_id}#{serial}",
             member.pet_species_id,
+            self._own_name(member, encounter, guest),
             level=level,
             moves=member.moves,
             genes=genes,
@@ -631,11 +633,13 @@ class PetsMixin:
         if rules is not None and rules.max_moves and not record.moves:
             record.moves = list(record.known_moves(species, rules.max_moves))
         member_id = f"{member.pet_species_id}:{serial}"
+        if guest:
+            member_id = f"guest:{member_id}"
         foes = self._species_foes
         if foes is None:
             foes = self._species_foes = {}
         foes[member_id] = record
-        return self._creature_unit(member_id, "enemies", record, species)
+        return self._creature_unit(member_id, "heroes" if guest else "enemies", record, species)
 
     def _write_battle_pets_to_save(self):
         """After a battle: each party pet keeps its resources and lasting states."""
@@ -671,12 +675,13 @@ class PetsMixin:
         return rules.battle_slots if rules is not None else 0
 
     def creature_ids(self, side):
-        """The creature units of ``side`` (owned pets, species foes), in party order."""
+        """The creature units of ``side`` (owned pets, species foes), in party order; an
+        encounter's guests are not the player's, so they are not listed."""
         battle = self.battle
         return tuple(
             m.member_id
             for m in battle.parties[side].members
-            if self.unit_record(m.member_id) is not None
+            if self.unit_record(m.member_id) is not None and not self.is_guest(m.member_id)
         )
 
     def stage_ids(self, side):
@@ -704,8 +709,9 @@ class PetsMixin:
 
     def switch_needed(self, side="heroes"):
         """True while a creature slot of ``side`` is empty and the bench could fill it. The
-        slots (``PetRules.battle_slots``) are for creatures: other combatants never bench."""
-        slots = self._battle_slots()
+        slots (``PetRules.battle_slots``, or the encounter's own) are for creatures: other
+        combatants never bench."""
+        slots = self.side_slots(side)
         if self.battle is None or not slots or not self.bench_ids(side):
             return False
         return len(self.stage_ids(side)) < slots
@@ -721,6 +727,7 @@ class PetsMixin:
         if not self.switch_needed(side):
             raise GameSessionError(Words("battle.switch.no_room", "There is no room on the stage"))
         self.battle.send_in(member_id)
+        self._note_came_in(member_id)
         pet = self.pet_of_member(member_id)
         if pet is not None:
             self._pets_sent.add(pet.instance_id)
@@ -738,6 +745,7 @@ class PetsMixin:
             raise GameSessionError(f"{in_member_id} is not waiting on the bench")
         if out_member_id not in self.stage_ids(side):
             raise GameSessionError(f"{out_member_id} is not on the stage")
+        self.stage_places(side)  # (settled before the change: it takes over the place)
         self.battle.bench(out_member_id)
         pool = self.battle.member(out_member_id).subject.resources
         for name, (_low, _high, start) in (self.rules.battle_counters or {}).items():
@@ -745,6 +753,8 @@ class PetsMixin:
                 pool.set_current(name, start)
         self._end_battle_states(out_member_id)
         self.battle.send_in(in_member_id)
+        self._take_place(side, out_member_id, in_member_id)
+        self._note_came_in(in_member_id)
         pet = self.pet_of_member(in_member_id)
         if pet is not None:
             self._pets_sent.add(pet.instance_id)
@@ -769,9 +779,10 @@ class PetsMixin:
         """Fill the empty stage slots of a side whose host does not choose (the foes): the
         first standing benched members come in, in party order."""
         sent = []
-        while self.switch_needed(side):
+        while self.switch_needed(side) and not (side == "enemies" and self._hold_refill):
             member_id = self.bench_ids(side)[0]
             self.battle.send_in(member_id)
+            self._note_came_in(member_id)
             self._release_held()
             self._log("sent_in", member_id=member_id, data={"side": side})
             sent.append(member_id)
@@ -798,13 +809,13 @@ class PetsMixin:
         if record is not None:
             species = self.pet_species(record)
             if species is not None:
-                if member_id.startswith(PET_MEMBER_PREFIX):
+                if member_id.startswith(PET_MEMBER_PREFIX) or self.is_guest(member_id):
                     key = species.back_visual_profile_id or species.visual_profile_id
                 else:
                     key = species.visual_profile_id
                 if key:
                     return key
-        return member_id.split(":", 1)[0]
+        return member_id.removeprefix("guest:").split(":", 1)[0]
 
     # -- sending out and experience ---------------------------------------------------------
     def _send_out_pet(self, actor_id, definition):

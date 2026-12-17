@@ -17,7 +17,8 @@ SOURCES = ("switch", "variable", "rpg", "npc", "battle", "audio")
 HINTS = {
     "switch": "a switch name (route.<person>.done: that person's route was walked)",
     "variable": "a variable name",
-    "rpg": "pets · gold · item:<id> · level:<actor> · quest:<id> · pressed:confirm · saves",
+    "rpg": "pets · gold · item:<id> · level:<actor> · quest:<id> · pressed:confirm · saves"
+    " · fishing · fishing_result",
     "npc": "<npc>.visible · <npc>.mood · <npc>.flag.<name>",
     "battle": "running · round · hp_ratio:<member or enemy>",
     "audio": "me (a fanfare plays) · se (a sound plays)",

@@ -4,6 +4,7 @@ view keys, list templates, choices, nouns and titles for entries, ids and AI ent
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 
 from asteria.editor.records.vocabulary import (
     AI_COMPARISONS,
@@ -18,6 +19,8 @@ from asteria.editor.records.vocabulary import (
 )
 from asteria.editor.ui.i18n import translate
 from asteria.gameplay import Effect, EffectOperation, PeriodicEffect, StatModifier
+from asteria.rpg.enemies.definitions import EncounterMember
+from asteria.rpg.enemies.encounter_parts import EncounterItem, EncounterPhase
 
 FORMAT_KEYS = ("schema", "version")
 
@@ -61,8 +64,29 @@ ENUMS = {"easing": _EASINGS, "transition_easing": _EASINGS}
 ENUMS["default_transition_easing"] = _EASINGS
 
 
-def engine_template(key):
-    """A new entry for a list the engine defines (built by its own type, so it decodes)."""
+def engine_template(key, vocabulary=None):
+    """A new entry for a list the engine defines (built by its own type, so it decodes);
+    ``vocabulary``: the project's, for an entry that has to name a record."""
+
+    def first(source):
+        found = vocabulary.choices(source) if vocabulary is not None else ()
+        return found[0].value if found else ""
+
+    def whole(value):  # with the fields it leaves out of its data, to be filled in
+        return {**value.to_data(), **{k: deepcopy(v) for k, v in value.OPTIONAL_DATA.items()}}
+
+    def guest():
+        species = first("store:pet_species")
+        if not species:
+            return None
+        return {**whole(EncounterMember(pet_species_id=species, level=5)),
+                "pet_species_id": species, "level": 5}  # fmt: skip
+
+    def foe_item():
+        items = [c.value for c in vocabulary.choices("items")] if vocabulary is not None else []
+        db = getattr(getattr(vocabulary, "project", None), "rpg_database", None)
+        usable = [i for i in items if db.items[i].use_effects or db.items[i].battle_ability]
+        return whole(EncounterItem((usable or items)[0])) if items else None
 
     def effect(name):
         operation = EffectOperation("resource_delta", "vitality", 0.0)
@@ -75,6 +99,9 @@ def engine_template(key):
         "on_expire": lambda: effect("on_expire1").to_data(),
         "periodic": lambda: PeriodicEffect(1, effect("tick1")).to_data(),
         "operations": lambda: EffectOperation("resource_delta", "vitality", 0.0).to_data(),
+        "guests": guest,
+        "foe_items": foe_item,
+        "battle_phases": lambda: whole(EncounterPhase("phase1", below=0.5)),
     }
     build = builders.get(str(key))
     return build() if build else None
@@ -83,6 +110,7 @@ def engine_template(key):
 RECORD_LISTS = set(LIST_TEMPLATES) | {
     "modifiers", "on_apply", "on_remove", "on_expire", "periodic", "operations", "effects",
     "triggers", "forms", "nodes", "entries", "impacts", "thresholds", "steps", "rules",
+    "guests", "foe_items", "battle_phases",
 }  # fmt: skip
 
 
@@ -309,6 +337,8 @@ PORTRAIT_KEYS = ("portrait_asset_id", "small_portrait_asset_id")  # pictures a f
 def entry_noun(key):
     """What one entry of a list field is, for "+ Add …": its label when that is one word
     ("Jobs" -> job), else the key's last word ("gain_rules" -> rule)."""
+    if key == "moves":  # (a "move" alone also means walking)
+        return "creature move"
     label = label_for(key)
     if label and label.isupper():  # HP's numbers: "+ Add value", not "+ Add hp"
         return "value"

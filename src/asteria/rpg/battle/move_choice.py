@@ -46,6 +46,32 @@ def _damage(game, member_id, definition, target_id):
     return max(0.0, -float(dict(changes).get(resource, 0.0)))
 
 
+def best_damage(game, member_id, target_id):
+    """The most one of ``member_id``'s moves with uses left would take from ``target_id`` now;
+    either may be waiting on the bench (they are looked at as if they stood on the stage)."""
+    battle = game.battle
+    waiting = {m for m in (member_id, target_id) if m in battle.benched}
+    battle.benched.difference_update(waiting)
+    try:
+        return max(
+            (
+                _damage(game, member_id, battle.ability_runtime.registry.get(a), target_id)
+                for a in _moves_left(game, member_id)
+            ),
+            default=0.0,
+        )
+    finally:
+        battle.benched.update(waiting)
+
+
+def _moves_left(game, member_id):
+    record = game.unit_record(member_id)
+    moves = game.battle.member(member_id).ability_ids
+    if record is None:
+        return tuple(moves)
+    return tuple(a for a in moves if game.pet_uses_left(record, a) != 0)
+
+
 def _operations(definition, mode):
     for entry in getattr(definition, "effects", ()) or ():
         if entry.mode.value == mode:
@@ -193,4 +219,60 @@ def choose_move(game, member_id, usable, target_id, rules):
     return game.battle.rng.choice([a for a in usable if scores[a] == top])
 
 
-__all__ = ["RULES", "choose_move", "move_rules_of", "score_moves"]
+def _aims(game, member_id, ability_id, opponents):
+    """What ``ability_id`` can be aimed at: ``[(chosen target or None, who it lands on)]`` -
+    one entry for a move that picks its own targets."""
+    definition = game.battle.targeting.definition_for(ability_id)
+    candidates = game.battle.targeting.candidates(member_id, ability_id)
+    foes = tuple(c for c in opponents if c in candidates) or tuple(candidates)
+    if definition is None:
+        return [(c, (c,)) for c in foes]
+    if definition.selection_mode.value != "manual":
+        return [(None, tuple(candidates))]
+    return [(c, (c,)) for c in foes]
+
+
+def choose_aimed_move(game, member_id, usable, opponents, rules):
+    """``(ability id, target or None)`` with several opponents on the stage: the rules score
+    every move against everyone it could land on (a blow that also hits its own side counts
+    against itself); without rules, or among equals, the battle's dice decide."""
+    usable = tuple(usable)
+    dice = game.battle.rng
+    if not usable:
+        return None, None
+    if not rules:
+        ability_id = dice.choice(usable)
+        aims = _aims(game, member_id, ability_id, opponents)
+        return (ability_id, dice.choice(aims)[0]) if aims else (ability_id, None)
+    against = {o: score_moves(game, member_id, usable, o, rules) for o in opponents}
+    registry = game.battle.ability_runtime.registry
+    found = []
+    for ability_id in usable:
+        for target, lands_on in _aims(game, member_id, ability_id, opponents):
+            hit = [o for o in opponents if o in lands_on]
+            if hit:
+                score = START + sum(against[o][ability_id] - START for o in hit)
+            else:  # a move for itself or its own side
+                score = max(scores[ability_id] for scores in against.values())
+            definition = registry.get(ability_id)
+            if hit and _deals_damage(definition):
+                friends = [m for m in lands_on if m not in opponents and m != member_id]
+                score -= sum(3 for m in friends if _damage(game, member_id, definition, m) > 0)
+                if target is None and len(hit) > 1:
+                    score += 1  # the same blow on two is worth more than on one
+            found.append((score, ability_id, target))
+    if not found:
+        return dice.choice(usable), None
+    top = max(entry[0] for entry in found)
+    _score, ability_id, target = dice.choice([entry for entry in found if entry[0] == top])
+    return ability_id, target
+
+
+__all__ = [
+    "RULES",
+    "best_damage",
+    "choose_aimed_move",
+    "choose_move",
+    "move_rules_of",
+    "score_moves",
+]

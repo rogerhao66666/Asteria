@@ -30,6 +30,18 @@ SUMMARY_PLACES = {  # the summary pages' words: (x, y) in the screen's own pixel
 }
 
 
+SUMMARY_COLOURS = {  # (letter, shadow): the title, name and labels; what stands in the page
+    "head": ((248, 248, 248), (112, 112, 112)),
+    "words": ((80, 80, 80), (208, 208, 200)),
+}
+
+
+DEX_COLOURS = {  # (letter, shadow): the counts, the list and an entry's words
+    "head": ((248, 248, 248), (112, 112, 112)),
+    "words": ((72, 72, 72), (208, 208, 200)),
+}
+
+
 CARD_PLACES = {  # the trainer card's words (the original game's card)
     "name": (24, 41),
     "id": (176, 17),

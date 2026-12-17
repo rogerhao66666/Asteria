@@ -1,0 +1,167 @@
+{
+ "check": "D113 pages, tiles and their editor settings in real windows",
+ "driver": "cocoa",
+ "editor": "cocoa",
+ "steps": [
+  {
+   "step": "start",
+   "ok": true,
+   "phase": "start"
+  },
+  {
+   "step": "party",
+   "ok": true,
+   "phase": "party"
+  },
+  {
+   "step": "summary",
+   "ok": true,
+   "phase": "summary"
+  },
+  {
+   "step": "bag",
+   "ok": true,
+   "phase": "bag"
+  },
+  {
+   "step": "species_list",
+   "ok": true,
+   "phase": "dex"
+  },
+  {
+   "step": "species",
+   "ok": true,
+   "phase": "dex_entry"
+  },
+  {
+   "step": "river",
+   "ok": true,
+   "forward": [
+    2,
+    3,
+    4,
+    5,
+    2
+   ],
+   "backward": [
+    2,
+    5,
+    4,
+    3,
+    2,
+    5
+   ]
+  },
+  {
+   "step": "choice",
+   "ok": true,
+   "picked": 11
+  },
+  {
+   "step": "editor_tiles_en",
+   "ok": true
+  },
+  {
+   "step": "editor_command_en",
+   "ok": true,
+   "moment": "command",
+   "status": ""
+  },
+  {
+   "step": "editor_start_en",
+   "ok": true,
+   "moment": "start",
+   "status": ""
+  },
+  {
+   "step": "editor_party_en",
+   "ok": true,
+   "moment": "party",
+   "status": ""
+  },
+  {
+   "step": "editor_bag_en",
+   "ok": true,
+   "moment": "bag",
+   "status": ""
+  },
+  {
+   "step": "editor_summary1_en",
+   "ok": true,
+   "moment": "summary1",
+   "status": ""
+  },
+  {
+   "step": "editor_summary2_en",
+   "ok": true,
+   "moment": "summary2",
+   "status": ""
+  },
+  {
+   "step": "editor_card_en",
+   "ok": true,
+   "moment": "card",
+   "status": ""
+  },
+  {
+   "step": "editor_dex_en",
+   "ok": true,
+   "moment": "dex",
+   "status": ""
+  },
+  {
+   "step": "editor_tiles_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_command_zh_TW",
+   "ok": true,
+   "moment": "command",
+   "status": ""
+  },
+  {
+   "step": "editor_start_zh_TW",
+   "ok": true,
+   "moment": "start",
+   "status": ""
+  },
+  {
+   "step": "editor_party_zh_TW",
+   "ok": true,
+   "moment": "party",
+   "status": ""
+  },
+  {
+   "step": "editor_bag_zh_TW",
+   "ok": true,
+   "moment": "bag",
+   "status": ""
+  },
+  {
+   "step": "editor_summary1_zh_TW",
+   "ok": true,
+   "moment": "summary1",
+   "status": ""
+  },
+  {
+   "step": "editor_summary2_zh_TW",
+   "ok": true,
+   "moment": "summary2",
+   "status": ""
+  },
+  {
+   "step": "editor_card_zh_TW",
+   "ok": true,
+   "moment": "card",
+   "status": ""
+  },
+  {
+   "step": "editor_dex_zh_TW",
+   "ok": true,
+   "moment": "dex",
+   "status": ""
+  }
+ ],
+ "failed": [],
+ "pass": true
+}
