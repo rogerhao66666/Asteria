@@ -26,11 +26,19 @@ from asteria.rpg import (
     QuestObjective,
     ShopDefinition,
 )
+from asteria.rpg.battle.capture import CAPTURE_NAMES
 from asteria.rpg.battle.extensions import GAIN_EVENTS, BattleExtensionRules
 from asteria.rpg.characters.ability_slots import AbilityLoadoutRules
 from asteria.rpg.characters.derived_stats import DerivedStatRule
 from asteria.rpg.characters.job_points import JobPointRules
-from asteria.rpg.characters.pets import EXP_SHARES, LEVEL_UP_HEALS, PetRules
+from asteria.rpg.characters.pets import (
+    EVOLUTION_MOMENTS,
+    EXP_SHARES,
+    GENDERS,
+    LEVEL_UP_HEALS,
+    SPECIES_GENDERS,
+    PetRules,
+)
 from asteria.rpg.data.stat_definitions import SET_ON, STAT_DISPLAY, StatDefinition
 from asteria.rpg.data.tag_definitions import TagDefinition
 from asteria.rpg.enemies.levels import EnemyLevelRules
@@ -69,6 +77,7 @@ from asteria.rpg.menus.rules import (
 )
 from asteria.rpg.text.localization import LocaleTable, MessageSettings
 from asteria.rpg.world.boards import CARD_STYLES, QuestBoardDefinition, RecruitOfficeDefinition
+from asteria.rpg.world.clock import CLOCK_MODES, ClockRules, DayPart
 from asteria.rpg.world.doodads import DoodadDefinition
 from asteria.rpg.world.extras import BattleOptions, CreditsPage, MenuEntry, MusicTrack
 from asteria.rpg.world.gacha import PRIZE_KINDS, GachaBanner, GachaRuntime, GachaState
@@ -96,6 +105,20 @@ CHOICE_WORDS = {
         "split": "Split among fighters",
         "each": "All to each fighter",
         "party": "All to the whole party",
+    },
+    "gender": {
+        "none": "Has none",
+        "mixed": "Female or male",
+        "female": "Female",
+        "male": "Male",
+        "": "Either",
+    },
+    "moment": {"battle": "After a battle or on growing", "trade": "When traded"},
+    "mode": {
+        "real": "The player's own clock",
+        "game": "Runs while playing",
+        "linear": "Base chance and low health",
+        "rate": "The species' capture rate",
     },
     "level_up_heal": {"none": "Stays", "delta": "Rises by the growth", "full": "To full"},
     "when": {"always": "Always (while it holds)", "enter": "Once on entering"},
@@ -386,6 +409,60 @@ _PET_EVOLUTION = (
     F("item_id", "Needs Item (empty: none)", "optional_ref", source="items", default=""),
     F("consume_item", "Spend The Item", "bool", default=True),
     F("automatic", "Evolves By Itself After A Battle", "bool", default=True),
+    F(
+        "held_item_id",
+        "Needs To Hold (empty: nothing)",
+        "optional_ref",
+        source="items",
+        default="",
+    ),
+    F("consume_held", "Spend The Held Item", "bool", default=True),
+    F("move_id", "Needs To Know (empty: any)", "optional_ref", source="abilities", default=""),
+    F("gender", "Needs Gender", "choice", choices=("", *GENDERS), default=""),
+    F(
+        "party_species_id",
+        "Needs In The Party (empty: nobody)",
+        "optional_ref",
+        source="pet_species",
+        default="",
+    ),
+    F(
+        "day_part",
+        "Part Of The Day (empty: any)",
+        "optional_ref",
+        source="day_parts",
+        default="",
+        help="Game Systems ▸ Clock names the parts of the day.",
+    ),
+    F(
+        "switch",
+        "Needs A Switch On",
+        "text",
+        default="",
+        help="An event switch that is on: a place it was taken to, a step of the story.",
+    ),
+    F(
+        "condition",
+        "Only When (formula)",
+        "formula",
+        choices=("self",),
+        default="",
+        help="Must come out other than 0; self is the creature: self.attack > self.defense,"
+        ' self.gene("iv.speed") >= 20.',
+    ),
+    F("moment", "Looked At", "choice", choices=EVOLUTION_MOMENTS, default="battle"),
+    F(
+        "weight",
+        "Weight Among Those That Fit",
+        "float",
+        default=0.0,
+        help="When several evolutions fit at once one is picked by weight, always the same one"
+        " for the same creature. 0: the first in the list.",
+    ),
+)
+_WILD_ITEM = (
+    F("item_id", "Item", "ref", source="items"),
+    F("chance", "Chance (0–1)", "float", default=0.05),
 )
 _PET_MOVE = (
     F("ability_id", "Ability (usable only once learned)", "ref", source="abilities"),
@@ -393,6 +470,34 @@ _PET_MOVE = (
     F("min_affinity", "Needs Affinity", "float", default=0.0),
 )
 
+_ITEM_FORMULA = (
+    F("item_id", "Item", "ref", source="items"),
+    F(
+        "formula",
+        "Its ×",
+        "formula",
+        choices=CAPTURE_NAMES,
+        default="1",
+        help="rounds: the rounds fought. owned: its kind was caught before. day_part: the part"
+        " of the day by name. fishing: it was hooked. level: the level of what is aimed at."
+        ' 3.5 if owned else 1; 4 if day_part == "night" else 1.',
+    ),
+)
+_OBEDIENCE = (
+    F("switch", "While This Switch Is On (empty: always)", "text", default=""),
+    F("level", "Obeys Up To Level", "int", default=10),
+)
+_STEP_STATE = (
+    F("state_id", "State", "ref", source="states"),
+    F("steps", "Every (steps)", "int", default=4),
+    F("amount", "Takes", "float", default=1.0),
+    F("can_faint", "Can Make It Fall", "bool", default=True),
+)
+_LEAD_PASSIVE = (
+    F("passive_id", "Trait Or Held Passive", "ref", source="passives"),
+    F("encounter_scale", "Wild Encounters ×", "float", default=1.0),
+    F("egg_scale", "Eggs Hatch ×", "float", default=1.0),
+)
 _STAT_FORMULA = (  # Pet Rules: how a stat grows (base x level with the creature's genes)
     F("stat", "Stat (* = every other stat)", "text", default="*"),
     F("base_scale", "Base ×", "float", default=2.0),
@@ -506,7 +611,8 @@ FORMS = {
             "EXP Curve",
             "text",
             default="",
-            help="Experience Curve a, b, c, d (a·L³ + b·L² + c·L + d; empty: linear)",
+            help="Experience Curve a, b, c, d (a·L³ + b·L² + c·L + d; empty: linear). Or the"
+            " total needed for each level from 1 on: table: 0, 15, 52, 122",
         ),
         F(
             "exp_yield",
@@ -523,6 +629,87 @@ FORMS = {
             "text",
             default="",
             help="Battle Visual On The Player's Side (back)",
+        ),
+        F(
+            "variant_visual_profile_id",
+            "Rare Front Visual",
+            "text",
+            default="",
+            help="The rare look's battle visual (empty: the usual one). How often it appears:"
+            " Pet Rules ▸ Rare Look Chance.",
+        ),
+        F(
+            "variant_back_visual_profile_id",
+            "Rare Back Visual",
+            "text",
+            default="",
+            help="The rare look's battle visual on the player's side.",
+        ),
+        F("gender", "Gender", "choice", choices=SPECIES_GENDERS, default="none"),
+        F(
+            "female_share",
+            "Female Share",
+            "float",
+            default=0.5,
+            help="How many of them are female (0–1).",
+            when=("gender", ("mixed",)),
+        ),
+        F(
+            "traits",
+            "Traits",
+            "ref_list",
+            source="passives",
+            default=(),
+            help="Each creature is born with one of these passives: its stat changes, properties"
+            " and triggers count in battle.",
+        ),
+        F(
+            "effort_yield",
+            "Effort Yield",
+            "amounts",
+            default={},
+            source="stats",
+            help="What beating one adds to the winners' effort (Pet Rules ▸ Effort Gene).",
+        ),
+        F(
+            "wild_items",
+            "Wild Items",
+            "table",
+            fields=_WILD_ITEM,
+            default=(),
+            grid=True,
+            help="What a wild one may hold, tried from the top.",
+        ),
+        F(
+            "breeding_groups",
+            "Breeding Groups",
+            "string_list",
+            default=(),
+            help="Two of one group have eggs together; a creature of no group has none.",
+        ),
+        F(
+            "egg_species_id",
+            "Hatches As",
+            "optional_ref",
+            source="pet_species",
+            default="",
+            empty_label="The mother's own species",
+            help="The species that hatches from its eggs.",
+        ),
+        F(
+            "hatch_steps",
+            "Steps To Hatch",
+            "int",
+            default=0,
+            help="0: as the Pet Rules say.",
+        ),
+        F(
+            "egg_moves",
+            "Skills From A Parent",
+            "ref_list",
+            source="abilities",
+            default=(),
+            help="Skills a young one knows when a parent knew them.",
         ),
         F(
             "battle_abilities",
@@ -1042,9 +1229,18 @@ FORMS = {
             help="Capture Items And Their ×",
         ),
         F(
+            "item_formulas",
+            "Item Formulas",
+            "table",
+            fields=_ITEM_FORMULA,
+            default=(),
+            help="An item whose × is worked out at the throw, in place of its number above.",
+        ),
+        F(
             "state_bonuses",
             "State Bonuses",
             "amounts",
+            source="states",
             default={},
             help="State Bonuses (state id and ×)",
         ),
@@ -1132,6 +1328,138 @@ FORMS = {
             default=(),
             help="Gene Sets (one picked per creature)",
         ),
+        F(
+            "evolution_asks",
+            "Evolving Can Be Stopped",
+            "bool",
+            default=False,
+            help="A creature about to evolve asks first; stopped, it asks again after its next"
+            " level or battle. Off: it just evolves.",
+        ),
+        F(
+            "variant_chance",
+            "Rare Look Chance",
+            "float",
+            default=0.0,
+            help="How often a new creature has the rare look (0–1).",
+        ),
+        F(
+            "effort_gene",
+            "Effort Gene",
+            "text",
+            default="",
+            help="The gene prefix that keeps what beaten foes train (ev: ev.attack, ev.speed...);"
+            " the Stat Formulas read it. Empty: no effort.",
+        ),
+        F("effort_per_stat", "Effort Per Stat", "int", default=0, help="Highest; 0 = no limit."),
+        F("effort_total", "Effort Together", "int", default=0, help="Highest; 0 = no limit."),
+        F("affinity_level_up", "Affinity Per Level", "float", default=0.0),
+        F(
+            "affinity_fainted",
+            "Affinity When It Falls",
+            "float",
+            default=0.0,
+            help="Usually below 0.",
+        ),
+        F(
+            "affinity_steps",
+            "Steps Per Affinity",
+            "int",
+            default=0,
+            help="One point of affinity every so many steps (0 = never).",
+        ),
+        F(
+            "exp_trainer_scale",
+            "Experience × (a trainer's)",
+            "float",
+            default=1.0,
+            help="Foes of an encounter with the property trainer.",
+        ),
+        F(
+            "exp_outsider_scale",
+            "Experience × (traded ones)",
+            "float",
+            default=1.0,
+            help="For creatures somebody else raised.",
+        ),
+        F(
+            "exp_share_tag",
+            "Experience Item Property",
+            "text",
+            default="",
+            help="A creature holding an item with this property gets a share though it did not"
+            " fight.",
+        ),
+        F("exp_fainted", "Fallen Ones Learn Too", "bool", default=True),
+        F(
+            "exp_per_foe",
+            "Experience Foe By Foe",
+            "bool",
+            default=False,
+            help="Each foe's points go to those that stood against that one.",
+        ),
+        F(
+            "obedience",
+            "Obedience",
+            "table",
+            fields=_OBEDIENCE,
+            default=(),
+            grid=True,
+            help="Creatures above the highest level that counts may refuse a command. No rows:"
+            " all obey.",
+        ),
+        F("obey_outsiders_only", "Only Traded Ones Refuse", "bool", default=True),
+        F("disobey_chance", "Chance To Refuse", "float", default=0.5, help="0–1"),
+        F(
+            "step_states",
+            "States While Walking",
+            "table",
+            fields=_STEP_STATE,
+            default=(),
+            grid=True,
+            help="What a lasting state takes of the health every so many steps in the field.",
+        ),
+        F(
+            "lead_passives",
+            "The First One's Passives While Walking",
+            "table",
+            fields=_LEAD_PASSIVE,
+            default=(),
+            grid=True,
+        ),
+        F(
+            "egg_steps",
+            "Steps Between Eggs",
+            "int",
+            default=256,
+            help="Every so many steps, two creatures left together may have an egg.",
+        ),
+        F("egg_chance", "Egg Chance", "float", default=0.5, help="0–1"),
+        F(
+            "breeds_with_any",
+            "Breeds With Every Group",
+            "text",
+            default="",
+            help="The breeding group that has young with every other group (the other one's"
+            " species hatches).",
+        ),
+        F(
+            "inherited_genes",
+            "Genes From The Parents",
+            "int",
+            default=0,
+            help="How many of a young one's rolled genes come from a parent.",
+        ),
+        F(
+            "egg_hatch_steps",
+            "Steps To Hatch",
+            "int",
+            default=2560,
+            help="For species without their own.",
+        ),
+        F("egg_level", "Level When Hatched", "int", default=1),
+        F("box_count", "Boxes", "int", default=0, help="Storage boxes (0 = one without end)."),
+        F("box_size", "Creatures Per Box", "int", default=0, help="0 = no limit."),
     ),
 }
 
@@ -1140,6 +1468,22 @@ _STEAL_ENTRY = (
     F("item_id", "Item", "ref", source="items"),
     F("chance", "Chance (0–1)", "float", default=1.0),
     F("amount", "Amount", "int", default=1),
+)
+_PART_ENCOUNTER = (
+    F("day_part", "Part Of The Day", "ref", source="day_parts"),
+    F("encounter_id", "Encounter", "ref", source="encounters"),
+    F("weight", "Weight", "float", default=1.0),
+)
+_ROAMER = (
+    F("encounter_id", "Encounter", "ref", source="encounters"),
+    F("scenes", "Wanders Through", "ref_list", source="scenes", default=()),
+    F("chance", "In Place Of A Random Encounter (0–1)", "float", default=0.25),
+    F("switch", "While This Switch Is On (empty: always)", "text", default=""),
+)
+_DAY_PART = (
+    F("part_id", "Name", "text", default="day"),
+    F("start", "Starts At (hour, 6.5 = half past six)", "float", default=0.0),
+    F("color", "Light", "rgb", default="255, 255, 255"),
 )
 _AREA_RULE = (
     F("key", "Area (region:<id> or tag:<name>)", "text", default="region:1"),
@@ -1167,6 +1511,14 @@ _AREA_RULE = (
     ),
     F("title", "Area Name Shown on Entering", "text", default=""),
     F("encounters", "Random Encounters (weight each)", "amounts", source="encounters", default={}),
+    F(
+        "part_encounters",
+        "Encounters By Part Of The Day (in place of those above)",
+        "table",
+        fields=_PART_ENCOUNTER,
+        default=(),
+        grid=True,
+    ),
     F("encounter_chance", "Encounter Chance per Step (0–1)", "float", default=0.0),
     F("encounter_first_step", "Chance Scale on the Step Into the Area", "float", default=1.0),
     F(
@@ -1330,6 +1682,50 @@ D26_FORMS = {
         ),
         F("default_difficulty", "Default Difficulty", "text", default=""),
     ),
+    "clock_rules": (
+        F("rules_id", "Rules ID", "id"),
+        F("mode", "Time", "choice", choices=CLOCK_MODES, default="real"),
+        F(
+            "start_hour",
+            "Starts At (hour)",
+            "float",
+            default=8.0,
+            help="The hour a new game starts at (6.5 = half past six).",
+            when=("mode", ("game",)),
+        ),
+        F(
+            "minutes_per_second",
+            "Minutes Per Second",
+            "float",
+            default=1.0,
+            help="How many minutes of the game pass for every second in the field.",
+            when=("mode", ("game",)),
+        ),
+        F(
+            "parts",
+            "Parts Of The Day",
+            "table",
+            fields=_DAY_PART,
+            default=(),
+            help="Each lasts until the next one starts. The map is seen through its light (white"
+            " = as it is).",
+        ),
+        F(
+            "blend_minutes",
+            "Light Turns In (minutes)",
+            "float",
+            default=30.0,
+            help="How long one part's light takes to turn into the next one's.",
+        ),
+        F(
+            "indoor_scenes",
+            "Maps Without Daylight",
+            "ref_list",
+            source="scenes",
+            default=(),
+            help="Houses and caves the day's light does not reach.",
+        ),
+    ),
     "map_rule_sets": (
         F("rules_id", "Rules ID", "id"),
         F(
@@ -1348,6 +1744,16 @@ D26_FORMS = {
             help="Visibility When Standing Still",
         ),
         F("rules", "Area Rules", "table", fields=_AREA_RULE, default=()),
+        F(
+            "roamers",
+            "Roaming Encounters",
+            "table",
+            fields=_ROAMER,
+            default=(),
+            help="Each is on one of its maps, another one every time the player changes maps."
+            " Its health and states stay from one meeting to the next; beaten or caught, it is"
+            " gone.",
+        ),
     ),
     "durability_rules": (
         F("rules_id", "Rules ID", "id"),
@@ -2119,10 +2525,14 @@ def _decode_refine(data):
 
 
 # kind id -> (record data -> form data, form data -> record data)
+CURVE_TABLE = "table:"  # an experience curve written as each level's total
+
+
 def _encode_pet_species(data):
     data = dict(data)
     curve = data.get("exp_curve") or {}
-    data["exp_curve"] = ", ".join(f"{x:g}" for x in curve.get("cubic", ())) if curve else ""
+    numbers = ", ".join(f"{x:.15g}" for x in curve.get("cubic") or curve.get("table") or ())
+    data["exp_curve"] = f"{CURVE_TABLE} {numbers}" if curve.get("table") else numbers
     return data
 
 
@@ -2132,10 +2542,50 @@ def _decode_pet_species(data):
     if not text:
         data.pop("exp_curve", None)
     else:
-        parts = [float(x) for x in text.replace(",", " ").split()]
-        if len(parts) != 4:
+        table = text.lower().startswith(CURVE_TABLE)
+        words = text[len(CURVE_TABLE) :] if table else text
+        parts = [float(x) for x in words.replace(",", " ").split()]
+        if not table and len(parts) != 4:
             raise ValueError("the experience curve needs four numbers a, b, c, d")
-        data["exp_curve"] = {"cubic": parts}
+        data["exp_curve"] = {"table" if table else "cubic": parts}
+    return data
+
+
+def _encode_capture(data):
+    data = dict(data)
+    data["item_formulas"] = [
+        {"item_id": k, "formula": v} for k, v in dict(data.get("item_formulas") or {}).items()
+    ]
+    return data
+
+
+def _decode_capture(data):
+    data = dict(data)
+    data["item_formulas"] = {
+        r["item_id"]: r["formula"] for r in data.get("item_formulas", ()) if r.get("item_id")
+    }
+    return data
+
+
+def _rgb_text(color):
+    return ", ".join(str(int(v)) for v in color or ())
+
+
+def _rgb_numbers(text):
+    return [int(float(v)) for v in str(text or "").replace(";", ",").split(",") if v.strip()]
+
+
+def _encode_clock(data):
+    data = copy.deepcopy(data)
+    for part in data.get("parts", ()):
+        part["color"] = _rgb_text(part.get("color") or (255, 255, 255))
+    return data
+
+
+def _decode_clock(data):
+    data = copy.deepcopy(data)
+    for part in data.get("parts", ()):
+        part["color"] = _rgb_numbers(part.get("color")) or [255, 255, 255]
     return data
 
 
@@ -2178,15 +2628,14 @@ def _decode_pet_rules(data):
 def _encode_gacha(data):
     data = copy.deepcopy(data)
     for rarity in data.get("rarities", ()):  # the colour as "r, g, b" words
-        rarity["color"] = ", ".join(str(int(v)) for v in rarity.get("color") or ())
+        rarity["color"] = _rgb_text(rarity.get("color"))
     return data
 
 
 def _decode_gacha(data):
     data = copy.deepcopy(data)
     for rarity in data.get("rarities", ()):
-        text = str(rarity.get("color") or "").replace(";", ",")
-        rarity["color"] = [int(float(v)) for v in text.split(",") if v.strip()] or None
+        rarity["color"] = _rgb_numbers(rarity.get("color")) or None
     taken = {str(p.get("prize_id")) for p in data.get("prizes", ()) if p.get("prize_id")}
     for prize in data.get("prizes", ()):  # a new prize's id: made from what it gives
         if not str(prize.get("prize_id") or "").strip():
@@ -2202,6 +2651,8 @@ def _decode_gacha(data):
 ADAPTERS = {
     "pet_species": (_encode_pet_species, _decode_pet_species),
     "pet_rules": (_encode_pet_rules, _decode_pet_rules),
+    "capture_rules": (_encode_capture, _decode_capture),
+    "clock_rules": (_encode_clock, _decode_clock),
     "refine_rules": (_encode_refine, _decode_refine),
     "shops": (_encode_shop, _decode_shop),
     "battle_extension_rules": (_encode_extension, _decode_extension),
@@ -2267,6 +2718,17 @@ def _templates():
         "battle_extension_rules": lambda key, c: BattleExtensionRules(key),
         "enemy_level_rules": lambda key, c: EnemyLevelRules(key),
         "map_rule_sets": lambda key, c: MapRuleSet(key),
+        # a day to start from: its parts and their light, changed or removed as wanted
+        "clock_rules": lambda key, c: ClockRules(
+            key,
+            parts=(
+                DayPart("night", 0.0, (110, 120, 190)),
+                DayPart("morning", 6.0, (255, 236, 214)),
+                DayPart("day", 10.0, (255, 255, 255)),
+                DayPart("evening", 17.0, (255, 206, 168)),
+                DayPart("night_fall", 20.0, (110, 120, 190)),
+            ),
+        ),
         "durability_rules": lambda key, c: DurabilityRules(key),
         "refine_rules": lambda key, c: RefineRules(key),
         "disassembly_recipes": lambda key, c: DisassemblyRecipe(key),
@@ -2327,6 +2789,7 @@ KINDS = (
     _Kind(
         "map_rule_sets", "Map Areas (regions, hazards)", "map_rule_sets", "rules_id", MapRuleSet
     ),
+    _Kind("clock_rules", "Clock (day and night)", "clock_rules", "rules_id", ClockRules),
     _Kind(
         "durability_rules", "Equipment Durability", "durability_rules", "rules_id", DurabilityRules
     ),
@@ -2395,7 +2858,7 @@ KIND_ORDER = (
     *("disassembly_recipes", "battle_options", "battle_extension_rules", "enemy_level_rules"),
     *("capture_rules", "drop_tables", "pet_species", "pet_rules", "recruit_offices", "shops"),
     *("quests", "quest_boards", "factions", "achievements", "world_interactions"),
-    *("map_rule_sets", "workstations", "gacha_banners", "inventory_rules"),
+    *("map_rule_sets", "clock_rules", "workstations", "gacha_banners", "inventory_rules"),
     *("message_settings", "music_tracks", "credits_pages", "locale_tables", "doodads"),
     "new_game_plus_rules",
 )
@@ -2593,8 +3056,17 @@ class GameSystemsAuthoringController:
             return tuple(sorted(db.outcome_checks))
         if source == "goods":  # what a shop can sell: items, then equipment (D61)
             return tuple(sorted(db.items)) + tuple(sorted(db.equipment))
+        if source == "scenes":
+            return tuple((s.id, getattr(s, "name", "") or s.id) for s in self.project.scenes())
+        if source == "day_parts":  # the clock's parts of the day, in their order
+            return tuple(
+                dict.fromkeys(p.part_id for c in db.clock_rules.values() for p in c.parts)
+            )
         stores = {
             "items": db.items,
+            "passives": db.passives,
+            "encounters": db.encounters,
+            "states": self.project.gameplay_library.states._definitions,
             "enemies": db.enemies,
             "actors": db.actors,
             "equipment": db.equipment,

@@ -12,7 +12,8 @@ Subjects (``source``, ``target``, ``self`` - whatever the caller passes) answer:
 * ``source.attack`` - a stat (0 when it has none); a resource's current value when there is no
   stat of that name;
 * ``source.current("hp")``, ``source.maximum("hp")``, ``source.ratio("hp")`` - a resource;
-* ``source.has("type.grass")`` - a tag it carries or a state it is in.
+* ``source.has("type.grass")`` - a tag it carries or a state it is in;
+* ``source.gene("iv.speed")`` - one of a creature's own numbers (0 when it has none).
 
 Functions: ``floor ceil round abs min max sqrt clamp(x, lo, hi)``, ``random()`` (0..1 from the
 caller's dice), ``randint(a, b)``, ``stage(n, base)`` - the stage ratio
@@ -50,8 +51,9 @@ _COMPARE = {
     ast.Gt: lambda a, b: a > b,
     ast.GtE: lambda a, b: a >= b,
 }
-SUBJECT_METHODS = ("current", "maximum", "ratio", "has")
+SUBJECT_METHODS = ("current", "maximum", "ratio", "has", "gene")
 RESOURCE_METHODS = ("current", "maximum", "ratio")
+CREATURE_STATS = ("level", "affinity")  # what every creature has beside its stats
 SUBJECTS = ("self", "source", "target", "opponent")  # names that stand for a fighter
 # (record schema, field) -> the names its formula may use (D94)
 FORMULA_FIELDS = {
@@ -65,6 +67,8 @@ FORMULA_FIELDS = {
         "target",
     ),
     ("asteria.value_formula", "expression"): ("source", "target"),
+    ("asteria.rpg.reaction_definition", "condition"): ("source", "target"),
+    ("asteria.rpg.encounter", "foe_flee"): ("source", "target", "rounds"),
 }
 
 
@@ -135,6 +139,9 @@ class SubjectView:
         states = getattr(self.subject, "states", None)
         return states is not None and states.get(name) is not None
 
+    def gene(self, name):
+        return float((getattr(self.subject, "genes", None) or {}).get(str(name), 0.0))
+
 
 @lru_cache(maxsize=512)
 def compile_expression(text):
@@ -202,6 +209,7 @@ def undeclared(text, stats, resources=()):
     current value), and a resource of ``current / maximum / ratio`` not in ``resources``."""
     read_stats, read_resources = variables(text)
     stats, resources = set(stats), set(resources)
+    stats.update(CREATURE_STATS)
     missing = [n for n in read_stats if n not in stats and n not in resources]
     missing += [n for n in read_resources if n not in resources]
     return list(dict.fromkeys(missing))

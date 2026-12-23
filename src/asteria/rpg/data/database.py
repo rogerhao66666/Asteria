@@ -271,6 +271,10 @@ RECORD_KINDS = (
         written=SET,
     ),
     _kind(
+        "clock_rules", "clock_rules", "world.clock", "ClockRules", "rules_id", "clock rules",
+        written=SET,
+    ),
+    _kind(
         "menu_entries", "menu_entry", "world.extras", "MenuEntry", "entry_id", "menu entry",
         written=SET,
     ),

@@ -121,6 +121,16 @@ class _Step:
         self.kind, self.text, self.wait, self.args = kind, text, wait, args
 
 
+# the signs of a creature's gender, a dot a pixel, and their colours
+GENDER_MARKS = {
+    "male": ("..###", "...##", "..#.#", ".#...", "#.#..", "#.#..", ".#..."),
+    "female": (".#...", "#.#..", "#.#..", ".#...", "###..", ".#..."),
+}
+GENDER_COLOURS = {"male": (56, 120, 232), "female": (232, 72, 104)}
+STAR_MARK = ("...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#.")
+STAR_COLOURS = ((248, 216, 88), (136, 88, 16))  # the rare look's star and its shadow
+
+
 def _owned_item_ids(inventory, records):
     """The ids of ``records`` to list for ``inventory``, sorted: a plain ``Inventory`` names the
     ids it holds, so only those are visited (record ids are plain strings, as are its keys);

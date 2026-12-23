@@ -12,13 +12,17 @@ from asteria.editor.records.vocabulary import (
     HELP,
     JOB_HELP,
     REFERENCES,
+    STATE_RECEIVER_WORDS,
     TECHNICAL,
+    WORD_CHOICES,
+    Choice,
     label_for,
     trigger_label,
     words,
 )
 from asteria.editor.ui.i18n import translate
 from asteria.gameplay import Effect, EffectOperation, PeriodicEffect, StatModifier
+from asteria.gameplay.triggers import GameplayTrigger
 from asteria.rpg.enemies.definitions import EncounterMember
 from asteria.rpg.enemies.encounter_parts import EncounterItem, EncounterPhase
 
@@ -64,6 +68,16 @@ ENUMS = {"easing": _EASINGS, "transition_easing": _EASINGS}
 ENUMS["default_transition_easing"] = _EASINGS
 
 
+def word_choices(data, key):
+    """``(choices, may be empty)`` of a field with a few fixed values in words, or None."""
+    if key == "to" and isinstance(data, dict) and "state" in data:
+        return [Choice(v, text) for v, text in STATE_RECEIVER_WORDS], False
+    if key not in WORD_CHOICES:
+        return None
+    found = [Choice(v, text) for v, text in WORD_CHOICES[key]]
+    return found, not key.endswith("_selector")
+
+
 def engine_template(key, vocabulary=None):
     """A new entry for a list the engine defines (built by its own type, so it decodes);
     ``vocabulary``: the project's, for an entry that has to name a record."""
@@ -101,6 +115,9 @@ def engine_template(key, vocabulary=None):
         "operations": lambda: EffectOperation("resource_delta", "vitality", 0.0).to_data(),
         "guests": guest,
         "foe_items": foe_item,
+        "triggers": lambda: GameplayTrigger(
+            "trigger1", "on_hit", effects=[effect("trigger1")]
+        ).to_data(),
         "battle_phases": lambda: whole(EncounterPhase("phase1", below=0.5)),
     }
     build = builders.get(str(key))

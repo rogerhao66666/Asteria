@@ -4,13 +4,27 @@ from dataclasses import dataclass
 from heapq import heappop, heappush
 
 from asteria.core.lifecycle import emit_hook
-from asteria.core.values import required_id
+from asteria.core.values import finite, required_id
+from asteria.gameplay.expressions import SubjectView, compile_expression, evaluate
 from asteria.gameplay.tags import sorted_tags
+
+
+def reaction_word_key(reaction_id):
+    """The locale-table key of what a reaction says (its ``message``)."""
+    return f"data.reaction.{reaction_id}.message"
 
 
 @dataclass(frozen=True, slots=True)
 class ReactionDefinition:
     """Project-authored reaction rule.
+
+    ``trigger`` is when it is asked: ``rpg.battle.after_action`` (someone's action is done),
+    ``rpg.battle.entered`` (the event's source came onto the stage), ``rpg.battle.turn_settled``
+    (a member's turn is over; asked for everyone standing), ``rpg.battle.round_settled`` (the
+    round is over, the same way), ``rpg.battle.state_applied`` (the source got a state; its
+    target is who gave it, the tags ``state.<id>`` and the state's own) and ``rpg.battle.fell``
+    (the source fell; its target is who struck it). In the settled ones each member is the
+    event's source in turn, so the reactor is ``event_source`` with ``allow_self``.
 
     Selector/policy names are intentionally open strings. Asteria ships useful
     built-ins, while projects/plugins may register additional resolvers without
@@ -31,6 +45,23 @@ class ReactionDefinition:
     action_target_policy: str = "preserve"
     # tags the reacting member itself must carry (a stance, a state); written only when set
     reactor_tags: tuple[str, ...] = ()
+    # an expression that must come out other than 0 (``source`` = the reacting member,
+    # ``target`` = the first it would act on), e.g. source.ratio("hp") <= 0.5
+    condition: str = ""
+    # how often it comes when everything else fits (1 = always)
+    chance: float = 1.0
+    # the item the reacting creature holds is used up by it (a berry eaten)
+    uses_held_item: bool = False
+    # said before it happens; {name} = the reacting member, {trait} and {item} = what it has
+    message: str = ""
+    # written to the data only when set
+    OPTIONAL_DATA = {
+        "reactor_tags": [],
+        "condition": "",
+        "chance": 1.0,
+        "uses_held_item": False,
+        "message": "",
+    }
 
     SCHEMA = "asteria.rpg.reaction_definition"
     VERSION = 1
@@ -51,7 +82,21 @@ class ReactionDefinition:
         max_per_chain=1,
         action_target_policy="preserve",
         reactor_tags=(),
+        condition="",
+        chance=1.0,
+        uses_held_item=False,
+        message="",
     ):
+        condition = str(condition or "").strip()
+        if condition:
+            compile_expression(condition)
+        object.__setattr__(self, "condition", condition)
+        chance = finite(chance, "chance")
+        if not 0 <= chance <= 1:
+            raise ValueError("chance must be between 0 and 1")
+        object.__setattr__(self, "chance", chance)
+        object.__setattr__(self, "uses_held_item", bool(uses_held_item))
+        object.__setattr__(self, "message", str(message or "").strip())
         object.__setattr__(self, "reactor_tags", sorted_tags(reactor_tags))
         object.__setattr__(self, "reaction_id", required_id(reaction_id, "reaction_id"))
         object.__setattr__(self, "trigger", required_id(trigger, "trigger"))
@@ -104,6 +149,10 @@ class ReactionDefinition:
             "max_per_chain": self.max_per_chain,
             "action_target_policy": self.action_target_policy,
             **({"reactor_tags": list(self.reactor_tags)} if self.reactor_tags else {}),
+            **({"condition": self.condition} if self.condition else {}),
+            **({"chance": self.chance} if self.chance != 1.0 else {}),
+            **({"uses_held_item": True} if self.uses_held_item else {}),
+            **({"message": self.message} if self.message else {}),
         }
 
     @classmethod
@@ -124,6 +173,10 @@ class ReactionDefinition:
             max_per_chain=data.get("max_per_chain", 1),
             action_target_policy=data.get("action_target_policy", "preserve"),
             reactor_tags=data.get("reactor_tags", ()),
+            condition=data.get("condition", ""),
+            chance=data.get("chance", 1.0),
+            uses_held_item=data.get("uses_held_item", False),
+            message=data.get("message", ""),
         )
 
 
@@ -253,7 +306,42 @@ class ReactionRuntime:
             return (reactor_id,)
         if selector == "first_event_target":
             return tuple(event.target_ids[:1])
+        if selector in ("opponents_of_reactor", "allies_of_reactor"):
+            side = battle.member(reactor_id).side
+            others = selector == "opponents_of_reactor"
+            return tuple(
+                sorted(
+                    x.member_id
+                    for x in battle.members.values()
+                    if (x.side != side) == others and battle.can_act(x.member_id)
+                )
+            )
         raise KeyError(f"unknown target selector: {selector}")
+
+    def _wanted(self, battle, definition, reactor_id, target_ids, rng):
+        """The definition's own condition and chance, asked when its turn comes."""
+        if definition.condition:
+            mine = battle.member(reactor_id).subject
+            other = battle.members.get(target_ids[0]) if target_ids else None
+            names = {
+                "source": SubjectView(mine),
+                "target": SubjectView(other.subject if other is not None else mine),
+            }
+            if not evaluate(definition.condition, names, rng):
+                return False
+        return definition.chance >= 1.0 or rng.random() < definition.chance
+
+    @staticmethod
+    def _act(battle, definition, action, rng):
+        """The reaction's ability, whoever knows it: a trait's or an item's answer is no move
+        of the creature's own; without ``require_can_act`` no state stops it."""
+        granted, ignoring = battle.granted_abilities, battle.ignoring_states
+        battle.granted_abilities = {*granted, (action.actor_id, action.ability_id)}
+        battle.ignoring_states = not definition.require_can_act
+        try:
+            return battle.execute(action, rng=rng)
+        finally:
+            battle.granted_abilities, battle.ignoring_states = granted, ignoring
 
     def resolve(self, battle, trigger, source_id, target_ids=(), *, tags=(), rng=None):
         from asteria.rpg.battle.runtime_types import BattleAction
@@ -334,9 +422,17 @@ class ReactionRuntime:
                 check = battle.resolve_targets(
                     request.reactor_id, request.ability_id, request.target_ids, rng=rng
                 )
+                if definition.require_can_act:
+                    can = battle.ability_availability(request.reactor_id, request.ability_id)
+                    if not can.allowed:  # asleep, silenced...
+                        suppressed.append(f"blocked:{request.reactor_id}")
+                        continue
                 if not check.valid:  # the blow it answers already felled its target
                     suppressed.append(f"no_target:{request.reactor_id}")
                     continue
+            dice = battle.rng if rng is None else rng
+            if not self._wanted(battle, definition, request.reactor_id, request.target_ids, dice):
+                continue
             counts[key] = counts.get(key, 0) + 1
             executed.append(request)
             emit_hook(
@@ -354,9 +450,11 @@ class ReactionRuntime:
                 final_target_ids = tuple(custom(battle, event, request.reactor_id))
             action_result = None
             if request.ability_id is not None:
-                action_result = battle.execute(
+                action_result = self._act(
+                    battle,
+                    definition,
                     BattleAction(request.reactor_id, request.ability_id, request.target_ids),
-                    rng=rng,
+                    rng,
                 )
                 results.append(action_result)
                 nested = ReactionEvent(

@@ -309,12 +309,32 @@ class ItemDefinition:
     attachment_id: str = ""
     destroyed_on_removal: bool = False
     description: str = ""  # what menus and shops say about it; written only when set
+    # what it does for a creature (D114), each written only when set. ``held_passive_id``: the
+    # passive that works while a creature holds it. Used on one: ``raises_levels``,
+    # ``raises_affinity``, ``trains_effort`` ({stat: amount}), ``restores_uses`` (of every move;
+    # -1 = all of them) and ``revives_share`` (a fallen one stands again with this share of its
+    # health). An item a species' evolution names needs nothing here.
+    held_passive_id: str = ""
+    raises_levels: int = 0
+    raises_affinity: float = 0.0
+    trains_effort: dict = None
+    restores_uses: int = 0
+    revives_share: float = 0.0
+    CREATURE_DATA = {
+        "held_passive_id": "",
+        "raises_levels": 0,
+        "raises_affinity": 0.0,
+        "trains_effort": {},
+        "restores_uses": 0,
+        "revives_share": 0.0,
+    }
     OPTIONAL_DATA = {
         "icon_id": "",
         "battle_ability": "",
         "attachment_id": "",
         "destroyed_on_removal": False,
         "description": "",
+        **CREATURE_DATA,
     }
 
     def __init__(
@@ -330,6 +350,12 @@ class ItemDefinition:
         attachment_id="",
         destroyed_on_removal=False,
         description="",
+        held_passive_id="",
+        raises_levels=0,
+        raises_affinity=0.0,
+        trains_effort=None,
+        restores_uses=0,
+        revives_share=0.0,
     ):
         item_id = required_id(item_id, "item_id")
         stack_limit = int(stack_limit)
@@ -348,6 +374,20 @@ class ItemDefinition:
         object.__setattr__(self, "attachment_id", str(attachment_id or "").strip())
         object.__setattr__(self, "destroyed_on_removal", bool(destroyed_on_removal))
         object.__setattr__(self, "description", str(description or ""))
+        object.__setattr__(self, "held_passive_id", str(held_passive_id or "").strip())
+        object.__setattr__(self, "raises_levels", max(0, int(raises_levels)))
+        object.__setattr__(self, "raises_affinity", float(raises_affinity))
+        effort = {str(k): float(v) for k, v in dict(trains_effort or {}).items() if str(k)}
+        object.__setattr__(self, "trains_effort", effort)
+        object.__setattr__(self, "restores_uses", max(-1, int(restores_uses)))
+        if not 0.0 <= float(revives_share) <= 1.0:
+            raise ValueError("revives_share must be between 0 and 1")
+        object.__setattr__(self, "revives_share", float(revives_share))
+
+    @property
+    def for_creatures(self):
+        """Whether using it on a creature does something of ``CREATURE_DATA``."""
+        return any(getattr(self, name) for name in self.CREATURE_DATA if name != "held_passive_id")
 
     def to_data(self):
         return {
@@ -363,6 +403,7 @@ class ItemDefinition:
             **({"attachment_id": self.attachment_id} if self.attachment_id else {}),
             **({"destroyed_on_removal": True} if self.destroyed_on_removal else {}),
             **({"description": self.description} if self.description else {}),
+            **{k: getattr(self, k) for k in self.CREATURE_DATA if getattr(self, k)},
         }
 
     @classmethod
@@ -385,6 +426,7 @@ class ItemDefinition:
             attachment_id=data.get("attachment_id", ""),
             destroyed_on_removal=bool(data.get("destroyed_on_removal", False)),
             description=data.get("description", ""),
+            **{k: data[k] for k in cls.CREATURE_DATA if k in data},
         )
 
 

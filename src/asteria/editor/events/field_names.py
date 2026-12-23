@@ -10,7 +10,9 @@ from asteria.editor.records.vocabulary import vocabulary_for, words
 WAYS = ("down", "up", "left", "right")
 SOUND_COMMANDS = ("PLAY_SE", "PLAY_ME", "PLAY_BGM")
 SWITCH_KEYS = ("switch", "unless_switch", "done_switch", "reverse_switch", "run_switch")
-VARIABLE_KEYS = ("variable", "variable_name", "way_variable", "unless")
+VARIABLE_KEYS = (
+    "variable", "variable_name", "way_variable", "unless", "pet_variable", "move_variable",
+)  # fmt: skip
 
 
 def _walk(value):
@@ -47,6 +49,14 @@ def state_names(document, *extra):
             for kind, keys in (("switch", SWITCH_KEYS), ("variable", VARIABLE_KEYS)):
                 found[kind].update(str(part[k]) for k in keys if isinstance(part.get(k), str))
     return tuple(tuple(sorted(n for n in names if n)) for names in found.values())
+
+
+def argument_names(document, key):
+    """Every name the project's events write under ``key``."""
+    found = set()
+    for instruction in _instructions(document):
+        found.update(str(t[key]) for t in _walk(instruction.args) if isinstance(t.get(key), str))
+    return tuple(sorted(n for n in found if n))
 
 
 def tile_properties(document):

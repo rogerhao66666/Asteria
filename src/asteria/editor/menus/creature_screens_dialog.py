@@ -81,6 +81,9 @@ def engine_defaults(screen_id):
             "layout": {k: list(v) for k, v in LAYOUT.items()},
             "colours": _pairs(COLOURS),
             "ball_spin": BALL_SPIN,
+            "front_variant": "",
+            "back_variant": "",
+            "egg": "",
             "backgrounds": [],
             "strips": [],
             "small_box": {
@@ -103,6 +106,7 @@ def engine_defaults(screen_id):
         )
 
         return {
+            "party": {"hold_items": True},
             "summary": {
                 "places": _listed(SUMMARY_PLACES),
                 "colours": _pairs(SUMMARY_COLOURS),

@@ -12,6 +12,7 @@ class EnvironmentMixin:
     # -- scene environment: lighting, fog, weather, post-processing (VFX-02 / VFX-03) -------------
     def _resolve_environment(self, kind):
         defaults = self.manifest.get("render", {}).get("environment")
+        light = self.game.day_light() if kind == "field" else None  # the clock's part of the day
         if kind == "field":
             scale = (
                 float(self.manifest["field"].get("world_to_screen_scale", 3.0))
@@ -23,6 +24,7 @@ class EnvironmentMixin:
                 to_screen=self.field_camera.world_to_screen,
                 scale=scale,
                 read_shader=self._read_shader,
+                day_light=light,
             )
         env = resolve_environment(
             self.game.scene, defaults=defaults, read_shader=self._read_shader

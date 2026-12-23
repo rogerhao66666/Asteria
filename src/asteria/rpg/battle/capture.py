@@ -6,6 +6,11 @@ from dataclasses import dataclass
 from math import isfinite
 
 from asteria.core.values import required_id
+from asteria.gameplay.expressions import check_expression, evaluate
+
+# what an item's own multiplier (``item_formulas``) may read: both fighters, the rounds fought,
+# whether the player has caught its kind before, the part of the day and where it is met
+CAPTURE_NAMES = ("source", "target", "rounds", "owned", "day_part", "fishing", "level")
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +30,11 @@ class CaptureRule:
 
     ``enemy_id`` names an enemy, a pet species (foes generated from a species by an
     encounter) or ``*`` (any species foe without its own rule).
+
+    ``item_formulas`` (``{item: expression}``) work an item's multiplier out at the throw, in
+    place of its number in ``item_bonuses``: ``3.5 if owned else 1``,
+    ``4 if day_part == "night" else 1``, ``max(1, (40 - target.level) / 10)``. Names:
+    ``CAPTURE_NAMES`` (``fishing``: it was hooked).
 
     A capture gives the actor a place in the roster (``actor_id``) and / or a **pet**:
     ``pet_item_id`` is an item added to the bag, not a unit; abilities that list it in
@@ -48,6 +58,7 @@ class CaptureRule:
     # 0: one roll against the chance; N: N checks each passed with chance ** (1/N) - the same
     # odds overall, and how many passed before one failed is the number of shakes shown
     shake_checks: int = 0
+    item_formulas: dict = None
 
     MODES = ("linear", "rate")
 
@@ -68,6 +79,7 @@ class CaptureRule:
         item_bonuses=None,
         state_bonuses=None,
         shake_checks=0,
+        item_formulas=None,
     ):
         base_chance, low_health_bonus = float(base_chance), float(low_health_bonus)
         if (
@@ -112,6 +124,12 @@ class CaptureRule:
         if shake_checks < 0:
             raise ValueError("shake_checks must be >= 0")
         object.__setattr__(self, "shake_checks", shake_checks)
+        formulas = {}
+        for key, text in dict(item_formulas or {}).items():
+            if str(text or "").strip():
+                check_expression(str(text), CAPTURE_NAMES)
+                formulas[required_id(key, "item formula")] = str(text).strip()
+        object.__setattr__(self, "item_formulas", formulas)
 
     def roll(self, chance, rng):
         """``(caught, shakes)``: one throw at ``chance`` (shakes: the checks passed)."""
@@ -133,14 +151,24 @@ class CaptureRule:
             items[self.item_id] = self.item_bonuses.get(self.item_id, 1.0)
         for item_id, bonus in self.item_bonuses.items():
             items.setdefault(item_id, bonus)
+        for item_id in self.item_formulas:
+            items.setdefault(item_id, 1.0)
         return items
 
-    def chance(self, health_ratio, *, rate=None, item_id=None, state_ids=()):
+    def item_bonus(self, item_id, names=None):
+        """The multiplier of one item, by its formula when it has one (``names``: the values
+        of ``CAPTURE_NAMES``)."""
+        formula = self.item_formulas.get(str(item_id))
+        if formula and names is not None:
+            return max(0.0, evaluate(formula, names))
+        return 1.0 if item_id is None else self.item_bonuses.get(str(item_id), 1.0)
+
+    def chance(self, health_ratio, *, rate=None, item_id=None, state_ids=(), names=None):
         ratio = min(1.0, max(0.0, float(health_ratio)))
         if self.mode == "linear":
             return min(1.0, max(0.0, self.base_chance + self.low_health_bonus * (1.0 - ratio)))
         rate = self.capture_rate or float(rate or 0.0)
-        item_bonus = 1.0 if item_id is None else self.item_bonuses.get(str(item_id), 1.0)
+        item_bonus = self.item_bonus(item_id, names)
         state_bonus = max(
             (self.state_bonuses[s] for s in state_ids if s in self.state_bonuses), default=1.0
         )
@@ -165,6 +193,7 @@ class CaptureRule:
             **({"item_bonuses": dict(self.item_bonuses)} if self.item_bonuses else {}),
             **({"state_bonuses": dict(self.state_bonuses)} if self.state_bonuses else {}),
             **({"shake_checks": self.shake_checks} if self.shake_checks else {}),
+            **({"item_formulas": dict(self.item_formulas)} if self.item_formulas else {}),
         }
 
     @classmethod
@@ -186,4 +215,5 @@ class CaptureRule:
             item_bonuses=data.get("item_bonuses"),
             state_bonuses=data.get("state_bonuses"),
             shake_checks=data.get("shake_checks", 0),
+            item_formulas=data.get("item_formulas"),
         )

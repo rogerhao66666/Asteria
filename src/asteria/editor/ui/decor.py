@@ -89,6 +89,7 @@ LABEL_RULES = (
     (r"drop tables?", "chest"),
     (r"translation|locale", "globe"),
     (r"map areas?|region", "pin"),
+    (r"clock|day and night", "timeline"),
     (r"durab|disassembl", "hammer"),
     (r"new game", "cycle"),
     (r"message settings", "dialogue"),

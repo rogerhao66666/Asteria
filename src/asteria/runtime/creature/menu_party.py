@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from asteria.runtime.creature.battle_style import H, W
+
 
 class CreatureMenuPartyMixin:
     """The start menu's party list and a creature's summary."""
@@ -26,10 +28,14 @@ class CreatureMenuPartyMixin:
         moves = [
             (f"field:{n}", str(row.get("label", ""))) for n, row in enumerate(self.field_moves())
         ]
+        pets = self._party()
+        egg = self.list_cursor < len(pets) and pets[self.list_cursor].is_egg
+        held = self.holds_items() and not egg
         return (
             ("summary", self.tr("creature.menu.summary", "SUMMARY")),
             *moves,
             ("switch", self.tr("creature.menu.switch", "SWITCH")),
+            *((("item", self.tr("creature.menu.item", "ITEM")),) if held else ()),
             ("cancel", self.tr("creature.cancel", "CANCEL")),
         )
 
@@ -87,6 +93,9 @@ class CreatureMenuPartyMixin:
                 self.done = True
                 self.game.events.start(str(row["program"]))
             return
+        if choice == "item":
+            self.phase, self.action_cursor = "party_item", 0
+            return
         self.phase = "party"
         if choice == "summary":
             self.summary_pet, self.page, self.phase = self.list_cursor, 0, "summary"
@@ -95,6 +104,51 @@ class CreatureMenuPartyMixin:
             self.party_note = self.tr("creature.menu.move_where", "Move to where?")
         else:
             self.party_note = self.tr("creature.choose", "Choose a creature.")
+
+    def item_actions(self):
+        """What can be done about the item the chosen creature holds."""
+        pet = self._party()[self.list_cursor]
+        take = (("take", self.tr("creature.menu.take", "TAKE")),) if pet.held_item_id else ()
+        return (
+            ("give", self.tr("creature.menu.give", "GIVE")),
+            *take,
+            ("cancel", self.tr("creature.cancel", "CANCEL")),
+        )
+
+    def _input_party_item(self):
+        rows = self.item_actions()
+        if self._pressed("move_up"):
+            self.action_cursor = (self.action_cursor - 1) % len(rows)
+        if self._pressed("move_down"):
+            self.action_cursor = (self.action_cursor + 1) % len(rows)
+        choice = None
+        if self._pressed("cancel"):
+            choice = "cancel"
+        elif self._pressed("confirm"):
+            choice = rows[self.action_cursor][0]
+        if choice is None:
+            return
+        self.phase = "party"
+        self.party_note = self.tr("creature.choose", "Choose a creature.")
+        pet = self._party()[self.list_cursor]
+        if choice == "give":
+            at = self.list_cursor
+            self.open("bag")
+            self.giving_to = at
+        elif choice == "take":
+            item_id = self.game.take_held_item(pet.instance_id)
+            item = self.game.project.rpg_database.items.get(item_id)
+            self.party_note = self.tr(
+                "creature.menu.took_item",
+                "Took the {item} from {name}.",
+                item=self.game.name_of(item, item_id),
+                name=self.game.pet_display(pet),
+            )
+
+    def _draw_party_item(self):
+        self._draw_party()
+        rows = [label for _id, label in self.item_actions()]
+        self._list_window(rows, self.action_cursor, W - 2, H - 2)
 
     def _swap(self, a, b):
         """Swap two places of the party (the save's order)."""
@@ -110,6 +164,8 @@ class CreatureMenuPartyMixin:
     def _input_summary(self):
         pets = self._party()
         pages = max(1, len(self._summary_pages()) or 3)
+        if pets and pets[min(self.summary_pet or 0, len(pets) - 1)].is_egg:
+            pages, self.page = 1, 0  # an egg has only its first page
         if self._pressed("move_left"):
             self.page = max(0, self.page - 1)
         if self._pressed("move_right"):

@@ -12,6 +12,7 @@ from asteria.runtime.session.ability_use import AbilityUseMixin
 from asteria.runtime.session.action_play import ActionPlayMixin
 from asteria.runtime.session.battle_events import BattleEventsMixin
 from asteria.runtime.session.builds import BuildsMixin
+from asteria.runtime.session.clock import ClockMixin
 from asteria.runtime.session.economy import EconomyMixin
 from asteria.runtime.session.encounters import EncountersMixin
 from asteria.runtime.session.field_play import FieldPlayMixin
@@ -20,8 +21,10 @@ from asteria.runtime.session.interactions import InteractionsMixin
 from asteria.runtime.session.inventory_use import InventoryUseMixin
 from asteria.runtime.session.map_tiles import MapTilesMixin
 from asteria.runtime.session.messages import MessagesMixin
+from asteria.runtime.session.move_effects import MoveEffectsMixin
 from asteria.runtime.session.npc_state import NpcStateMixin
 from asteria.runtime.session.party import PartyMixin
+from asteria.runtime.session.pet_care import PetCareMixin
 from asteria.runtime.session.pets import PetsMixin
 from asteria.runtime.session.rewards import RewardsMixin
 from asteria.runtime.session.scene_events import SceneEventsMixin
@@ -55,7 +58,10 @@ class GameSessionRuntime(
     EncountersMixin,
     AbilityUseMixin,
     PetsMixin,
+    PetCareMixin,
+    ClockMixin,
     StrikesMixin,
+    MoveEffectsMixin,
     TurnsMixin,
     EconomyMixin,
     InteractionsMixin,

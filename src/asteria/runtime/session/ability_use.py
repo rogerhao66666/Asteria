@@ -11,6 +11,7 @@ from asteria.gameplay.effects import apply_effect
 from asteria.gameplay.formulas import FormulaContext
 from asteria.rpg import CompositionRuntime
 from asteria.rpg.battle.targeting import TargetRelation
+from asteria.runtime.session.move_effects import SIDES
 from asteria.runtime.session.support import (
     GameSessionError,
     _merge_casts,
@@ -105,7 +106,15 @@ class AbilityUseMixin:
         """
         if self.mode != "battle":
             raise GameSessionError("no active battle")
+        if str(actor_id) in self._acted_early:
+            return ()  # it struck a creature that was leaving: that was its turn
         rules = self.rules
+        if self.pet_of_member(actor_id) is not None and not self.battle.ignoring_states:
+            obeyed = self._disobedient(actor_id, ability_id)
+            if obeyed is None:
+                return ()
+            if obeyed != ability_id:
+                ability_id, target_ids, form, choices = obeyed, None, None, None
         boost_level = int(boost_level)
         if boost_level < 0 or boost_level > self.max_boost_level(actor_id):
             raise GameSessionError(f"boost level {boost_level} is not available")
@@ -128,6 +137,7 @@ class AbilityUseMixin:
         if not targets:
             raise GameSessionError(f"{ability_id} has no valid targets")
         offensive = self.ability_offensive(ability_id)
+        repeated = self.forced_move(actor_id) == ability_id  # (no second use is spent)
         targets, forced = self._override_targets(actor_id, targets)
         battle_costs = dict(getattr(definition, "battle_costs", None) or {})
         if boost_level:  # boost and the ability's own battle costs come from the same gauges
@@ -162,7 +172,9 @@ class AbilityUseMixin:
             self._pay_form_costs(actor_id, chosen)
         timing = self.battle.action_timing.definition_for(ability_id)
         if (
-            timing.windup > 0 and rules.action_timing == "timeline"
+            timing.windup > 0
+            and rules.action_timing == "timeline"
+            and hasattr(self.battle.turn_queue, "current_time")  # (else no moment ever comes)
         ):  # GP-02: the cast resolves later
             return self._begin_cast(actor_id, ability_id, targets, timing)
         ability_tags = set(getattr(definition, "tags", ()) or ())
@@ -193,8 +205,11 @@ class AbilityUseMixin:
             for tag in added:
                 actor_tags.remove(tag)
         record = self.unit_record(actor_id)
-        if record is not None:  # a creature's move: one of its uses is spent
+        if record is not None and not repeated:  # a creature's move: one use is spent
             self.spend_pet_use(record, ability_id)
+        if self.battle is None:
+            return results
+        self._note_move(actor_id, ability_id)
         if any(getattr(r, "success", True) for r in results):
             if chosen is not None and chosen.get("apply_states"):
                 definition = dataclasses.replace(
@@ -385,9 +400,14 @@ class AbilityUseMixin:
                 outcome = set.intersection(*spread.values())
             if unless & outcome:
                 continue  # the action missed: nothing of it lands
+            if entry["to"] == "self" and self._goes_on_already(entry["state"], actor_id):
+                continue
             chance = entry.get("chance", 1.0)
             if chance < 1.0 and battle.rng.random() >= chance:
                 continue  # its secondary effect did not come this time
+            if entry["to"] in SIDES:
+                self._side_states_for(entry, actor_id)
+                continue
             if entry["to"] == "self":
                 members = (actor_id,)
             elif entry["to"] == "targets":
@@ -413,29 +433,22 @@ class AbilityUseMixin:
                             data={"state": entry["state"]},
                         )
                 else:
-                    result = battle.apply_state(entry["state"], actor_id, member_id)
-                    self._log(
-                        "state_applied",
-                        member_id=str(member_id),
-                        data={
-                            "state": entry["state"],
-                            "applied": result.applied,
-                            "reason": result.reason,
-                            "chance": entry.get("chance", 1.0),
-                            "source": str(actor_id),
-                        },
+                    self._give_state(
+                        entry["state"], actor_id, member_id, chance=entry.get("chance", 1.0)
                     )
         for command in definition.commands:
             first = targets[0] if targets else ""
-            args = {
-                k: (
-                    v.replace("@actor", str(actor_id)).replace("@target", str(first))
-                    if isinstance(v, str)
-                    else v
-                )
-                for k, v in command["args"].items()
-            }
+            args = {}
+            for key, value in command["args"].items():
+                if isinstance(value, str) and value.startswith("="):
+                    value = self._command_value(value, actor_id, first)
+                elif isinstance(value, str):
+                    value = value.replace("@actor", str(actor_id)).replace("@target", str(first))
+                args[key] = value
             self.world_commands.dispatch(WorldCommand(command["command"], args))
+            if self.battle is None:
+                return
+        self._move_extras(actor_id, definition, targets)
 
     def ability_unavailable(self, actor_id, ability_id):
         """Why ``actor_id`` cannot use ``ability_id`` now ("" when it can): a blocking state, a
@@ -455,6 +468,11 @@ class AbilityUseMixin:
         if not availability.allowed:
             states = ", ".join(availability.blocking_states)
             return tr("battle.reason.blocked", "Blocked by {states}", states=states)
+        limits = self.move_limited_by(actor_id, ability_id)
+        if limits:
+            library = self.project.gameplay_library.states
+            states = ", ".join(self.name_of(library.get(s), s) for s in limits)
+            return tr("battle.reason.move_limit", "Not while {states}", states=states)
         wait = battle.cooldown_remaining(actor_id, ability_id)
         if wait:
             key = "battle.reason.cooldown_one" if wait == 1 else "battle.reason.cooldown"
@@ -471,7 +489,11 @@ class AbilityUseMixin:
         ):
             return tr("battle.reason.no_uses", "No uses left this battle")
         record = self.unit_record(actor_id)
-        if record is not None and self.pet_uses_left(record, ability_id) == 0:
+        if (
+            record is not None
+            and self.pet_uses_left(record, ability_id) == 0
+            and self.forced_move(actor_id) != ability_id
+        ):
             return tr("battle.reason.no_pp", "No uses left")
         wanted = getattr(definition, "requires_pet", "")
         if wanted:

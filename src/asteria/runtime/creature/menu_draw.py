@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from asteria.runtime.creature.battle_style import H, W
+from asteria.runtime.creature.battle_style import STAR_COLOURS, STAR_MARK, H, W
 from asteria.runtime.creature.menu_style import (
     CARD_PLACES,
     DEX_COLOURS,
@@ -186,17 +186,33 @@ class CreatureMenuDrawMixin:
             self.tr("creature.summary.moves", "MOVES"),
         )
         self._text(titles[min(self.page, 2)], *places["title"], white, grey)
-        number = self._dex_number(pet.species_id)
+        number = self._dex_number(pet.species_id) if not pet.is_egg else 0
         name_x, name_y = places["name"][:2]
         if number:
             written = self._text(f"No{number:03d}", *places["number"], white, grey)
             if places["number"][1] == name_y and places["number"][0] < name_x < written.right + 3:
                 name_x = written.right + 3  # a wide face: the name after the number, not on it
         if self.page in settings.get("name_on_pages", (0, 1, 2)):  # a page may cover them
-            self._text(self.game.pet_display(pet), name_x, name_y, white, grey)
-            level = self.tr("creature.level", "Lv{level}", level=pet.level)
-            self._text(level, *places["level"], white, grey)
-        picture = self._front_picture(pet.species_id)
+            named = self._text(self.game.pet_display(pet), name_x, name_y, white, grey)
+            if not pet.is_egg:
+                level = self.tr("creature.level", "Lv{level}", level=pet.level)
+                self._text(level, *places["level"], white, grey)
+                self._gender_mark(pet.gender, named.right + 2, named.y + 2)
+                if pet.variant:
+                    star, dark = STAR_COLOURS
+                    x, y = places["variant"]
+                    for dy, row in enumerate(STAR_MARK):
+                        for dx, dot in enumerate(row):
+                            if dot == "#":
+                                s.fill(dark, (x + dx + 1, y + dy + 1, 1, 1))
+                    for dy, row in enumerate(STAR_MARK):
+                        for dx, dot in enumerate(row):
+                            if dot == "#":
+                                s.fill(star, (x + dx, y + dy, 1, 1))
+        if pet.is_egg:
+            self._draw_egg_page(pet, places, ink, ink_shadow)
+            return
+        picture = self._front_picture(pet.species_id, pet.variant)
         if picture is not None:
             s.blit(picture, picture.get_rect(center=places["picture"]))
         member_id = None
@@ -221,6 +237,10 @@ class CreatureMenuDrawMixin:
                 )
                 self._text(name or self.tr("creature.summary.none", "NONE"),
                            *places["info.item"], ink, ink_shadow)  # fmt: skip
+            trait = self.game.project.rpg_database.passives.get(pet.trait_id)
+            if trait is not None and places.get("info.trait") is not None:
+                self._text(self.game.name_of(trait, pet.trait_id), *places["info.trait"], ink,
+                           ink_shadow)  # fmt: skip
             x, y = places["info.memo"][:2]
             width = int(settings.get("memo_width", W - 8 - x))
             about = self.game.description_of(species) if species is not None else ""
@@ -274,6 +294,24 @@ class CreatureMenuDrawMixin:
                     label = self.tr("creature.summary.pp", "PP")
                     self._text(f"{label}{left:>3}/{top_uses:>2}", pp_right, y, ink, ink_shadow,
                                anchor="topright")  # fmt: skip
+
+    def _draw_egg_page(self, pet, places, ink, ink_shadow):
+        """What is known of an egg: how close it is to hatching."""
+        picture = self._egg(64)
+        self.surface.blit(picture, picture.get_rect(center=places["picture"]))
+        rules = self.game.pet_rules
+        species = self.game.pet_species(pet)
+        whole = (species.hatch_steps if species else 0) or (rules.egg_hatch_steps if rules else 0)
+        left = pet.egg_steps / max(1, whole)
+        line = (
+            self.tr("pets.egg_soon", "It moves now and then. It should hatch soon.")
+            if left <= 0.25
+            else self.tr("pets.egg_later", "It will take a long time yet to hatch.")
+        )
+        x, y = places["info.memo"][:2]
+        width = int((self.menu.get("summary") or {}).get("memo_width", W - 8 - x))
+        for row, words in enumerate(self.wrap(line, width)[:3]):
+            self._text(words, x, y + row * 14, ink, ink_shadow)
 
     def _fitted(self, words, room):
         """``words``, or as much of them as ``room`` pixels hold, ended by two dots."""

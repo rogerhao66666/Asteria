@@ -36,6 +36,7 @@ SCREEN_FRAMES = {
     "picture_choice": "_picture_choice_frame",  # PICTURE_CHOICE: pictured options
     "creature_shop": "_creature_shop_frame",  # a shop in the game's own art
     "pets": "_pets_frame",
+    "pet_moment": "_pet_moment_frame",  # evolving, hatching, choosing a creature or a move
     "learn": "_learn_frame",  # a creature learned a move past its limit
     "skills": "_skills_frame",
     "game_over": "_game_over_frame",
@@ -50,6 +51,7 @@ class FrameModesMixin:
     _creature_menu_back = "field"
     _last_player_xy = None
     _network_event_busy = False
+    _pet_moment = None  # the open screen of menus.pet_moments
 
     def _screen_frame(self, events, dt):
         """Run the frame of the screen the player is on."""
@@ -192,6 +194,33 @@ class FrameModesMixin:
         screen = self._pets_screen
         self._menu_screen_frame(screen, events, dt, back=getattr(screen, "back", "pause"))
 
+    def _pet_moment_frame(self, events, dt):
+        screen = self._pet_moment
+        screen.update(dt, events)
+        if screen.done:
+            self._pet_moment, self._ui_mode = None, "field"
+            self._draw_field(False)
+            return
+        self._draw_field(False)
+        screen.draw()
+
+    def _open_pet_moment(self, busy):
+        """The next creature moment waiting: a choice an event asked for, an egg, an
+        evolution. Returns the screen, or None."""
+        from asteria.runtime.menus import pet_moments
+
+        game = self.game
+        if game.pet_choice_request and game.pending_dialogue is None:
+            return pet_moments.PetChoiceScreen(self, game.pet_choice_request)
+        if busy:
+            return None
+        if game.hatched_pets:
+            first, *rest = game.hatched_pets
+            game.hatched_pets = tuple(rest)
+            return pet_moments.HatchScreen(self, first)
+        waiting = game.pending_evolutions()
+        return pet_moments.EvolutionScreen(self, waiting[0]) if waiting else None
+
     def _learn_frame(self, events, dt):
         self._learn_input(events)
         self._draw_field(False)
@@ -320,6 +349,12 @@ class FrameModesMixin:
             game.pet_storage_requested = False
             self._pets_screen = PetsScreen(self, back="field", storage=True)
             self._ui_mode = "pets"
+        if self._ui_mode == "field" and (
+            game.pet_choice_request or game.hatched_pets or game._pending_evolutions
+        ):
+            self._pet_moment = self._open_pet_moment(busy)
+            if self._pet_moment is not None:
+                self._ui_mode = "pet_moment"
         if self._ui_mode == "field" and game.pending_pet_moves() and not busy:
             self._ui_mode = "learn"
         if self._ui_mode == "field" and game.open_crafting_station is not None and not busy:

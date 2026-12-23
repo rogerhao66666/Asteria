@@ -128,6 +128,7 @@ class OpponentsMixin:
             battle.send_in(member_id)
             self._note_came_in(member_id)
             self._log("sent_in", member_id=member_id, data={"side": "heroes", "guest": True})
+            self._entered(member_id)
             out.append(member_id)
             sent.append(member_id)
         return tuple(sent)
@@ -208,12 +209,8 @@ class OpponentsMixin:
         ]
         if len(friends) <= 2 and len(opponents) < 2:  # one on one: as it always was
             return self._creature_move(member_id), None
-        record = self.foe_record(member_id)
-        usable = [
-            a
-            for a in self.battle.member(member_id).ability_ids
-            if record is None or self.pet_uses_left(record, a) != 0
-        ]
+        allowed = self.usable_moves(member_id)
+        usable = [a for a in self.battle.member(member_id).ability_ids if a in allowed]
         rules = move_rules_of(self._encounter_tags())
         ability_id, target = choose_aimed_move(self, member_id, usable, opponents, rules)
         return ability_id, (self.place_of(target) if target is not None else None)

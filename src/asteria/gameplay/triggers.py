@@ -9,6 +9,7 @@ from asteria.gameplay.conditions import (
     GameplayConditionContext,
 )
 from asteria.gameplay.effects import Effect, EffectApplicationResult, apply_effect
+from asteria.gameplay.formulas import FormulaContext
 
 
 class TriggerEvent(str, Enum):
@@ -133,12 +134,15 @@ class TriggerRuntime:
                 continue
 
             target = effect_target or context.target or context.source
+            mine = (context.source.stats, context.source.resources, context.source.tags)
+            formulas = FormulaContext(*mine, target.stats, target.resources, target.tags)
             effect_results = tuple(
                 apply_effect(
                     effect,
                     target.stats,
                     target.resources,
                     target.tags,
+                    formula_context=formulas,
                 )
                 for effect in trigger.effects
             )

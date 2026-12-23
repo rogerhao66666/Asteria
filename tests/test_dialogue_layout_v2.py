@@ -282,6 +282,8 @@ def test_the_speaker_has_a_name_board_on_the_picture_window(runtime):
 def test_a_choice_in_the_picture_window_is_drawn_in_a_face_that_has_its_words(runtime):
     from PIL import Image
 
+    from asteria.platform.pygame_battle_ui import cjk_font_path
+
     manifest = _legacy_files(runtime.resource_root)
     Image.new("RGBA", (24, 24), (30, 30, 30, 255)).save(runtime.resource_root / "ui" / "f.png")
     manifest["dialogue"].update(choice_frame="ui/f.png", choice_after_text=False)
@@ -292,7 +294,9 @@ def test_a_choice_in_the_picture_window_is_drawn_in_a_face_that_has_its_words(ru
     runtime._draw_dialogue_window(None, text="A")
     runtime._draw_choice_window(ChoiceRequest("A", (DialogueChoice("好", 1),)))
     font, face = dict(used)["好"]
-    assert font is None and face.size("好")[0] >= 8  # a CJK face, not the built-in one
+    assert font is None  # the window's own bitmap font lacks it
+    if cjk_font_path(runtime.pg) is not None:  # (a machine without one has only the built-in)
+        assert face.size("好")[0] >= 8  # a CJK face, not the built-in one
     assert runtime._window_text_width("好") == face.size("好")[0]
 
 

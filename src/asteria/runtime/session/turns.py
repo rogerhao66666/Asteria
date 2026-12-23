@@ -44,6 +44,7 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         """The end of a round under weather: it counts down and may stop; fighters it hurts lose
         ``hurt_share``-ths of their top health unless they carry an ``immune_tags`` tag."""
         weather = self.battle_weather() if self.battle is not None else None
+        self._weather_done = max(1, self._round_done)
         if weather is None:
             return
         kind = weather[0]
@@ -131,6 +132,7 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
             result = None  # it was called back in its turn: the turn left the order with it
         else:
             result = self.battle.advance_turn(recovery=delay)
+        self._turn_settled()
         self.run_battle_phases()
         if self.battle is None:
             return result  # a phase ended the battle
@@ -169,6 +171,10 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         """One enemy action: its bound AI, else its first ability on default targets."""
         if self.mode != "battle":
             raise GameSessionError("no active battle")
+        if str(member_id) in self._acted_early:
+            return None  # it struck a creature that was leaving: that was its turn
+        if self._foe_flees(member_id):
+            return None
         enemy_id = str(member_id).split(":", 1)[0]
         binding = self.project.rpg_database.enemy_behavior_bindings.get(enemy_id)
         if binding is not None:
@@ -181,6 +187,14 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
             planned = self._planned.pop(str(member_id), None)
             if planned is not None and planned not in self.battle.member(member_id).ability_ids:
                 planned = None  # it changed since: it picks among the moves it has now
+            if planned is not None and planned not in self.usable_moves(member_id):
+                if self.out_of_uses_move(member_id):
+                    planned = None
+                else:  # a state came over it since it chose: the turn is lost
+                    reason = self.ability_unavailable(member_id, planned)
+                    self._log("move_refused", member_id=str(member_id), ability_id=planned,
+                              data={"reason": reason})  # fmt: skip
+                    return None
             if planned is not None:
                 wanted = (self._planned_targets or {}).pop(str(member_id), None)
                 aimed = self.aim(member_id, planned, wanted)
@@ -201,6 +215,7 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         # the same per-hit path as a hero's action: its hits roll their checks (a miss, a
         # critical blow) and the action is logged there
         offensive = self.ability_offensive(ability_id)
+        repeated = self.forced_move(member_id) == ability_id
         targets, forced = self._override_targets(member_id, targets)
         self._forced_cast = forced or settled
         try:
@@ -208,8 +223,10 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         finally:
             self._forced_cast = False
         result = results[-1] if results else None
-        if record is not None:
+        if record is not None and not repeated:
             self.spend_pet_use(record, ability_id)
+        if self.battle is not None:
+            self._note_move(member_id, ability_id)
         if (
             self.battle is not None and results and getattr(result, "success", True)
         ):  # enemy abilities apply their states, gains and commands too
@@ -220,12 +237,8 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
 
     def _creature_move(self, member_id):
         """A creature foe's move: one of its moves with uses left, at random (None: none)."""
-        record = self.foe_record(member_id)
-        usable = [
-            a
-            for a in self.battle.member(member_id).ability_ids
-            if record is None or self.pet_uses_left(record, a) != 0
-        ]
+        allowed = self.usable_moves(member_id)
+        usable = [a for a in self.battle.member(member_id).ability_ids if a in allowed]
         if not usable:
             return None
 
@@ -253,6 +266,8 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         self._rounds_fought += 1
         self._between_rounds = False
         registry = self.battle.ability_runtime.registry
+        self._note_faced()
+        self._chosen = {str(m): a for m, a in dict(choices or {}).items() if a}
         self._planned, self._planned_targets = {}, {}
         priorities = {}
         for member_id, ability_id in dict(choices or {}).items():
@@ -261,13 +276,14 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         played = [
             m
             for m in (*self.active_enemy_ids(), *self.active_hero_ids())
-            if self.foe_record(m) is not None
+            if self.foe_record(m) is not None and self.game_plays(m)
         ]
         priorities.update(self._plan_besides_moves(played))
         for member_id in played:
             if member_id in self._foe_plans:
                 continue
-            ability_id, target = self._game_move(member_id)
+            early = self._early_plans.pop(member_id, None)
+            ability_id, target = early or self._game_move(member_id)
             if ability_id is None:
                 continue
             self._planned[member_id] = ability_id
@@ -447,6 +463,7 @@ class TurnsMixin(OpponentsMixin, BattlePhasesMixin):
         )
         if self.battle is not None and results:
             definition = self.battle.ability_runtime.registry.get(ability_id)
+            self._note_move(member_id, ability_id)
             self._after_ability(member_id, definition, targets)
         return result
 

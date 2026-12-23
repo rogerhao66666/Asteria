@@ -50,6 +50,7 @@ from asteria.editor.records.vocabulary import (
     Choice,
     map_source,
     record_name,
+    tag_label,
     vocabulary_for,
     words,
 )
@@ -478,6 +479,7 @@ _VALUE_KEYS = {  # a field offering the values another field uses
     "event": "event",
     "default_difficulty": "difficulty_id",
     "default_locale": "locale",
+    "breeds_with_any": "breeding_groups",
 }
 
 
@@ -1141,7 +1143,7 @@ class RecordForm(QWidget):
                  "factions": "faction", "states": "state", "classes": "job",
                  "actors": "character", "currencies": "currency"}  # fmt: skip
         nouns.update({"progression_tracks": "track", "carry_parts": "carry-over"})
-        nouns.update({"stat_columns": "column"})
+        nouns.update({"stat_columns": "column", "passives": "passive", "scenes": "map"})
         if source in nouns:
             return nouns[source]
         by_key = {"bonuses": "stat", "growth": "stat", "stat_growth": "stat", "stats": "stat",
@@ -1174,6 +1176,11 @@ class RecordForm(QWidget):
             for other in _SWITCH_KEYS:
                 used.update(vocabulary.values_for(other))
             return [Choice(v, words(v)) for v in sorted(used)]
+        if key.endswith("visual_profile_id"):  # a fighter's look, by its name
+            return vocabulary.choices("presentation:combatant_visuals")
+        if key.endswith("_tag"):  # one property, in words
+            names = vocabulary.names()
+            return [Choice(t, tag_label(t, names)) for t in vocabulary.tags()]
         if key in _VALUE_KEYS:
             values = vocabulary.values_for(_VALUE_KEYS[key])
             return [Choice(v, words(v)) for v in values]
@@ -1282,9 +1289,10 @@ class RecordForm(QWidget):
             widget.hide()
             return widget
         if f.kind == "formula":  # typed or built with buttons, the declared stats only (D94)
-            from asteria.editor.records.formula_field import FormulaField
+            from asteria.editor.records.formula_field import ALWAYS, OTHERS, FormulaField
 
-            return FormulaField(f.choices, self._vocabulary())
+            empty = ALWAYS if f.key == "condition" else OTHERS
+            return FormulaField(f.choices, self._vocabulary(), empty=empty)
         if f.kind == "text":
             choices = self._text_choices(f.key)
             return _TextPicker(choices) if choices else QLineEdit()
@@ -1351,7 +1359,7 @@ class RecordForm(QWidget):
             )
         if f.kind == "string_list":
             from asteria.editor.records.form_chips import ChipList
-            from asteria.editor.records.vocabulary import Choice, is_tag_field, tag_label
+            from asteria.editor.records.vocabulary import Choice, is_tag_field
 
             if f.choices:  # a closed set: picked in words, never typed
                 pairs = [c if isinstance(c, tuple) else (c, words(c)) for c in f.choices]
@@ -1362,6 +1370,8 @@ class RecordForm(QWidget):
             names = vocabulary.names() if tags else {}
             namer = (lambda t, n=names: tag_label(t, n)) if tags else None
             choices = [Choice(t, tag_label(t, names)) for t in tags]
+            if not choices:  # the words other records use here (a breeding group)
+                choices = [Choice(v, words(v)) for v in vocabulary.values_for(f.key)]
             return ChipList((), choices, noun="tag" if tags else self._noun(f), namer=namer)
         if f.kind == "amounts":
             from asteria.editor.records.form_tables import AmountTable

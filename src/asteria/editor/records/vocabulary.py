@@ -96,6 +96,14 @@ REFERENCES = {  # field name -> vocabulary source
     "source_ability_id": "abilities",
     "result_ability_id": "abilities",
     "battle_ability": "abilities",
+    "later_ability": "abilities",
+    "end_states": "states",
+    "enter_states": "states",
+    "held_item_id": "items",
+    "usable_items": "items",
+    "trait_id": "passives",
+    "held_passive_id": "passives",
+    "stand_in_species_id": "store:pet_species",
     "progression_track_id": "tracks",
     "evolution_equipment_id": "equipment",
     "fallback_state_id": "states",
@@ -132,6 +140,7 @@ STAT_MAPS = (
     "target_stat_terms",
     "multiplier_source_terms",
     "multiplier_target_terms",
+    "trains_effort",
 )
 RESOURCE_MAPS = (
     "resources",
@@ -161,7 +170,7 @@ def map_source(key):
 def is_tag_field(key):
     key = str(key)
     return (
-        key == "tags"
+        key in ("tags", "calls_except")
         or key.endswith("_tags")
         or key.endswith("_tags_all")
         or (key.endswith("_tags_any"))
@@ -173,6 +182,7 @@ def is_chance_field(key):
     key = str(key)
     return key in (
         "chance", "base_chance", "minimum_chance", "maximum_chance", "below", "heal",
+        "revives_share", "source_share",
     ) or key.endswith("_chance")  # fmt: skip
 
 
@@ -310,6 +320,15 @@ LABELS = {
     "forms": "Forms",
     "battle_resource_gains": "Battle Points",
     "commands": "Commands",
+    "switches": "Changes Creature",
+    "switch_keeps": "The Next One Takes Over",
+    "calls": "Becomes Another Skill",
+    "calls_except": "Never Skills With",
+    "copies": "Copies From The Target",
+    "held_item": "The Target's Held Item",
+    "later_ability": "Strikes Later With",
+    "later_rounds": "Rounds Later",
+    "strikes_leaving": "Strength On One Called Back",
     "concoct_station": "Station",
     "cooldown_seconds": "Cooldown (s)",
     "move_while_acting": "Move While Acting",
@@ -334,6 +353,10 @@ LABELS = {
     "prevent_resource": "Lost Turn Costs",
     "prevent_amount": "Lost Turn Cost Formula",
     "blocks_leaving": "Cannot Run Or Switch",
+    "move_limit": "Limits The Skills",
+    "source_share": "Feeds Its Giver",
+    "end_states": "States After It",
+    "enter_states": "States For Whoever Comes In",
     "interval": "Every (turns)",
     "growth": "Grows by",
     # targeting and timing
@@ -359,6 +382,25 @@ LABELS = {
     "moves": "Moves",
     "genes": "Genes",
     "nickname": "Own Name",
+    "held_item_id": "Holds",
+    "gender": "Gender",
+    "trait_id": "Trait",
+    "variant": "Rare Look",
+    "stand_in_species_id": "Fights In The Player's Place",
+    "usable_items": "Only These Items",
+    "foe_flee": "Chance A Foe Runs",
+    "held_passive_id": "Passive While Held",
+    "raises_levels": "Raises Levels",
+    "raises_affinity": "Raises Affinity",
+    "trains_effort": "Trains",
+    "restores_uses": "Restores Skill Uses",
+    "revives_share": "Revives With Health",
+    "reactor_selector": "Who Answers",
+    "target_selector": "Aims At",
+    "reactor_tags": "Needed To Answer",
+    "condition": "Only When",
+    "uses_held_item": "Uses Up The Held Item",
+    "message": "Said Before It",
     "hero_slots": "Player's Creatures At Once",
     "foe_slots": "Foes At Once",
     "guests": "Guests",
@@ -417,6 +459,58 @@ LABELS = {
     "transition_duration": "Blend time (s)",
 }
 HELP = {
+    "switches": "The one using it: it goes back after the skill and the player picks who comes"
+    " in. The one it hits: that one is sent away and another of its side is dragged in; a lone"
+    " wild foe is driven off and the battle ends.",
+    "switch_keeps": "The creature coming in takes over the stat stages and the states that last"
+    " only for the battle.",
+    "calls": "Picked when it is used: any skill a creature of the game can learn, another skill"
+    " of its user, one of a waiting companion, what the target used last, or what anyone used"
+    " last.",
+    "calls_except": "Skills with one of these properties are never picked.",
+    "copies": "Its last skill: that skill stands in for this one until the battle ends, or from"
+    " now on. Its form: the target's look, stats, properties and skills until the user leaves"
+    " the stage.",
+    "held_item": "Takes: the user holds it now. Knocks away: gone until the battle ends. Swaps:"
+    " the two change items. A creature with the property keeps_item never loses its own.",
+    "later_ability": "This skill only sets it up: the one chosen here strikes the same place"
+    " later, whoever stands there then.",
+    "later_rounds": "How many rounds pass before it strikes.",
+    "strikes_leaving": "Aimed at a creature being called back it strikes first, this many times"
+    " as hard (2 = twice). 0: it waits for its turn.",
+    "move_limit": "What the holder may choose. Goes on: it repeats its last skill, unasked and"
+    " without spending another use. Only the last: nothing else. Not the last: anything else."
+    " Never twice: not the one it has just used.",
+    "source_share": "This share of the health each tick takes goes to whoever stands where the"
+    " one that gave the state stood.",
+    "end_states": "Given to the holder when this state runs out by itself.",
+    "enter_states": "Put on a side, this state lies in wait: whoever comes in gets the first"
+    " one listed for one layer, the second for two, and so on.",
+    "held_item_id": "What the creature holds (empty: rolled from its species' Wild Items).",
+    "gender": "Empty: rolled as its species says.",
+    "trait_id": "One passive it is born with (empty: rolled from its species' Traits).",
+    "variant": "It surely has the rare look (off: by the Pet Rules' chance).",
+    "stand_in_species_id": "Nobody is sent out: this species fights in the player's place, its"
+    " skills are what the player can do (throw bait, throw mud). Empty: the party fights.",
+    "usable_items": "The only items of the bag that can be used in this battle. Empty: all.",
+    "foe_flee": "The chance (0-1) that a wild foe is gone when its turn comes, as a formula:"
+    " source is the foe, target who faces it, rounds the rounds fought. Empty: it stays.",
+    "held_passive_id": "Works while a creature holds this item.",
+    "raises_levels": "How many levels a creature gains when it is used on one.",
+    "raises_affinity": "Added to the creature's affinity (a minus takes away).",
+    "trains_effort": "Effort added to these stats, within the Pet Rules' limits.",
+    "restores_uses": "Uses given back to every skill of the creature (-1: all of them).",
+    "revives_share": "A fallen creature stands again with this share of its health (0%: it"
+    " does not revive).",
+    "reactor_selector": "Who may answer when the moment comes.",
+    "target_selector": "Who the answering skill is used on.",
+    "reactor_tags": "The one answering needs all of these: trait.<passive> for a trait,"
+    " held.<item> for what it holds.",
+    "condition": "A formula that must come out other than 0: source is the one answering,"
+    ' target the one it aims at - source.ratio("hp") <= 0.5. Empty: always.',
+    "uses_held_item": "The item the answering creature holds is used up (a berry eaten).",
+    "message": "The story's line before the answer: {name} is the one answering, {trait} its"
+    " trait, {item} what it holds. Empty: the skill is named as usual.",
     "unlock_classes": "Needs these jobs first",
     "minimum_targets": "Fewest targets",
     "maximum_targets": "Most targets",
@@ -1184,6 +1278,7 @@ _TAG_PREFIXES = (  # prefix -> how the rest reads
     ("state.", "In state: {}"),
     ("stance.", "Stance: {}"),
     ("trait.", "Trait: {}"),
+    ("held.", "Holds: {}"),
     ("attune.", "Attuned: {}"),
     ("mastery.", "Mastery: {}"),
     ("weather.", "Weather: {}"),
@@ -1224,6 +1319,10 @@ _PLAIN_TAGS = {
     "no_capture": "Capture: Not Allowed",
     "sure_capture": "Capture: Always Works",
     "capture_any": "Capture: Even With Several Foes",
+    "trainer": "Somebody's Own Creatures",
+    "not_held": "Cannot Be Held",
+    "keeps_item": "Never Loses Its Held Item",
+    "revives": "Works On The Fallen",
     "move_ai.avoid_useless": "Foes: Skip Useless Moves",
     "move_ai.finish": "Foes: Finish Off",
     "move_ai.weigh": "Foes: Weigh The Situation",
@@ -1355,6 +1454,61 @@ def tag_meaning(tag, names=None, definitions=None):
 
 
 # -- triggers (moments in a battle) in words ----------------------------------------------------
+# fields with a few fixed values, each in words (the first value "" where it may be left out)
+WORD_CHOICES = {
+    "action_target_policy": (
+        ("preserve", "Stays on whom it was aimed at"),
+        ("replace_event_targets_with_reactor", "Moves to the one answering"),
+    ),
+    "switches": (("user", "The one using it"), ("target", "The one it hits")),
+    "calls": (
+        ("any_move", "Any skill a creature can learn"),
+        ("own_moves", "Another skill of its user"),
+        ("party_moves", "A skill of a waiting companion"),
+        ("target_last", "The target's last skill"),
+        ("last_used", "The last skill anyone used"),
+    ),
+    "copies": (
+        ("move", "Its last skill, for this battle"),
+        ("move_for_good", "Its last skill, for good"),
+        ("form", "Its form"),
+    ),
+    "held_item": (("take", "Takes it"), ("remove", "Knocks it away"), ("swap", "Swaps it")),
+    "move_limit": (
+        ("goes_on", "Goes on with the last one"),
+        ("only_last", "Only the last one"),
+        ("not_last", "Not the last one"),
+        ("not_twice", "Never the same twice"),
+    ),
+    "gender": (("female", "Female"), ("male", "Male")),
+    "reactor_selector": (
+        ("event_source", "The one who did it"),
+        ("event_targets", "The ones it was done to"),
+        ("allies_of_source", "The side of the one who did it"),
+        ("allies_of_source_except_source", "The others on the side of the one who did it"),
+        ("opponents_of_source", "The side against the one who did it"),
+        ("allies_of_targets", "The side it was done to"),
+        ("allies_of_targets_except_targets", "The others on the side it was done to"),
+        ("all_present", "Everyone there"),
+    ),
+    "target_selector": (
+        ("event_source", "The one who did it"),
+        ("event_targets", "The ones it was done to"),
+        ("first_event_target", "The first one it was done to"),
+        ("reactor", "The one answering"),
+        ("opponents_of_reactor", "The side against the one answering"),
+        ("allies_of_reactor", "The side of the one answering"),
+    ),
+}
+STATE_RECEIVER_WORDS = (  # who a skill's state goes to (``apply_states.to``)
+    ("targets", "Its targets"),
+    ("self", "The one using it"),
+    ("allies", "Its whole side there now"),
+    ("own_side", "Its side of the field"),
+    ("foe_side", "The other side of the field"),
+)
+
+
 TRIGGERS = {  # trigger id -> when it happens
     "battle.hit": "When a hit lands",
     "*": "Any moment",
@@ -1371,6 +1525,10 @@ TRIGGERS = {  # trigger id -> when it happens
     "rpg.battle.turn_skipped": "When its turn is skipped",
     "rpg.battle.before_action": "Before an action",
     "rpg.battle.after_action": "After an action",
+    "rpg.battle.entered": "When it comes onto the stage",
+    "rpg.battle.turn_settled": "When a turn is over",
+    "rpg.battle.round_settled": "When a round is over",
+    "rpg.battle.fell": "When someone falls",
     "rpg.battle.action_cancelled": "When an action is cancelled",
     "rpg.battle.state_applied": "When a state is put on",
     "rpg.battle.state_removed": "When a state is taken off",

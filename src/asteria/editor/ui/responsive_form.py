@@ -201,7 +201,12 @@ class ResponsiveForm(QWidget):
 
     def minimumSizeHint(self):  # noqa: N802 - re-flows to one column, so one column is the minimum
         widths = [_row_width(w) for w, _ in self.rows] or [0]
-        return QSize(max(widths), super().minimumSizeHint().height())
+        # at this width a caption may wrap to a second line: the rows need that room as well (a
+        # box around the form that asks for a plain minimum height would squeeze them)
+        height = super().minimumSizeHint().height()
+        if self.testAttribute(Qt.WA_Resized) and self.grid.hasHeightForWidth():
+            height = max(height, self.grid.minimumHeightForWidth(self.width()))
+        return QSize(max(widths), height)
 
     def columns_for(self, width):
         wanted = max(1, min(self.max_columns, int(width) // self.column_width))
@@ -215,6 +220,8 @@ class ResponsiveForm(QWidget):
     def resizeEvent(self, event):  # noqa: N802 - Qt API
         super().resizeEvent(event)
         self._place()
+        if event.size().width() != event.oldSize().width():
+            self.updateGeometry()  # captions wrap elsewhere now: another minimum height
 
     def _place(self, force=False):
         room = self.width() or self.column_width

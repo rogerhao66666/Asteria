@@ -18,6 +18,7 @@ import re
 
 from asteria.events.program import EventInstruction, EventProgram
 from asteria.presentation.screens.creature import screen_words
+from asteria.rpg.battle.reactions import reaction_word_key
 from asteria.rpg.enemies.encounter_parts import encounter_words
 from asteria.rpg.text.data_text import credits_key, key, kind_of, words
 
@@ -66,6 +67,7 @@ LINES_GROUP = "Dialogue: lines and choices"
 RECRUIT_GROUP = "Data: recruiting notes"
 SCREENS_GROUP = "Data: creature screens"
 ENCOUNTERS_GROUP = "Data: encounters"
+REACTIONS_GROUP = "Data: reactions"
 CATEGORY_GROUP = "Data: quest card categories"
 # quest objectives, skill-tree / growth nodes, workstation tabs, gacha rarities, the Items
 # page's tabs and filters
@@ -339,12 +341,19 @@ def data_groups(project):
         fights.update(encounter_words(encounter))
     if fights:
         groups.append((ENCOUNTERS_GROUP, list(fights.items())))
+    answers = {  # what a trait or a held item says before it acts
+        reaction_word_key(r.reaction_id): r.message
+        for r in (getattr(db, "reactions", None) or {}).values()
+        if any(c.isalpha() for c in r.message)
+    }
+    if answers:
+        groups.append((REACTIONS_GROUP, sorted(answers.items())))
     speakers, lines = {}, {}
     for _program_id, _index, instruction in _instructions(project):
         args = instruction.args
-        popup = _popup(instruction)
-        if popup is not None and popup.get("text_key"):  # a popup's words (D109)
-            lines.setdefault(str(popup["text_key"]), str(popup.get("text", "")))
+        said = _said(instruction)
+        if said is not None and said[1]:  # a popup's words (D109)
+            lines.setdefault(str(said[1]), str(said[0] or ""))
         for text, line_key in _lift_words(_lift(instruction) or {}):  # a lift's floors
             if line_key:
                 lines.setdefault(str(line_key), str(text or ""))
@@ -367,13 +376,23 @@ def data_groups(project):
     return groups
 
 
-def _popup(instruction):
-    """A SHOW_POPUP world command's own arguments (its text and key), else None (D109)."""
+# world commands that say one thing of their own: command -> (its words, their key)
+WORDED = {
+    "SHOW_POPUP": ("text", "text_key"),
+    "CHOOSE_PET": ("prompt", "prompt_key"),
+    "CHOOSE_PET_MOVE": ("prompt", "prompt_key"),
+}
+
+
+def _said(instruction):
+    """``(words, key, the key's argument)`` of a world command that says one thing (a popup's
+    text, what a creature is chosen for), else None (D109)."""
     args = instruction.args
-    if instruction.opcode == "WORLD" and args.get("command") == "SHOW_POPUP":
-        inner = args.get("args")
-        return inner if isinstance(inner, dict) else None
-    return None
+    names = WORDED.get(args.get("command")) if instruction.opcode == "WORLD" else None
+    inner = args.get("args")
+    if names is None or not isinstance(inner, dict):
+        return None
+    return inner.get(names[0]), inner.get(names[1]), names[1]
 
 
 def _lift(instruction):
@@ -414,9 +433,9 @@ def _needs_keys(instruction):
     lift = _lift(instruction)
     if lift is not None:
         return any(_translatable(text) and not key for text, key in _lift_words(lift))
-    popup = _popup(instruction)
-    if popup is not None:
-        return _translatable(popup.get("text")) and not popup.get("text_key")
+    said = _said(instruction)
+    if said is not None:
+        return _translatable(said[0]) and not said[1]
     if instruction.opcode == "SEQUENCE":
         return any(_needs_keys(line) for _t, _n, line in _track_lines(instruction))
     if instruction.opcode == "DIALOGUE":
@@ -461,9 +480,9 @@ def keyed_programs(project):
     for _program_id, _index, instruction in _instructions(project):
         args = instruction.args
         used.update(str(args[k]) for k in ("text_key", "prompt_key") if args.get(k))
-        popup = _popup(instruction)
-        if popup is not None and popup.get("text_key"):
-            used.add(str(popup["text_key"]))
+        said = _said(instruction)
+        if said is not None and said[1]:
+            used.add(str(said[1]))
         used.update(str(key) for _text, key in _lift_words(_lift(instruction) or {}) if key)
         for choice in args.get("choices") or ():
             if isinstance(choice, dict) and choice.get("text_key"):
@@ -489,8 +508,9 @@ def keyed_programs(project):
                 continue
             args = dict(instruction.args)
             base = f"dlg.{short}.{index}"
-            if _popup(instruction) is not None:
-                args["args"] = {**args["args"], "text_key": fresh(base)}
+            said = _said(instruction)
+            if said is not None:
+                args["args"] = {**args["args"], said[2]: fresh(base)}
             elif _lift(instruction) is not None:
                 args["args"] = _keyed_lift(args["args"], base, fresh)
             elif instruction.opcode == "SEQUENCE":

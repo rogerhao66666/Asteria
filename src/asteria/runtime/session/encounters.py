@@ -263,7 +263,12 @@ class EncountersMixin:
             heroes = tuple(self._actor_member(x) for x in active)
         self._pets_sent = set()
         self._species_foes = {}
-        pet_members = tuple(self._pet_unit(p) for p in self.battle_pets())
+        self.trainer_battle = self.hooked_battle = False
+        if encounter.stand_in_species_id:  # it alone stands for the player
+            heroes = ()
+            pet_members = (self._stand_in_unit(encounter),)
+        else:
+            pet_members = tuple(self._pet_unit(p) for p in self.battle_pets())
         heroes += pet_members
         if not heroes:
             raise GameSessionError(
@@ -290,6 +295,7 @@ class EncountersMixin:
                 if member.reserve:
                     reserve.append(unit.member_id)
 
+        self._roamer_as_before(encounter_id, enemies)
         registry = (
             AbilityRegistry()
         )  # every project ability: items, summons and granted skills can act too
@@ -323,6 +329,7 @@ class EncountersMixin:
             hooks=self._battle_hook_bus(),
             extensions=self.extension_rules,
         )
+        self._begin_move_effects()
         self.opening = "normal"
         self.battle.final_damage_expression = self.rules.final_damage_expression
         self.battle.ability_runtime.penetration_stat = self.rules.penetration_stat
@@ -345,6 +352,7 @@ class EncountersMixin:
                 self.battle.outcome_exempt.add(unit.member_id)
             for unit in guests:
                 self.battle.outcome_exempt.add(unit.member_id)
+        self._stood_up = {u.member_id for u in pet_members if self.battle.standing(u)}
         rule_slots = pet_rules.battle_slots if pet_rules is not None else 0
         self._guest_places = max(1, len(guests) - len(guest_reserve)) if guests else 0
         slots = encounter.hero_slots or rule_slots  # the encounter's own, else the rules'
@@ -370,7 +378,7 @@ class EncountersMixin:
         for side in ("heroes", "enemies"):
             self.stage_places(side)  # who begins where
         for unit in pet_members:
-            if unit.member_id not in self.battle.benched:
+            if unit.member_id not in self.battle.benched and self.pet_of_member(unit.member_id):
                 self._pets_sent.add(self.pet_of_member(unit.member_id).instance_id)
         self.encounter_id = str(encounter_id)
         self.encounter_background = self._area_battle_background()

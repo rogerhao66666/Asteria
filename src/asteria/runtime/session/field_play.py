@@ -696,6 +696,8 @@ class FieldPlayMixin(FieldEntitiesMixin, FieldSightMixin):
             return None
         if self.mode != "field" or self.event_busy:
             return None
+        self._tick_clock(float(dt))
+        self._free_steps()
         if not self.grid_reserved and self.check_sight():
             return None
         if self._map_rules_ready():

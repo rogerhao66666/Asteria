@@ -233,14 +233,18 @@ class BattleStoryMixin:
         if weather is not None:
             self._weather_line(weather[0], "started")
         if self.game.battle is not None:
+            if self.game.begin_entries():  # traits that answer to coming in
+                self._tell(self.game.drain_battle_log())
             if self.game.run_battle_phases():  # a turning point may open the battle
                 self._tell(self.game.drain_battle_log())
             self._open_round()
 
-    def _tell_out(self, member, side):
-        """Someone comes out of its ball at its place, then its info box slides in."""
+    def _tell_out(self, member, side, hp=None):
+        """Someone comes out of its ball at its place, then its info box slides in. ``hp``: its
+        health then (what met it on the way in is told after)."""
         key = self._place_key(member, side)
-        self.act("send_out", side=key, member=member, hp=self._hp(member))
+        hp = self._hp(member) if hp is None else hp
+        self.act("send_out", side=key, member=member, hp=hp)
         self.act("box", side=key)
         self.fallen.discard(member)
 
@@ -382,6 +386,11 @@ class BattleStoryMixin:
             self.phase, self.cursor = "command", self.cursor if self.cursor < 4 else 0
             actor = self._next_chooser() if self.several() else self._stage("heroes")
             self.chooser = actor
+            forced = self.game.forced_move(actor) if actor else ""
+            if forced:  # a state makes it go on with its move: nobody is asked
+                self.step = None
+                self.choose(("move", forced))
+                return
             self.message = self.tr(
                 "creature.what_will",
                 "What will\n{name} do?",

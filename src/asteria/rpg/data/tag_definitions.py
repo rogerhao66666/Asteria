@@ -44,6 +44,13 @@ BUILT_IN = {
     "capture_any": "On an encounter: a ball can be aimed while several wild foes stand there "
     "(else only at the last one).",
     "legendary": "On an encounter: it opens with its own words and music.",
+    "trainer": "On an encounter: someone's own creatures, not wild ones (none can be driven off; "
+    "Pet Rules may give more experience).",
+    "not_held": "On an item: no creature can hold it (a key item).",
+    "keeps_item": "On a creature (a trait's property): no skill takes the item it holds.",
+    "trait.*": "Carried by a creature: trait.<passive> is the trait it was born with.",
+    "held.*": "Carried by a creature: held.<item> is the item it holds.",
+    "revives": "On an item: it can be used on a fallen creature.",
     "cures:*": "On an item: cures:<state> removes that state when the item is used.",
     "teaches:*": "On an item: teaches:<skill> teaches a pet that skill.",
     "capture": "On an item: it is a capture item (the creature bag's capture pocket).",
@@ -59,6 +66,7 @@ ENCOUNTER_TAGS = (
     "sure_capture",
     "capture_any",
     "legendary",
+    "trainer",
     "move_ai.avoid_useless",
     "move_ai.finish",
     "move_ai.weigh",

@@ -230,7 +230,8 @@ def fight(game, facts, acc, seed=7, max_rounds=200, encounter="boss_room", crowd
         # it would (the levelled party kills it before the variety picks empty its 36 shields);
         # the companions keep to variety, so every job's skills get played
         foe = game.battle.member(boss) if boss in game.active_enemy_ids() else None
-        if foe is not None and actor == HERO and "state.broken" not in seen_tags:
+        breaking = actor == HERO or seed == 0  # the first fight: the whole party goes for it
+        if foe is not None and breaking and "state.broken" not in seen_tags:
             library = game.project.gameplay_library.abilities
             weak = {t.split(".", 1)[1] for t in foe.subject.tags.values() if t.startswith("weak.")}
             known = set(library.ids())

@@ -18,7 +18,8 @@ HINTS = {
     "switch": "a switch name (route.<person>.done: that person's route was walked)",
     "variable": "a variable name",
     "rpg": "pets · gold · item:<id> · level:<actor> · quest:<id> · pressed:confirm · saves"
-    " · fishing · fishing_result",
+    " · fishing · fishing_result · day_part · hour · weekday · alarm:<id> · kept:<place>"
+    " · egg:<place> · pet_species:<variable> · pet_level:<variable> · pet_affinity:<variable>",
     "npc": "<npc>.visible · <npc>.mood · <npc>.flag.<name>",
     "battle": "running · round · hp_ratio:<member or enemy>",
     "audio": "me (a fanfare plays) · se (a sound plays)",

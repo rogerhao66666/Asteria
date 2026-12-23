@@ -6,12 +6,16 @@ from __future__ import annotations
 import random
 
 from asteria.events.conditions import EventCondition
+from asteria.gameplay.expressions import SubjectView
+from asteria.rpg.text.built_in_text import Words
 from asteria.runtime.session.support import (
     GameSessionError,
 )
 
 
 class InteractionsMixin:
+    hooked_battle = False  # the battle began with a fish on the line
+
     # -- world interactions (RPG-07) --------------------------------------------------------------
     def perform_interaction(self, interaction_id):
         """Run a world interaction: capability, requirements, cost, check, outcome, follow-up
@@ -141,7 +145,7 @@ class InteractionsMixin:
         if self.mode != "battle" or str(target_id) not in self.active_enemy_ids():
             return None
         rule = self.capture_rule_for(target_id)
-        if rule is None:
+        if rule is None or (not rule.actor_id and self.no_place_for_more()):
             return None
         encounter = self.project.rpg_database.encounters.get(self.encounter_id or "")
         if encounter is not None and "sure_capture" in encounter.tags:
@@ -166,7 +170,22 @@ class InteractionsMixin:
         states = member.subject.states
         state_ids = tuple(a.state_id for a in states.active_states()) if states else ()
         item = rule.item_id if item_id is None else str(item_id)
-        return rule.chance(ratio, rate=rate, item_id=item or None, state_ids=state_ids)
+        names = None
+        if rule.item_formulas:
+            thrower = next(iter(self.active_hero_ids()), None)
+            kind = record.species_id if record is not None else str(target_id).rsplit(":", 1)[0]
+            names = {
+                "target": SubjectView(member.subject),
+                "source": SubjectView(self.battle.member(thrower).subject if thrower else None),
+                "rounds": float(self._rounds_fought),
+                "owned": self.world.bestiary.get(kind, {}).get("captured", 0) > 0,
+                "day_part": self.day_part(),
+                "fishing": self.hooked_battle,
+                "level": float(record.level if record is not None else 0),
+            }
+        return rule.chance(
+            ratio, rate=rate, item_id=item or None, state_ids=state_ids, names=names
+        )
 
     def capture_targets(self):
         """``(member_id, chance, item_id)`` for every enemy that can be captured right now."""
@@ -203,6 +222,8 @@ class InteractionsMixin:
         rule = self.capture_rule_for(target_id)
         if rule is None:
             raise GameSessionError(f"{enemy_id} cannot be captured")
+        if not rule.actor_id and self.no_place_for_more():
+            raise GameSessionError(Words("pets.boxes_full", "Every box is full"))
         state = self.save.rpg_state
         item = rule.item_id if item_id is None else str(item_id)
         if item and item not in rule.capture_items():

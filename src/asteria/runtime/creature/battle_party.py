@@ -17,6 +17,8 @@ from asteria.runtime.creature.battle_style import (
     W,
 )
 
+HELD_EDGE, HELD_FILL = (120, 72, 16), (248, 208, 88)  # the mark of a creature holding an item
+
 
 class BattlePartyMixin:
     """The party screen and the bag opened from a creature battle."""
@@ -41,9 +43,23 @@ class BattlePartyMixin:
             image = image.subsurface((0, 0, image.get_width(), image.get_width()))
         return image
 
+    def _icon_of(self, pet):
+        return self._egg(32) if pet.is_egg else self._icon(pet.species_id)
+
     def slot_label(self, pet):
         """Words shown in a party slot instead of its HP (None: the HP)."""
         return None
+
+    def _slot_name(self, pet, x, y, letter, shadow):
+        """A creature's name in its party slot, its gender's sign, a dot when it holds
+        something."""
+        rect = self._text(self.game.pet_display(pet), x, y, letter, shadow)
+        if pet.is_egg:
+            return
+        right = self._gender_mark(pet.gender, rect.right + 1, rect.y + max(0, rect.h // 2 - 5))
+        if pet.held_item_id:
+            self.pg.draw.rect(self.surface, HELD_EDGE, (right + 2, rect.centery - 2, 5, 5))
+            self.pg.draw.rect(self.surface, HELD_FILL, (right + 3, rect.centery - 1, 3, 3))
 
     def _draw_party(self):
         main, self.font = self.font, self.font_small
@@ -81,13 +97,14 @@ class BattlePartyMixin:
             ball = self._party_art("ball_open" if selected else "ball_closed")
             if ball is not None:
                 s.blit(ball, self.PARTY_BALL[index])
-            species = self.game.pet_species(pet)
-            icon = self._icon(pet.species_id)
+            icon = self._icon_of(pet)
             if icon is not None:
                 bob = -2 if selected and int(self.time * 6) % 2 else 0
                 s.blit(icon, (self.PARTY_ICON[index][0], self.PARTY_ICON[index][1] + bob))
             name_at, level_at, hp_at, top_at, bar_at = self.PARTY_TEXT[kind]
-            self._text(pet.name(species), x + name_at[0], y + name_at[1], letter, shadow)
+            self._slot_name(pet, x + name_at[0], y + name_at[1], letter, shadow)
+            if pet.is_egg:
+                continue
             level = self.tr("creature.level", "Lv{level}", level=pet.level)
             self._text(level, x + level_at[0], y + level_at[1], letter, shadow)
             label = self.slot_label(pet)
@@ -143,18 +160,23 @@ class BattlePartyMixin:
             pg.draw.rect(s, fill, rect, border_radius=4)
             if pet is None:
                 continue
-            species = self.game.pet_species(pet)
             kind = "main" if index == 0 else "wide"
-            icon = self._icon(pet.species_id) or self.pg.transform.scale(
+            icon = self._icon_of(pet) or self.pg.transform.scale(
                 self._creature_picture(member_id, "enemies"), (32, 32)
             )
             s.blit(icon, self.PARTY_ICON[index])
             name_at, level_at, hp_at, top_at, bar_at = self.PARTY_TEXT[kind]
             x, y = rect.x, rect.y
             white, grey = (248, 248, 248), (64, 64, 64)
-            self._text(pet.name(species), x + name_at[0], y + name_at[1], white, grey)
+            self._slot_name(pet, x + name_at[0], y + name_at[1], white, grey)
+            if pet.is_egg:
+                continue
             level = self.tr("creature.level", "Lv{level}", level=pet.level)
             self._text(level, x + level_at[0], y + level_at[1], white, grey)
+            label = self.slot_label(pet)
+            if label is not None:
+                self._text(label, x + top_at[0], y + top_at[1], white, grey, anchor="topright")
+                continue
             self._text(
                 f"{current:.0f}/{top:.0f}",
                 x + top_at[0],
@@ -249,7 +271,7 @@ class BattlePartyMixin:
         db = self.game.project.rpg_database
         left, top, width = self.BAG_LIST
         ink, ink_shadow = self.bag_colours["list"]
-        rows = [(i, db.items[i].display_name, f"x{n}") for i, n in items]
+        rows = [(i, self.game.name_of(db.items[i], i), f"x{n}") for i, n in items]
         rows.append(("", self.tr("creature.close_bag", "CLOSE BAG"), ""))
         for i, (_item, name, count) in enumerate(rows[: self.BAG_ROWS]):
             y = top + 1 + i * 16
@@ -300,7 +322,7 @@ class BattlePartyMixin:
         db = self.game.project.rpg_database
         for i, (item_id, count) in enumerate(items[:6]):
             y = listing.y + 6 + i * 15
-            self._text(db.items[item_id].display_name, listing.x + 14, y)
+            self._text(self.game.name_of(db.items[item_id], item_id), listing.x + 14, y)
             self._text(f"x{count}", listing.right - 6, y, anchor="topright")
             if i == self.list_cursor:
                 self._cursor(listing.x + 5, y + 2)

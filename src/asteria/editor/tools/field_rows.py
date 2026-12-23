@@ -1,5 +1,6 @@
 """The ``field`` section of Game Folder Settings with its tables made ready to use: floors that
-slide, currents, fishing, rides, tile actions and moving tiles (``FieldSettingsTree``).
+slide, currents, fishing, rides, tile actions, moving tiles and what keeps wild creatures away
+(``FieldSettingsTree``).
 
 "Add" puts in a whole row of such a table, every option listed with the value the engine takes
 when it is left out; each is picked from what the project has - the Properties its tiles carry,
@@ -56,9 +57,10 @@ TABLES = {  # table -> every option of a row, as the engine takes it when it is 
               "leave_program": "", "music": ""},
     "tile_actions": {"tag": "", "program": "", "key": "interact", "at": "", "unless_tag": "",
                      "region": 0, "scenes": [], **WHEN},
+    "repel": {"variable": "", "wears_off": ""},
     "tile_animations": {"tag": "", "play": "forward", "pace": 1.0, "scenes": [], **WHEN},
 }  # fmt: skip
-ALWAYS = {"rides": ("variable", "value")}  # written whatever they hold
+ALWAYS = {"rides": ("variable", "value"), "repel": ("variable",)}  # written whatever they hold
 TITLES = {
     "slides": "Sliding Floors",
     "currents": "Currents and Conveyors",
@@ -67,6 +69,7 @@ TITLES = {
     "rides": "Rides",
     "tile_actions": "Tile Actions",
     "tile_animations": "Animated Tiles",
+    "repel": "Keeps Wild Creatures Away",
 }
 ADD = (
     ("slides", "Sliding Floor"),
@@ -75,6 +78,7 @@ ADD = (
     ("rides", "Ride"),
     ("tile_actions", "Tile Action"),
     ("tile_animations", "Animated Tile"),
+    ("repel", "Keeps Wild Creatures Away"),
 )
 LABELS = {
     "tag": "Tile Property",
@@ -116,6 +120,7 @@ LABELS = {
     "quantity": "Quantity",
     "program": "Event",
     "leave_program": "Event When Leaving",
+    "wears_off": "Event When It Wears Off",
     "music": "Music",
     "at": "Which Tile",
     "play": "Plays",
@@ -125,6 +130,7 @@ LABELS_IN = {
     ("fishing", "item"): "Rod in the Bag",
     ("rides", "variable"): "Riding When Variable",
     ("rides", "tag"): "Moves on Tiles With",
+    ("repel", "variable"): "Variable That Counts the Steps",
 }
 HELP = {
     "tag": "The tiles this is about: a Property of theirs, set in the tile set.",
@@ -168,6 +174,9 @@ HELP_IN = {
     ("fishing", "item"): "Needed to fish with this row. The first row that fits counts: put the "
     "best rod first.",
     ("rides", "variable"): "The player rides while this variable has the value below.",
+    ("repel", "variable"): "The steps left, one less at each step. While it is above 0, wild "
+    "creatures weaker than the party's first one that stands do not come. An item's event sets "
+    "it to 100, say.",
     ("rides", "tag"): "The tiles it moves on, walls or not, and only those.",
 }
 CHOICES = {
@@ -213,6 +222,8 @@ def _filled(table, row):
 def with_defaults(data):
     """The section with every option of its tables listed."""
     out = copy.deepcopy(data)
+    if isinstance(out.get("repel"), dict):  # one, written without its list
+        out["repel"] = [out["repel"]]
     for table in TABLES:
         if table != CATCHES and isinstance(out.get(table), list):
             out[table] = [_filled(table, r) if isinstance(r, dict) else r for r in out[table]]
@@ -346,6 +357,8 @@ class FieldSettingsTree(SettingsTree):
             row[CATCHES] = [self.new_row(CATCHES)]
         if table == "rides":
             row["variable"] = "ride"
+        if table == "repel":
+            row["variable"] = "repel_steps"
         return row
 
     def add(self, table):
@@ -409,6 +422,8 @@ class FieldSettingsTree(SettingsTree):
         parts = [str(dict(self._offer("item")).get(item) or item), str(row.get("tag") or "")]
         if table == "rides":
             parts = [f"{row.get('variable')} = {row.get('value')}"]
+        if table == "repel":
+            parts = [str(row.get("variable") or "")]
         if row.get("way"):
             parts.append(translate(words(str(row["way"]))))
         return " · ".join(p for p in parts if p)
@@ -486,8 +501,8 @@ class FieldSettingsTree(SettingsTree):
             pairs = [(name, name) for name in names]
             new = "switch" if key in SWITCHES else "variable"
             return self._pick(value, pairs, store, new=new)
-        if key in ("item", "encounter", "program", "leave_program"):
-            kind = "program" if key == "leave_program" else key
+        if key in ("item", "encounter", "program", "leave_program", "wears_off"):
+            kind = "program" if key in ("leave_program", "wears_off") else key
             return self._pick(value, self._offer(kind), store, free=False)
         if key == "clip":
             return self._pick(value, self._offer("clips"), store)

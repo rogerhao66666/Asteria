@@ -140,6 +140,21 @@ WORLD_COMMAND_ARGUMENTS = {
     "GRID_ROUTE": ("entity", "steps"),
     "SET_POSITION": ("entity", "x", "y", "facing", "permanent"),
     "GIVE_PET": ("species_id", "level", "nickname", "moves"),
+    "CHOOSE_PET": ("variable", "among", "place", "prompt", "eggs", "prompt_key"),
+    "CHOOSE_PET_MOVE": ("variable", "pet_variable", "among_moves", "prompt", "prompt_key"),
+    "GIVE_EGG": ("species_id", "hatch_steps"),
+    "LEAVE_PET": ("pet_variable", "place"),
+    "TAKE_PET_BACK": ("place", "pet_variable"),
+    "TAKE_EGG": ("place",),
+    "TRADE_PET": ("pet_variable", "species_id", "level", "nickname", "owner", "item_id"),
+    "RELEASE_PET": ("pet_variable",),
+    "RENAME_PET": ("pet_variable", "nickname"),
+    "TEACH_PET_MOVE": ("pet_variable", "ability_id", "move_variable"),
+    "FORGET_PET_MOVE": ("pet_variable", "ability_id", "move_variable"),
+    "SET_PET_ITEM": ("pet_variable", "item_id"),
+    "CHANGE_PET_AFFINITY": ("pet_variable", "amount"),
+    "SET_TIME": ("hour", "day_part", "minutes"),
+    "SET_ALARM": ("alarm_id", "minutes"),
     "SET_LOOK": ("entity", "sprite_sheet_asset_id", "clip_set_id"),
     "SET_RESPAWN": ("scene_id", "x", "y", "facing"),
     "SHOW_ENTITY": ("entity", "shown"),
@@ -246,6 +261,20 @@ WORLD_COMMAND_REQUIRED = {  # the arguments a command fails without (its editor 
     "GIVE_EQUIPMENT": ("equipment_id",),
     "GIVE_ITEM": ("item_id",),
     "GIVE_PET": ("species_id",),
+    "CHOOSE_PET": ("variable",),
+    "CHOOSE_PET_MOVE": ("variable", "pet_variable"),
+    "GIVE_EGG": ("species_id",),
+    "LEAVE_PET": ("pet_variable", "place"),
+    "TAKE_PET_BACK": ("place",),
+    "TAKE_EGG": ("place",),
+    "TRADE_PET": ("pet_variable", "species_id"),
+    "RELEASE_PET": ("pet_variable",),
+    "RENAME_PET": ("pet_variable",),
+    "TEACH_PET_MOVE": ("pet_variable",),
+    "FORGET_PET_MOVE": ("pet_variable",),
+    "SET_PET_ITEM": ("pet_variable",),
+    "CHANGE_PET_AFFINITY": ("pet_variable", "amount"),
+    "SET_ALARM": ("alarm_id", "minutes"),
     "GRANT_EXPERIENCE": ("actor_id",),
     "GRID_ROUTE": ("entity",),
     "INTERACT": ("interaction_id",),
@@ -364,7 +393,140 @@ def register_standard_world_commands(router, session):
     _register_gear_and_party(router, session)
     _register_entity_commands(router, session)
     _register_weather_pictures_timers(router, session)
+    _register_pet_care_and_time(router, session)
     return router
+
+
+def _register_pet_care_and_time(router, session):
+    """Choosing a creature or a move, minders and eggs, trades, and the clock. A creature is
+    named by the variable that holds its id (``CHOOSE_PET`` writes it); while that is empty -
+    the player backed out - the command does nothing."""
+
+    def chosen(command, key="pet_variable"):
+        name = command.args.get(key)
+        return str(session.save.event_context.get_variable(str(name), "") or "") if name else ""
+
+    def wait_for_choice(name):
+        from asteria.events.program import EventInstruction, EventProgram
+
+        until = {"source": "rpg", "name": "pet_choice", "operator": "==", "value": "",
+                 "scope_id": None}  # fmt: skip
+        return EventProgram(
+            (EventInstruction("WAIT", {"until": until}), EventInstruction("END")), name=name
+        )
+
+    from asteria.rpg.text import data_text
+
+    def asked(command):  # the prompt in the player's language, else as written
+        return data_text.text_by_key(
+            session.data_lookup,
+            str(command.args.get("prompt_key") or ""),
+            str(command.args.get("prompt") or ""),
+        )
+
+    def choose_pet(command):
+        args = command.args
+        session.request_pet_choice(
+            _required(command, "variable"),
+            among=str(args.get("among") or "party"),
+            place=str(args.get("place") or ""),
+            prompt=asked(command),
+            eggs=_flag(args.get("eggs", False)),
+        )
+        return wait_for_choice("CHOOSE_PET")
+
+    def choose_move(command):
+        variable = _required(command, "variable")
+        _required(command, "pet_variable")
+        pet = chosen(command)
+        if not pet:
+            session.save.event_context.set_variable(str(variable), "")
+            return None
+        session.request_move_choice(
+            variable,
+            pet,
+            among=str(command.args.get("among_moves") or "known"),
+            prompt=asked(command),
+        )
+        return wait_for_choice("CHOOSE_PET_MOVE")
+
+    def move_of(command):
+        return chosen(command, "move_variable") or str(command.args.get("ability_id") or "")
+
+    def teach(command, pet):
+        move = move_of(command)
+        return session.teach_pet_move(pet, move) if move else None
+
+    def forget(command, pet):
+        move = move_of(command)
+        return session.forget_pet_move(pet, move) if move else None
+
+    def trade(command, pet):
+        args = command.args
+        return session.trade_pet(
+            pet,
+            _required(command, "species_id"),
+            level=int(_amount(command, "level", 0)),
+            nickname=str(args.get("nickname") or ""),
+            owner=str(args.get("owner") or ""),
+            item_id=str(args.get("item_id") or ""),
+        )
+
+    def set_item(command, pet):
+        item = command.args.get("item_id")
+        return session.give_held_item(pet, item) if item else session.take_held_item(pet)
+
+    def rename(command, pet):
+        words = session.expand_message(str(command.args.get("nickname") or ""), plain=True)
+        return session.rename_pet(pet, words)
+
+    for name, act in (
+        ("LEAVE_PET", lambda c, pet: session.leave_pet(pet, _required(c, "place"))),
+        ("TRADE_PET", trade),
+        ("RELEASE_PET", lambda c, pet: session.release_pet(pet)),
+        ("RENAME_PET", rename),
+        ("TEACH_PET_MOVE", teach),
+        ("FORGET_PET_MOVE", forget),
+        ("SET_PET_ITEM", set_item),
+        ("CHANGE_PET_AFFINITY",
+         lambda c, pet: session.change_pet_affinity(pet, float(_required(c, "amount")))),
+    ):  # fmt: skip
+
+        def handler(command, act=act):
+            _required(command, "pet_variable")
+            pet = chosen(command)
+            if pet:
+                act(command, pet)
+
+        router.register(name, handler)
+
+    def give_egg(command):
+        session.give_egg(
+            str(_required(command, "species_id")), steps=int(_amount(command, "hatch_steps", 0))
+        )
+
+    def take_back(command):
+        session.take_pet_back(_required(command, "place"), chosen(command))
+
+    def set_time(command):
+        hour = command.args.get("hour")
+        session.set_clock(
+            None if hour in (None, "") else _amount(command, "hour", 0.0),
+            part=str(command.args.get("day_part") or ""),
+            add_minutes=_amount(command, "minutes", 0.0),
+        )
+
+    for name, handler in (
+        ("CHOOSE_PET", choose_pet),
+        ("CHOOSE_PET_MOVE", choose_move),
+        ("GIVE_EGG", give_egg),
+        ("TAKE_PET_BACK", take_back),
+        ("TAKE_EGG", lambda c: session.take_egg(_required(c, "place")) and None),
+        ("SET_TIME", set_time),
+        ("SET_ALARM", lambda c: session.set_alarm(_required(c, "alarm_id"),
+                                                  float(_required(c, "minutes"))) and None),
+    ):  # fmt: skip
+        router.register(name, handler)
 
 
 def _register_world_and_items(router, session):

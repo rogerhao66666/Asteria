@@ -31,6 +31,7 @@ class BattleEventsMixin:
         # told in battle
         for hook in ("state_ticked", "state_turn", "state_expired", "state_removed"):
             bus.subscribe(f"rpg.battle.{hook}", self._state_event)
+        bus.subscribe("rpg.battle.round_ended", self._round_ended)
         bindings = [
             b
             for b in self.project.lifecycle_event_bindings
@@ -72,6 +73,7 @@ class BattleEventsMixin:
         (damage taken and battle buffs stay), the abilities it lost are blocked and the ones it
         gained can be used, and its tags follow."""
         after = self.resolve_actor_build(actor_id)
+        self._triggers.pop(str(actor_id), None)
         member = self.battle.member(actor_id)
         stats, resources = member.subject.stats, member.subject.resources
         for name in set(before.stats.names()) | set(after.stats.names()):
@@ -321,6 +323,11 @@ class BattleEventsMixin:
                 "trigger": data.get("trigger", ""),
             },
         )
+        state_id, source = data.get("state_id", ""), str(event.source)
+        if kind == "state_tick":
+            self._share_tick(source, state_id, data.get("changes", {}), data.get("source_id"))
+        elif kind == "state_expired":
+            self._state_ran_out(source, state_id)
 
     def _turn_skipped(self, event):
         data = event.data or {}

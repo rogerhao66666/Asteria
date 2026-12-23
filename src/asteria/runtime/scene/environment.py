@@ -245,12 +245,15 @@ def _settings(scene, defaults):
     return values
 
 
-def resolve_environment(scene, *, defaults=None, to_screen=None, scale=1.0, read_shader=None):
+def resolve_environment(
+    scene, *, defaults=None, to_screen=None, scale=1.0, read_shader=None, day_light=None
+):
     """The scene's environment for this frame.
 
     ``to_screen(x, y)`` projects world positions (lights, casters) to screen pixels and
     ``scale`` converts world lengths (radius, sizes) to pixels; ``read_shader(asset_id)``
-    returns a project shader's GLSL source (or None).
+    returns a project shader's GLSL source (or None). ``day_light`` is the game clock's colour
+    (r, g, b) now: the scene is lit by it, on top of its own lighting, so lamps shine at night.
     """
     v = _settings(scene, defaults)
     env = SceneEnvironment()
@@ -260,6 +263,10 @@ def resolve_environment(scene, *, defaults=None, to_screen=None, scale=1.0, read
     env.ambient = AmbientLight2D(
         (v["ambient_r"], v["ambient_g"], v["ambient_b"]), v["ambient_intensity"]
     )
+    if day_light is not None:
+        own = env.ambient if env.lighting else AmbientLight2D((1.0, 1.0, 1.0), 1.0)
+        color = tuple(c * d / 255.0 for c, d in zip(own.color, day_light, strict=True))
+        env.lighting, env.ambient = True, AmbientLight2D(color, own.intensity)
     if v["fog_density"] > 0:
         env.fog = Fog2D(v["fog_density"], (v["fog_r"], v["fog_g"], v["fog_b"]))
         env.fog_drift = float(v["fog_drift"])

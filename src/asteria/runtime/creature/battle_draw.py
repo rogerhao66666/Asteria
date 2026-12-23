@@ -23,6 +23,8 @@ from asteria.runtime.creature.battle_style import (
     EXP_BLUE,
     EXP_TRACK,
     FOE_BOX,
+    GENDER_COLOURS,
+    GENDER_MARKS,
     GRASS,
     GRASS_BAND,
     GROW_SECONDS,
@@ -104,6 +106,7 @@ class BattleDrawMixin:
     # -- animated pictures -------------------------------------------------------------------
     def _strip_row(self, kind, key):
         """The ``strips`` row of a species' picture (``front`` / ``back``), or None."""
+        kind = kind.removesuffix("_variant")
         for row in self.settings.get("strips") or ():
             if row.get("species") in (key, "*", None, "") and row.get("side", "both") in (
                 kind, "both", "", None):  # fmt: skip
@@ -148,10 +151,44 @@ class BattleDrawMixin:
         seconds = float(self._strip_row(kind, key).get("seconds", 0.15) or 0.15)
         return frames[int(self.time / max(0.01, seconds)) % len(frames)]
 
-    def _front_picture(self, species):
+    def _front_picture(self, species, variant=False):
         """A species' front picture at its own size, moving when it is a strip (the creature
-        menu's pages)."""
-        return self._strip_frame("front", species) or self._image("front", species, None)
+        menu's pages); the rare look's own (``front_variant``) when there is one."""
+        for kind in ("front_variant", "front") if variant else ("front",):
+            picture = self._strip_frame(kind, species) or self._image(kind, species, None)
+            if picture is not None:
+                return picture
+        return None
+
+    def _egg(self, size):
+        """The picture of an egg (``egg``), else a drawn one, ``size`` pixels high."""
+        key = ("egg", size)
+        if key not in self._images:
+            image = self._image("egg", "egg", None)
+            if image is not None and image.get_height() != size:
+                from asteria.graphics.scaling import resized
+
+                width = max(1, round(image.get_width() * size / image.get_height()))
+                image = resized(self.pg, image, (width, size))
+            if image is None:
+                image = self.pg.Surface((size, size), self.pg.SRCALPHA)
+                shell = self.pg.Rect(size // 6, size // 8, size * 2 // 3, size * 3 // 4)
+                self.pg.draw.ellipse(image, (240, 232, 206), shell)
+                self.pg.draw.ellipse(image, (150, 134, 96), shell, max(1, size // 24))
+            self._images[key] = image
+        return self._images[key]
+
+    def _gender_mark(self, gender, x, y):
+        """The sign of a creature's gender, 5 x 8 pixels with its top left at (x, y); returns
+        where it ends (``x`` when there is none)."""
+        rows = GENDER_MARKS.get(gender)
+        if rows is None:
+            return x
+        for dy, row in enumerate(rows):
+            for dx, dot in enumerate(row):
+                if dot != ".":
+                    self.surface.fill(GENDER_COLOURS[gender], (int(x) + dx, int(y) + dy, 1, 1))
+        return x + len(rows[0])
 
     def _load_font(self, name):
         if not self.settings.get(name):
@@ -257,7 +294,11 @@ class BattleDrawMixin:
         if member_id in self.forms:  # its old look until the story tells of the change
             return self.forms[member_id]["species"]
         record = self.game.unit_record(member_id) if member_id else None
-        return record.species_id if record is not None else str(member_id).split(":", 1)[0]
+        return (
+            self.game.shape_of(member_id)
+            if record is not None
+            else str(member_id).split(":", 1)[0]
+        )
 
     def draw(self):
         s = self.surface
@@ -347,10 +388,28 @@ class BattleDrawMixin:
     def _creature_picture(self, member_id, side):
         kind = "back" if side == "heroes" else "front"
         key = self._species_key(member_id)
-        image = self._strip_frame(kind, key) or self._image(kind, key, (64, 64))
-        if image is not None:
-            return image
+        kinds = (f"{kind}_variant", kind) if self._is_variant(member_id) else (kind,)
+        for name in kinds:
+            image = self._strip_frame(name, key) or self._image(name, key, (64, 64))
+            if image is not None:
+                return image
         return self._shape(key, back=side == "heroes")
+
+    def _is_variant(self, member_id):
+        """Whether a creature has the rare look (its own shape only, not one it took on)."""
+        record = self.game.unit_record(member_id) if member_id else None
+        return bool(
+            record is not None
+            and record.variant
+            and self._species_key(member_id) == record.species_id
+        )
+
+    def _name_and_gender(self, member_id, name, x, y, **look):
+        """A creature's name in its info box with its gender's sign behind it."""
+        rect = self._text(name, x, y, **look)
+        record = self.game.unit_record(member_id)
+        if record is not None and record.gender:
+            self._gender_mark(record.gender, rect.right + 1, rect.y + max(0, rect.h // 2 - 5))
 
     def _shape(self, key, *, back):
         """A stand-in 64 x 64 creature: a round body in a colour of its own with ears."""
@@ -685,7 +744,8 @@ class BattleDrawMixin:
         foe = self.visible["enemies"] if self.counts["enemies"] == 1 else None
         if foe is not None and foe not in self.drop and not self._in_ball(foe):
             self._box("foe", FOE_BOX[2:])
-            self._text(self._shown_name(foe), *self._at("foe_name"), colour=letter, shadow=shadow)
+            self._name_and_gender(foe, self._shown_name(foe), *self._at("foe_name"),
+                                  colour=letter, shadow=shadow)  # fmt: skip
             level = self.tr("creature.level", "Lv{level}", level=self._level(foe))
             self._text(
                 level, *self._at("foe_level"), colour=letter, shadow=shadow, anchor="topright"
@@ -703,7 +763,8 @@ class BattleDrawMixin:
             self.layout["mine_box"] = (box_x, box_y + bob)
             self._box("mine", MINE_BOX[2:])
             self.layout["mine_box"] = (box_x, box_y)
-            self._text(self.name(mine), *self._at("mine_name", bob), colour=letter, shadow=shadow)
+            self._name_and_gender(mine, self.name(mine), *self._at("mine_name", bob),
+                                  colour=letter, shadow=shadow)  # fmt: skip
             level = self.tr("creature.level", "Lv{level}", level=self._level(mine))
             self._text(
                 level,

@@ -24,6 +24,10 @@ to its own words: ``no_running_text`` is said when running is refused there; ``p
 ``player_back`` stand for the player's (someone else's battle) and ``auto_choices`` (``["move",
 id]`` / ``["ball", item]`` in order, ``auto_delay`` seconds apart) are chosen by the game.
 
+``front_variant`` and ``back_variant`` are the pictures of a creature with the rare look (Pet
+Rules, Rare Look Chance); without them it is drawn as any other. ``egg`` is the picture of an
+egg in the party and on its page.
+
 ``sprite_offsets`` (a JSON path or a table) moves each species' picture from its battle spot:
 ``{species: {"front": dy, "back": dy, "lift": dy}}`` - the foe's picture is drawn ``front``
 pixels lower and ``lift`` higher (a flier), the player's ``back`` pixels lower.
@@ -110,6 +114,7 @@ from asteria.presentation.screens.creature import creature_settings
 from asteria.runtime.creature.battle_doubles import BattleDoublesMixin, small_layout
 from asteria.runtime.creature.battle_draw import BattleDrawMixin
 from asteria.runtime.creature.battle_menus import BattleMenusMixin
+from asteria.runtime.creature.battle_news import BattleNewsMixin
 from asteria.runtime.creature.battle_party import BattlePartyMixin
 from asteria.runtime.creature.battle_places import WINDOW_LAYOUT, BattlePlacesMixin
 from asteria.runtime.creature.battle_round import BattleRoundMixin
@@ -150,6 +155,7 @@ MSG_TEXT, MSG_SHADOW = (248, 248, 248), (104, 88, 112)
 class CreatureBattleScreen(
     BattleStoryMixin,
     BattleRoundMixin,
+    BattleNewsMixin,
     BattleMenusMixin,
     BattleDrawMixin,
     BattlePartyMixin,
@@ -212,7 +218,9 @@ class CreatureBattleScreen(
         self._remember_hp()
         encounter = self.game.project.rpg_database.encounters.get(self.game.encounter_id or "")
         self.tags = set(encounter.tags) if encounter is not None else set()
+        self.usable_items = set(encounter.usable_items) if encounter is not None else set()
         self.trainer = dict(self.settings.get("trainers", {}).get(self.game.encounter_id, {}))
+        self.game.trainer_battle = bool(self.trainer)
         # per-encounter words: "no_running_text" (what refusing to run says in this battle)
         self.encounter = dict(self.settings.get("encounters", {}).get(self.game.encounter_id, {}))
         if self.encounter.get("player_back"):  # someone else's battle (a tutorial)

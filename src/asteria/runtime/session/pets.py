@@ -14,6 +14,7 @@ from asteria.rpg.text.built_in_text import Words
 from asteria.runtime.session.support import GameSessionError
 
 PET_MEMBER_PREFIX = "pet:"
+STAND_IN_PREFIX = "stand_in:"  # what fights in the player's place (an encounter asks for it)
 
 
 def taught_ability(item):
@@ -45,6 +46,8 @@ class PetsMixin:
     _pending_pet_moves = ()
     _pet_stash = None
     _species_foes = None
+    _stood_up = ()  # the player's creatures able to fight when the battle began
+    trainer_battle = False  # (the host's battle screen knows its trainers)
 
     def pets(self):
         """The owned pets (``rpg.pets.PetRecord``)."""
@@ -105,7 +108,9 @@ class PetsMixin:
         if self.pet_rules is None:
             return ()
         party = {p.instance_id for p in self.party_pets()}
-        return tuple(p for p in self.save.rpg_state.pets if p.instance_id not in party)
+        return tuple(
+            p for p in self.save.rpg_state.pets if p.instance_id not in party and not p.kept_at
+        )
 
     def party_full(self):
         rules = self.pet_rules
@@ -122,7 +127,9 @@ class PetsMixin:
         state.party_pet_ids = (*state.party_pet_ids, pet.instance_id)
         return pet
 
-    def move_pet_to_storage(self, instance_id):
+    def move_pet_to_storage(self, instance_id, box=None):
+        """A party creature goes into storage: into ``box`` when it has room, else the first
+        one that has (``PetRules.box_count`` / ``box_size``)."""
         pet = self._pet(instance_id)
         rules = self.pet_rules
         if rules is None or not rules.storage:
@@ -134,6 +141,10 @@ class PetsMixin:
         others = [p for p in party if p.instance_id != pet.instance_id and self.pet_standing(p)]
         if not others:
             raise GameSessionError(Words("pets.last_one", "The last one must stay with you"))
+        place = self.box_with_room(box)
+        if place is None:
+            raise GameSessionError(Words("pets.boxes_full", "Every box is full"))
+        pet.box = place
         state.party_pet_ids = tuple(i for i in state.party_pet_ids if i != pet.instance_id)
         if state.active_pet_id == pet.instance_id:
             state.active_pet_id = others[0].instance_id
@@ -149,7 +160,10 @@ class PetsMixin:
         return wanted
 
     def pet_standing(self, pet):
-        """Whether the pet can fight: its knockout resource (when it keeps one) is above 0."""
+        """Whether the pet can fight: no egg, and its knockout resource (when it keeps one) is
+        above 0."""
+        if pet.is_egg:
+            return False
         resource = self.rules.knockout_resource_id
         if not resource or resource not in pet.resources:
             return True
@@ -166,7 +180,7 @@ class PetsMixin:
         return tuple(
             p
             for p in self.party_pets()
-            if (s := self.pet_species(p)) is not None and s.battle_unit
+            if (s := self.pet_species(p)) is not None and s.battle_unit and not p.is_egg
         )
 
     def add_pet(self, species_id, *, level=1, nickname="", record=None, rng=None):
@@ -204,6 +218,9 @@ class PetsMixin:
                 dict(record.pp),
                 record.held_item_id,
                 dict(record.genes),
+                record.gender,
+                record.trait_id,
+                record.variant,
             )
         else:
             pet = PetRecord(instance_id, species_id, nickname, level)
@@ -213,6 +230,9 @@ class PetsMixin:
                 pet.genes = rules.roll_genes(species.stats, rng)
             if rules.max_moves and not pet.moves:
                 pet.moves = list(pet.known_moves(species, rules.max_moves))
+        self._born(pet, species, rng or random.Random(f"{self.encounter_id}:{instance_id}:born"))
+        if not room:
+            pet.box = self.box_with_room() or 0  # (a gift goes in though every box is full)
         state.pets.append(pet)
         if not state.active_pet_id:
             state.active_pet_id = pet.instance_id
@@ -245,17 +265,22 @@ class PetsMixin:
 
         item = self.project.rpg_database.items.get(str(item_id))
         species = self.pet_species(pet)
-        if item is None or species is None:
+        if item is None or species is None or pet.is_egg:
             return False
         if self.save.rpg_state.inventory.count(item.item_id) < 1:
             return False
         if taught_ability(item):
             return self._teach_with_item(pet, item)
+        if self.pet_evolution(pet.instance_id, item_id=item.item_id) is not None:
+            if pet.evolution_for(species, allows=self._evolution_allows(pet)) is None:
+                self.evolve_pet(pet.instance_id, item_id=item.item_id)
+                return True
+        fed = self._feed_creature(pet, item) if item.for_creatures else False
         knockout = self.rules.knockout_resource_id
         tops = self.pet_resources_at(pet)
         if knockout in tops and pet.resources.get(knockout, tops[knockout]) <= 0:
             if "revives" not in item.tags:
-                return False
+                return self._used_up(item, fed)
         subject = self._creature_subject(pet, species)
         before = {name: subject.resources.current(name) for name in tops}
         for effect in item.use_effects:
@@ -264,13 +289,19 @@ class PetsMixin:
         cured = cure_states(subject, item)
         after = {name: subject.resources.current(name) for name in tops}
         if after == before and not cured:
-            return False
+            return self._used_up(item, fed)
         for name, value in after.items():
             pet.resources[name] = value
         if cured:
             pet.states = [state for state in pet.states if state not in cured]
         self.save.rpg_state.inventory.remove(item.item_id, 1)
         return True
+
+    def _used_up(self, item, used):
+        """The item leaves the bag when it did something; returns ``used``."""
+        if used:
+            self.save.rpg_state.inventory.remove(item.item_id, 1)
+        return used
 
     def teaching_check(self, pet, item_id):
         """What an item tagged ``teaches:<ability>`` would do to ``pet``: ``able``,
@@ -358,6 +389,8 @@ class PetsMixin:
     def pet_display(self, pet):
         """What ``pet`` is called on screen: its nickname, else its species' name in the
         player's language (D60)."""
+        if pet.is_egg:
+            return self.tr("pets.egg", "Egg")
         if pet.nickname:
             return pet.nickname
         return self.name_of(self.pet_species(pet), pet.species_id)
@@ -426,8 +459,7 @@ class PetsMixin:
         record = self.unit_record(member_id)
         if rules is None or not rules.out_of_uses_ability or record is None:
             return ""
-        moves = self.battle.member(member_id).ability_ids if self.battle else ()
-        if any(self.pet_uses_left(record, move) != 0 for move in moves):
+        if self.battle is not None and self.usable_moves(member_id):
             return ""
         return rules.out_of_uses_ability
 
@@ -439,10 +471,11 @@ class PetsMixin:
             raise GameSessionError(f"{member_id} still has moves to use")
         battle = self.battle
         battle.granted_abilities = {(str(member_id), ability_id)}
+        battle.ignoring_states = True  # (it is what is left when a state leaves no move)
         try:
             return self.use_ability(member_id, ability_id, target_ids)
         finally:
-            battle.granted_abilities = set()
+            battle.granted_abilities, battle.ignoring_states = set(), False
 
     def pending_pet_moves(self):
         """``[(instance_id, ability_id), ...]``: moves learned while the pet already knows
@@ -469,6 +502,16 @@ class PetsMixin:
         if learned and item is not None and "reusable" not in item.tags:
             self.save.rpg_state.inventory.remove(item_id, 1)  # a taught move uses the item up
         return learned
+
+    def teach_pet_move(self, instance_id, ability_id):
+        """TEACH_PET_MOVE: it learns the move; with its moves full the player is asked which
+        one to forget. Returns True when it knows the move now."""
+        if str(ability_id) in self.pet_moves(self._pet(instance_id)):
+            return True
+        if self.learn_pet_move(instance_id, ability_id):
+            return True
+        self._pending_pet_moves = [*self._pending_pet_moves, (str(instance_id), str(ability_id))]
+        return False
 
     def _learn_pet_move(self, pet, ability_id, forget_ability_id):
         rules = self.pet_rules
@@ -507,19 +550,23 @@ class PetsMixin:
                 ]
 
     # -- evolution and affinity ---------------------------------------------------------------
-    def pet_evolution(self, instance_id, *, item_id=""):
+    def pet_evolution(self, instance_id, *, item_id="", moment="battle"):
         """The evolution a pet currently qualifies for, or ``None``."""
         pet = self._pet(instance_id)
         species = self.pet_species(pet)
-        return None if species is None else pet.evolution_for(species, item_id=item_id)
+        if species is None:
+            return None
+        return pet.evolution_for(
+            species, item_id=item_id, moment=moment, allows=self._evolution_allows(pet)
+        )
 
-    def evolve_pet(self, instance_id, *, item_id=""):
+    def evolve_pet(self, instance_id, *, item_id="", moment="battle"):
         """Evolve a pet now (spending ``item_id`` when the evolution consumes it).
 
         Returns the new species id, or raises when the pet does not qualify.
         """
         pet = self._pet(instance_id)
-        evolution = self.pet_evolution(instance_id, item_id=item_id)
+        evolution = self.pet_evolution(instance_id, item_id=item_id, moment=moment)
         if evolution is None:
             raise GameSessionError(f"pet {instance_id} cannot evolve")
         target = self.project.rpg_database.pet_species.get(evolution.to_species_id)
@@ -530,9 +577,16 @@ class PetsMixin:
             if inventory.count(evolution.item_id) < 1:
                 raise GameSessionError(f"needs item {evolution.item_id}")
             inventory.remove(evolution.item_id, 1)
+        if evolution.held_item_id and evolution.consume_held:
+            pet.held_item_id = ""
         before = pet.species_id
         maxima_before = self.pet_resources_at(pet)
+        place = list(self.pet_species(pet).traits).index(pet.trait_id) if (
+            pet.trait_id in self.pet_species(pet).traits
+        ) else 0  # fmt: skip
         pet.evolve(evolution)
+        # the same place in the new species' traits (a second trait stays the second)
+        pet.trait_id = target.traits[min(place, len(target.traits) - 1)] if target.traits else ""
         self._grow_pet_resources(pet, maxima_before)
         self._log(
             "pet_evolved",
@@ -580,6 +634,7 @@ class PetsMixin:
     def _creature_subject(self, record, species):
         values = dict(self.pet_stats_at(record))
         values.setdefault("level", float(record.level))  # formulas may read it (damage...)
+        values.setdefault("affinity", float(record.affinity))  # (a move as strong as its bond)
         stats = StatBlock(values)
         resources = ResourcePool()
         for name, maximum in self.pet_resources_at(record).items():
@@ -594,6 +649,7 @@ class PetsMixin:
 
     def _creature_unit(self, member_id, side, record, species):
         subject = self._creature_subject(record, species)
+        self._dress_creature(subject, record)
         return PartyMember(
             member_id,
             side,
@@ -609,6 +665,17 @@ class PetsMixin:
         if species is None:
             raise GameSessionError(f"unknown pet species {pet.species_id}")
         return self._creature_unit(self.pet_member_id(pet), "heroes", pet, species)
+
+    def _stand_in_unit(self, encounter):
+        """What fights for the player in an encounter that asks for a stand-in (a preserve:
+        throw food, throw stones): no creature of theirs, gone with the battle."""
+        species = self.project.rpg_database.pet_species.get(encounter.stand_in_species_id)
+        if species is None:
+            raise GameSessionError(f"unknown pet species {encounter.stand_in_species_id}")
+        record = PetRecord(f"{STAND_IN_PREFIX}{species.species_id}", species.species_id)
+        member_id = record.instance_id
+        self._species_foes[member_id] = record
+        return self._creature_unit(member_id, "heroes", record, species)
 
     def _species_foe_unit(self, member, serial, rng, encounter, *, guest=False):
         """A wild creature or a trainer's team member built from an encounter member; with
@@ -632,6 +699,10 @@ class PetsMixin:
         )
         if rules is not None and rules.max_moves and not record.moves:
             record.moves = list(record.known_moves(species, rules.max_moves))
+        record.held_item_id = member.held_item_id or species.roll_wild_item(rng)
+        record.gender, record.trait_id = member.gender, member.trait_id
+        record.variant = member.variant
+        self._born(record, species, rng)
         member_id = f"{member.pet_species_id}:{serial}"
         if guest:
             member_id = f"guest:{member_id}"
@@ -641,11 +712,53 @@ class PetsMixin:
         foes[member_id] = record
         return self._creature_unit(member_id, "heroes" if guest else "enemies", record, species)
 
+    def _roaming(self, encounter_id):
+        """Whether a map rule set lets ``encounter_id`` roam the world."""
+        return any(
+            row["encounter_id"] == str(encounter_id)
+            for rules in self.project.rpg_database.map_rule_sets.values()
+            for row in rules.roamers
+        )
+
+    def _roamer_as_before(self, encounter_id, units):
+        """A roaming foe is met as it was left: its wounds and lasting states."""
+        resource = self.rules.knockout_resource_id
+        if not units or not self._roaming(encounter_id) or not resource:
+            return
+        name, subject = f"roam.{encounter_id}", units[0].subject
+        left = self.world.counters.get(f"{name}.health")
+        if left and subject.resources.contains(resource):
+            subject.resources.set_current(resource, min(left, subject.resources.maximum(resource)))
+        states = str(self.save.event_context.get_variable(f"{name}.states", "") or "")
+        for state_id in filter(None, states.split(",")):
+            if subject.states is not None and subject.states.registry.get(state_id) is not None:
+                subject.states.apply(state_id)
+
+    def _roamer_left(self):
+        """After a battle with a roaming foe: gone for good, or away with its wounds."""
+        resource = self.rules.knockout_resource_id
+        if not self._roaming(self.encounter_id) or not resource:
+            return
+        name = f"roam.{self.encounter_id}"
+        foes = self.battle.parties["enemies"].members
+        if self._captured or not foes or not self.battle.standing(foes[0]):
+            self.world.counters[f"{name}.gone"] = 1.0
+            return
+        subject, policies = foes[0].subject, self.battle.battle_states.policies
+        self.world.counters[f"{name}.health"] = float(subject.resources.current(resource))
+        kept = [
+            a.state_id
+            for a in (subject.states.active_states() if subject.states is not None else ())
+            if not getattr(policies.get(a.state_id), "battle_only", False)
+        ]
+        self.save.event_context.set_variable(f"{name}.states", ",".join(kept))
+
     def _write_battle_pets_to_save(self):
         """After a battle: each party pet keeps its resources and lasting states."""
         battle = self.battle
         if battle is None:
             return
+        self._roamer_left()
         for member in battle.parties["heroes"].members:
             pet = self.pet_of_member(member.member_id)
             if pet is None:
@@ -657,6 +770,10 @@ class PetsMixin:
                 for name in pool.to_data()["values"]
                 if name not in counters
             }
+            rules, down = self.pet_rules, self.rules.knockout_resource_id
+            if rules is not None and rules.affinity_fainted and pet.resources.get(down) == 0.0:
+                if member.member_id in self._stood_up:  # it fell in this battle
+                    pet.add_affinity(self.pet_species(pet), rules.affinity_fainted)
             states = member.subject.states
             policies = battle.battle_states.policies
             pet.states = (
@@ -664,6 +781,7 @@ class PetsMixin:
                     a.state_id
                     for a in states.active_states()
                     if not getattr(policies.get(a.state_id), "battle_only", False)
+                    and a.state_id not in self.side_states("heroes")
                 ]
                 if states is not None
                 else []
@@ -731,12 +849,16 @@ class PetsMixin:
         pet = self.pet_of_member(member_id)
         if pet is not None:
             self._pets_sent.add(pet.instance_id)
-        self._log("sent_in", member_id=member_id, data={"side": side})
+        self._log(
+            "sent_in", member_id=member_id, data={"side": side, "hp": self.health_of(member_id)}
+        )
+        self._entered(member_id)
         return member_id
 
-    def switch_pet(self, out_member_id, in_member_id):
+    def switch_pet(self, out_member_id, in_member_id, *, by_move=False, settle=True):
         """Swap a stage unit for a benched one as an action (``switch_costs_turn``: the host
-        ends the turn when this returns True)."""
+        ends the turn when this returns True). ``by_move``: a move did it; without ``settle``
+        the caller lets the newcomer ``_entered`` itself."""
         if self.battle is None:
             raise GameSessionError("no active battle")
         out_member_id, in_member_id = str(out_member_id), str(in_member_id)
@@ -758,9 +880,12 @@ class PetsMixin:
         pet = self.pet_of_member(in_member_id)
         if pet is not None:
             self._pets_sent.add(pet.instance_id)
-        self._log(
-            "switched", member_id=out_member_id, target_ids=(in_member_id,), data={"side": side}
-        )
+        data = {"side": side, "hp": self.health_of(in_member_id)}
+        if by_move:
+            data["by_move"] = True
+        self._log("switched", member_id=out_member_id, target_ids=(in_member_id,), data=data)
+        if settle:
+            self._entered(in_member_id)
         rules = self.pet_rules
         return rules is None or rules.switch_costs_turn
 
@@ -769,10 +894,14 @@ class PetsMixin:
         the main ailments stay. Whoever it held is free."""
         states = self.battle.member(member_id).subject.states
         policies = self.battle.battle_states.policies
+        laid = self.side_states(self.battle.member(member_id).side)  # (the side keeps these)
         for active in () if states is None else list(states.active_states()):
             policy = policies.get(active.state_id)
-            if policy is not None and policy.battle_only:
+            if active.state_id in laid or (policy is not None and policy.battle_only):
                 states.remove(active.state_id)
+                self._state_moves.pop((str(member_id), active.state_id), None)
+        self._last_moves.pop(str(member_id), None)
+        self._be_itself(member_id)
         self._release_held()
 
     def _refill_slots(self, side):
@@ -784,7 +913,12 @@ class PetsMixin:
             self.battle.send_in(member_id)
             self._note_came_in(member_id)
             self._release_held()
-            self._log("sent_in", member_id=member_id, data={"side": side})
+            self._log(
+                "sent_in",
+                member_id=member_id,
+                data={"side": side, "hp": self.health_of(member_id)},
+            )
+            self._entered(member_id)
             sent.append(member_id)
         return tuple(sent)
 
@@ -805,11 +939,21 @@ class PetsMixin:
         """Which combatant visual profile draws a unit: a creature's species visual (the back
         one on the player's side when set), else the member's kind."""
         member_id = str(member_id)
-        record = self.unit_record(member_id)
+        record, db = self.unit_record(member_id), self.project.rpg_database
         if record is not None:
-            species = self.pet_species(record)
+            species, variant = self.pet_species(record), record.variant
             if species is not None:
-                if member_id.startswith(PET_MEMBER_PREFIX) or self.is_guest(member_id):
+                mine = member_id.startswith((PET_MEMBER_PREFIX, STAND_IN_PREFIX)) or self.is_guest(
+                    member_id
+                )
+                copied = db.pet_species.get(self.shape_of(member_id))
+                if copied is not None and copied is not species:  # another's form
+                    species, variant = copied, False
+                if variant:  # the rare look's own pictures, when it has them
+                    back = species.variant_back_visual_profile_id if mine else ""
+                    if key := back or species.variant_visual_profile_id:
+                        return key
+                if mine:
                     key = species.back_visual_profile_id or species.visual_profile_id
                 else:
                     key = species.visual_profile_id
@@ -837,7 +981,10 @@ class PetsMixin:
         record = self.foe_record(member_id)
         if record is not None:
             species = self.pet_species(record)
-            return float(species.exp_yield) * record.level if species is not None else 0.0
+            scale = self.pet_rules.exp_trainer_scale if (
+                self.pet_rules is not None and self.trained_foes()
+            ) else 1.0  # fmt: skip
+            return float(species.exp_yield) * record.level * scale if species is not None else 0.0
         definition = self.foe_definition(str(member_id).rsplit(":", 1)[0])
         if definition is None:
             return 0.0
@@ -859,12 +1006,18 @@ class PetsMixin:
                 pet.resources[name] = max(0.0, min(maximum, pet.resources[name] + gained))
 
     def _pet_gains(self, pet, species, amount):
+        rules = self.pet_rules
         old_level = pet.level
         maxima_before = self.pet_resources_at(pet)
+        if rules is not None and pet.owner:
+            amount *= rules.exp_outsider_scale
+            amount = float(int(amount)) if rules.exp_whole else amount
         gained = pet.gain(species, amount)
         if gained:
             self._grow_pet_resources(pet, maxima_before)
             self._teach_new_moves(pet, species, old_level)
+            if rules is not None and rules.affinity_level_up:
+                pet.add_affinity(species, rules.affinity_level_up * gained)
         if species.affinity_per_battle:
             pet.add_affinity(species, species.affinity_per_battle)
         self._log(
@@ -872,9 +1025,7 @@ class PetsMixin:
             member_id=pet.instance_id,
             data={"gained": gained, "level": pet.level, "species": pet.species_id},
         )
-        evolution = pet.evolution_for(species)
-        if evolution is not None and evolution.automatic and not evolution.item_id:
-            self.evolve_pet(pet.instance_id)
+        self._maybe_evolve(pet)
         return gained
 
     def _pets_gain_experience(self, defeated_member_ids=()):
@@ -889,15 +1040,64 @@ class PetsMixin:
                     self._pet_gains(pet, species, species.exp_per_battle)
             self._pets_sent = set()
             return
-        total = sum(self._foe_experience(m) for m in defeated_member_ids) / rules.exp_divisor
-        receivers = fought
-        if share == "party":
-            receivers = [p for p in self.party_pets() if self.pet_species(p) is not None]
-        amount = total / len(fought) if share == "split" and fought else total
-        if rules.exp_whole:
-            amount = float(int(amount))  # whole points, rounded down
-        for pet in receivers:
-            species = self.pet_species(pet)
-            if species is not None:
-                self._pet_gains(pet, species, amount)
+        resource = self.rules.knockout_resource_id
+        groups = [(tuple(defeated_member_ids), fought)]  # (foes beaten, who fought them)
+        if rules.exp_per_foe:
+            groups = [
+                ((foe,), [p for p in fought if p.instance_id in self._faced.get(foe, ())])
+                for foe in defeated_member_ids
+            ]
+        gains = {}  # instance id -> [the creature, its points, the foes it learned from]
+        for foes, against in groups:
+            for pet, amount in self._shares(foes, against, share, resource):
+                entry = gains.setdefault(pet.instance_id, [pet, 0.0, []])
+                entry[1] += float(int(amount)) if rules.exp_whole else amount  # rounded down
+                entry[2] += foes
+        for pet, amount, foes in gains.values():
+            self._trained(pet, foes)
+            self._pet_gains(pet, self.pet_species(pet), amount)
         self._pets_sent = set()
+
+    def _shares(self, foes, fought, share, resource):
+        """``[(creature, points)]`` for beating ``foes``: who held the share item, then who
+        fought (or the whole party)."""
+        rules = self.pet_rules
+
+        def learns(pet):
+            if pet.is_egg or self.pet_species(pet) is None:
+                return False
+            return rules.exp_fainted or pet.resources.get(resource, 1.0) > 0
+
+        total = sum(self._foe_experience(m) for m in foes) / rules.exp_divisor
+        everyone = self.party_pets() if share == "party" else fought
+        receivers = [p for p in everyone if learns(p)]
+        holders = [
+            p for p in self.party_pets()
+            if p not in receivers and learns(p) and self._holds_exp_share(p)
+        ]  # fmt: skip
+        if holders and share == "split":  # half for those who fought, half for the holders
+            total /= 2.0
+        split = share == "split"
+        found = [(p, total / len(holders) if split else total) for p in holders]
+        return found + [(p, total / len(receivers) if split else total) for p in receivers]
+
+    def _holds_exp_share(self, pet):
+        item = self.project.rpg_database.items.get(pet.held_item_id)
+        tag = self.pet_rules.exp_share_tag
+        return bool(tag) and item is not None and tag.lower() in item.tags
+
+    def _trained(self, pet, defeated_member_ids):
+        """The effort the beaten foes' species give (``effort_yield``)."""
+        for member_id in defeated_member_ids:
+            record = self.foe_record(member_id)
+            species = self.pet_species(record) if record is not None else None
+            for stat, amount in (species.effort_yield if species is not None else {}).items():
+                self.train_effort(pet, stat, amount)
+
+    def trained_foes(self):
+        """Whether the battle's foes belong to someone: the battle screen has a trainer for it
+        or its encounter is tagged ``trainer``."""
+        if self.trainer_battle:
+            return True
+        encounter = self.project.rpg_database.encounters.get(self.encounter_id or "")
+        return encounter is not None and "trainer" in encounter.tags

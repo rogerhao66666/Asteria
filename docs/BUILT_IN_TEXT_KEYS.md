@@ -13,7 +13,7 @@
   （Command Menu Pages 的名稱）、`battle.group.<分組名>`（技能的 `menu_category`）、
   `pause.entry.<項目 id>`（暫停選單的自訂項目）。沒寫譯文就照專案寫的顯示。
 
-共 731 個鍵，29 組。
+共 790 個鍵，29 組。
 
 ## Creature battle
 
@@ -174,6 +174,35 @@
 | `creature.save.confirm` | Would you like to save the game? | 要記錄冒險嗎？ |
 | `creature.save.saving` | SAVING… DON'T TURN OFF THE POWER. | 記錄中……請不要關掉電源。 |
 | `creature.save.saved` | {player} saved the game. | {player}記錄了冒險。 |
+| `creature.cant_use` | {name} can't use {move}! | {name}現在不能使用 {move}！ |
+| `creature.copied_form` | {name} took the form of {species}! | {name}變成了 {species}的樣子！ |
+| `creature.copied_move` | {name} learned {move}! | {name}學會了 {move}！ |
+| `creature.dragged_out` | {name} was dragged out! | {name}被 拖上場了！ |
+| `creature.driven_off` | {name} was driven away! | {name} 被趕走了！ |
+| `creature.foe_fled` | {name} fled! | {name}逃走了！ |
+| `creature.ignored` | {name} ignored your orders! | {name} 不理會指示！ |
+| `creature.knocked_item` | {name} knocked away {target}'s {item}! | {name}打落了 {target}的{item}！ |
+| `creature.lands_now` | {user}'s {move} took effect! | {user}的{move} 生效了！ |
+| `creature.menu.gave_item` | {name} now holds the {item}. | {name}攜帶了{item}。 |
+| `creature.menu.give` | GIVE | 給予 |
+| `creature.menu.give_to_which` | Give to which creature? | 要給哪一隻？ |
+| `creature.menu.grew` | {name} grew to Lv{level}! | {name}升到{level}級了！ |
+| `creature.menu.item` | ITEM | 道具 |
+| `creature.menu.liked` | {name} took it gladly. | {name}高興地收下了。 |
+| `creature.menu.not_held` | The {item} can't be held. | {item}不能讓生物攜帶。 |
+| `creature.menu.swapped_item` | {name} now holds the {item}, the {before} went back. | {name}改為攜帶{item}，收回了{before}。 |
+| `creature.menu.take` | TAKE | 收回 |
+| `creature.menu.took_item` | Took the {item} from {name}. | 從{name}那裡收回了{item}。 |
+| `creature.no_place_for_more` | There's no room left for another one! | 已經沒有地方 可以放了！ |
+| `creature.side_applied` | {state} now lies on {side}! | {side}被{state} 籠罩了！ |
+| `creature.side_ended` | {state} on {side} wore off! | {side}的{state} 消失了！ |
+| `creature.side_removed` | {state} on {side} is gone! | {side}的{state} 被清除了！ |
+| `creature.swapped_items` | {name} and {target} swapped items! | {name}和{target} 交換了道具！ |
+| `creature.their_side` | the foe's side | 對方場地 |
+| `creature.took_item` | {name} took {target}'s {item}! | {name}拿走了 {target}的{item}！ |
+| `creature.went_back` | {name} went back! | {name}回來了！ |
+| `creature.wont_obey` | {name} won't obey! | {name}不聽話！ |
+| `creature.your_side` | your side | 我方場地 |
 
 ## Title screen
 
@@ -589,6 +618,35 @@
 | `pets.learn_hint` | 1-9: forget that move and learn it   Esc: do not learn | 1-9：忘掉那一招來學   Esc：不學 |
 | `pets.learned` | {name} learned {move} | {name} 學會了 {move} |
 | `pets.not_learned` | {name} did not learn {move} | {name} 沒有學 {move} |
+| `pets.box` | Box {number} | 箱子 {number} |
+| `pets.box_full` | That box is full | 那個箱子滿了 |
+| `pets.boxes_full` | Every box is full | 所有箱子都滿了 |
+| `pets.choose_hint` | Enter: choose   Esc: none | Enter：選擇   Esc：不選 |
+| `pets.choose_move` | Which move? | 哪一個招式？ |
+| `pets.choose_one` | Which creature? | 哪一隻？ |
+| `pets.egg` | Egg | 蛋 |
+| `pets.egg_holds_nothing` | An egg can't hold an item | 蛋不能攜帶道具 |
+| `pets.egg_later` | It will take a long time yet to hatch. | 離孵化還要很久。 |
+| `pets.egg_soon` | It moves now and then. It should hatch soon. | 偶爾會動一下，應該快孵化了。 |
+| `pets.evolve_begin` | What? {name} is changing! | 咦？{name}的樣子在變化！ |
+| `pets.evolve_done` | {name} evolved into {species}! | {name}進化成{species}了！ |
+| `pets.evolve_hint` | Enter: let it   Esc: stop it | Enter：繼續   Esc：中止 |
+| `pets.evolve_stopped` | {name} stopped changing. | {name}停止了變化。 |
+| `pets.evolving` | {name} is evolving! | {name}正在進化！ |
+| `pets.evolving_hint` | Esc: stop it | Esc：中止 |
+| `pets.first_hint` | F: put first | F：排到最前 |
+| `pets.gave_item` | {name} holds the {item} | {name}攜帶了{item} |
+| `pets.hatched` | {name} hatched from the egg! | {name}從蛋裡孵出來了！ |
+| `pets.hatching` | The egg is moving... | 蛋動了起來…… |
+| `pets.hold_what` | What should it hold? | 要攜帶什麼？ |
+| `pets.more_hint` | H: held item   X: let go | H：攜帶道具   X：放生 |
+| `pets.nobody_here` | Nobody here | 這裡沒有生物 |
+| `pets.nothing_to_hold` | The bag has nothing to hold | 背包裡沒有可以攜帶的道具 |
+| `pets.release_ask` | Let {name} go for good? | 真的要放生{name}嗎？ |
+| `pets.release_hint` | Enter: let it go   Esc: keep it | Enter：放生   Esc：留下 |
+| `pets.released` | {name} was let go | 放生了{name} |
+| `pets.row_level` | Lv {level} | Lv {level} |
+| `pets.took_item` | {item} went back to the bag | {item}放回背包了 |
 
 ## Battle commands
 
@@ -649,6 +707,7 @@
 | `battle.reason.needs` | Needs {what} | 需要 {what} |
 | `battle.reason.no_ingredients` | No ingredients | 沒有材料 |
 | `battle.reason.pet_unlearned` | {pet} has not learned this | {pet} 還沒學會這招 |
+| `battle.reason.move_limit` | Not while {states} | {states}時不能使用 |
 | `battle.condition.not` | no {what} | 沒有 {what} |
 | `battle.condition.or` |  or  |  或  |
 | `battle.condition.state` | state {state} | 狀態 {state} |

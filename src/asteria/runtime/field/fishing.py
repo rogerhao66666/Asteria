@@ -217,6 +217,7 @@ class FishingMixin:
         game = self.game
         if catch.get("encounter"):
             game.start_encounter(str(catch["encounter"]))
+            game.hooked_battle = True
         elif catch.get("item"):
             from asteria.events import WorldCommand
 

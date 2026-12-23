@@ -1,0 +1,190 @@
+{
+ "check": "D114 creatures in battle, in the field and in the editor, real windows",
+ "driver": "cocoa",
+ "editor": "cocoa",
+ "steps": [
+  {
+   "step": "trait_answers",
+   "ok": true,
+   "message": "MOCHI glares with Glare!"
+  },
+  {
+   "step": "trap_laid",
+   "ok": true,
+   "message": "thorns now lies\non the foe's side!"
+  },
+  {
+   "step": "berry_eaten",
+   "ok": true,
+   "message": "MOCHI ate its Berry!"
+  },
+  {
+   "step": "who_comes",
+   "ok": true,
+   "phase": "party"
+  },
+  {
+   "step": "the_next_one",
+   "ok": true
+  },
+  {
+   "step": "held_item_used_up",
+   "ok": true,
+   "held": ""
+  },
+  {
+   "step": "day",
+   "ok": true,
+   "part": "day"
+  },
+  {
+   "step": "night",
+   "ok": true,
+   "day": 237,
+   "night": 130
+  },
+  {
+   "step": "evolve_ask",
+   "ok": true,
+   "mode": "pet_moment"
+  },
+  {
+   "step": "evolve_stopped",
+   "ok": true
+  },
+  {
+   "step": "hatching",
+   "ok": true,
+   "mode": "pet_moment"
+  },
+  {
+   "step": "hatched",
+   "ok": true
+  },
+  {
+   "step": "choose",
+   "ok": true,
+   "mode": "pet_moment"
+  },
+  {
+   "step": "chosen",
+   "ok": true,
+   "chosen": "wolf#1"
+  },
+  {
+   "step": "pets",
+   "ok": true,
+   "mode": "pets"
+  },
+  {
+   "step": "pets_hold",
+   "ok": true
+  },
+  {
+   "step": "pets_held",
+   "ok": true
+  },
+  {
+   "step": "pets_let_go",
+   "ok": true
+  },
+  {
+   "step": "editor_pet_species_en",
+   "ok": true
+  },
+  {
+   "step": "editor_pet_rules_en",
+   "ok": true
+  },
+  {
+   "step": "editor_capture_rules_en",
+   "ok": true
+  },
+  {
+   "step": "editor_clock_rules_en",
+   "ok": true
+  },
+  {
+   "step": "editor_map_rule_sets_en",
+   "ok": true
+  },
+  {
+   "step": "editor_items_en",
+   "ok": true
+  },
+  {
+   "step": "editor_encounters_en",
+   "ok": true
+  },
+  {
+   "step": "editor_abilities_en",
+   "ok": true
+  },
+  {
+   "step": "editor_reactions_en",
+   "ok": true
+  },
+  {
+   "step": "editor_states_en",
+   "ok": true
+  },
+  {
+   "step": "editor_command_en",
+   "ok": true
+  },
+  {
+   "step": "editor_repel_en",
+   "ok": true
+  },
+  {
+   "step": "editor_pet_species_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_pet_rules_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_capture_rules_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_clock_rules_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_map_rule_sets_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_items_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_encounters_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_abilities_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_reactions_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_states_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_command_zh_TW",
+   "ok": true
+  },
+  {
+   "step": "editor_repel_zh_TW",
+   "ok": true
+  }
+ ],
+ "failed": [],
+ "pass": true
+}

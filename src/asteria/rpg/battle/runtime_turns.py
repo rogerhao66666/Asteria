@@ -46,7 +46,11 @@ class BattleTurnsMixin:
                 self.battle_resources.apply_trigger("rpg.battle.turn_ready", (actor.member_id,))
                 self.battle_states.apply_trigger("rpg.battle.turn_ready", (actor,))
                 self._resource_ready_entry = ready_key
-            availability = self.battle_states.ability_availability(actor.subject, ())
+            registry = self.ability_runtime.registry
+            known = [registry.get(x) for x in actor.ability_ids]
+            availability = self.battle_states.turn_availability(
+                actor.subject, [x.tags for x in known if x is not None]
+            )
             if not availability.allowed:
                 emit_hook(
                     self.hooks,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from asteria.gameplay.triggers import TriggerEvent
 from asteria.runtime.session.support import (
     GameSessionError,
 )
@@ -222,24 +223,7 @@ class StrikesMixin:
             return ()
         definition = self.battle.ability_runtime.registry.get(ability_id)
         tags = tuple(definition.tags) if definition is not None else ()
-        chain = self.battle.resolve_reactions(
-            "rpg.battle.after_action", actor_id, tuple(target_ids), tags=tags
-        )
-        for request, result in zip(chain.requests, chain.action_results):
-            if request.ability_id is None:
-                continue
-            before = {t: 0.0 for t in request.target_ids}
-            self._log(
-                "action",
-                member_id=request.reactor_id,
-                ability_id=request.ability_id,
-                target_ids=tuple(request.target_ids),
-                outcomes=self._action_outcomes(
-                    request.reactor_id, request.ability_id, request.target_ids, None
-                ),
-            )
-            _ = before, result
-        return chain
+        return self._react("rpg.battle.after_action", actor_id, tuple(target_ids), tags) or ()
 
     def _one_hit(self, actor_id, ability_id, targets, offensive, results, *, waive_costs=False):
         rules = self.rules
@@ -260,6 +244,7 @@ class StrikesMixin:
             ability_id=str(ability_id),
             target_ids=tuple(targets),
             outcomes=outcomes,
+            data={"afar": True} if self._afar else None,
         )
         weak = self.rules.weakness_outcome_tag
         for target_id, outcome in outcomes:
@@ -280,13 +265,28 @@ class StrikesMixin:
                     self._log("gauge", member_id=str(target_id), data=gauge)
         if offensive:
             self._run_reactions(actor_id, ability_id, targets)
+            if self.battle is not None:
+                self._after_blow(actor_id, targets, before)
         return targets
+
+    def _after_blow(self, actor_id, targets, before):
+        """What a blow that hurt sets off: the striker's and the struck ones' own triggers, and
+        the answers to a fall."""
+        after = self._knockout_values(targets)
+        for target_id in targets:
+            if after.get(target_id, 0.0) < before.get(target_id, 0.0):
+                self._fire_triggers(TriggerEvent.ON_HIT, actor_id, target_id)
+                self._fire_triggers(TriggerEvent.ON_DAMAGED, target_id, actor_id)
+        self._notice_fallen(actor_id)
 
     def current_turn_actor(self, *, new_round=True):
         """Member whose turn it is under the battle's scheduler; starts new rounds as needed."""
         if self.mode != "battle":
             raise GameSessionError("no active battle")
         if not self.active_enemy_ids() or not self.active_hero_ids():
+            return None
+        self.begin_entries()
+        if self.battle is None or not self.active_enemy_ids() or not self.active_hero_ids():
             return None
         self.resolve_casts()
         if not self.active_enemy_ids() or not self.active_hero_ids():
@@ -300,6 +300,8 @@ class StrikesMixin:
             if actor is not None or not new_round:  # (not yet: the round's turns are told first)
                 break
             self.battle.start_next_round()
+            if self.battle is None:  # the end of the last round settled it
+                return None
             actor = self.battle.next_actor()
         if actor is None:
             return None

@@ -190,6 +190,9 @@ class FieldEntitiesMixin:
     def step_arrived(self):
         """The player finished a step (a grid cell): roll the area's random encounter.
         Returns the encounter id started, or None."""
+        self._grid_steps = True
+        if self.mode == "field" and not self.event_busy and self._creatures_step():
+            return None
         if self.mode != "field" or self.event_busy or not self._map_rules_ready():
             return None
         self.map_rules.update(0.0)  # the areas of the cell just reached
@@ -200,6 +203,41 @@ class FieldEntitiesMixin:
             return None
         self.start_encounter(encounter_id)
         return encounter_id
+
+    WALKED_STEP = 32.0  # pixels counted as a step where the player walks freely
+    _grid_steps = False  # the player walks cell by cell (``step_arrived`` counts the steps)
+    _walked = None  # (scene id, x, y, pixels since the last step) while walking freely
+
+    def _free_steps(self):
+        """Walking freely, without a grid: every ``WALKED_STEP`` pixels are a step."""
+        place = self.player.get(Transform)
+        scene_id = self.scene.id
+        before, self._walked = self._walked, (scene_id, place.x, place.y, 0.0)
+        if self._grid_steps or before is None or before[0] != scene_id:
+            return
+        moved = hypot(place.x - before[1], place.y - before[2])
+        walked = before[3] + (moved if moved < 2 * self.WALKED_STEP else 0.0)  # (no teleport)
+        while walked >= self.WALKED_STEP:
+            walked -= self.WALKED_STEP
+            self._creatures_step()
+        self._walked = (scene_id, place.x, place.y, walked)
+
+    def _creatures_step(self):
+        """What a step does to the creatures (``creatures_walked``), told to the player.
+        Returns whether it ended the walk: the last one able to fight fell."""
+        fallen = False
+        for kind, what in self.creatures_walked():
+            if kind == "fainted":
+                fallen = True
+                name = self.pet_name(what)
+                self.notify(self.tr("creature.fainted", "{name} fainted!", name=name))
+        rules = self.pet_rules
+        if not fallen or not rules.pets_decide_outcome or self.can_meet_wild():
+            return False
+        if self.rules.defeat != "respawn":
+            return False
+        self.respawn_after_defeat()
+        return True
 
     def respawn_after_defeat(self):
         """The battle rules' ``defeat: respawn``: the party is healed, a share of the money is

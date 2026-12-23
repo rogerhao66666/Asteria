@@ -404,7 +404,7 @@ class StateRuntime:
                 removed.append(active.state_id)
         return tuple(removed)
 
-    def apply(self, state_id, *, duration=None, source_id=None):
+    def apply(self, state_id, *, duration=None, source_id=None, value_transform=None):
         definition = self.registry.require(state_id)
         applied_duration = definition.duration if duration is None else _duration(duration)
         source_id = None if source_id is None else str(source_id)
@@ -442,7 +442,7 @@ class StateRuntime:
         # on_apply describes this application event, not all stacks that
         # already existed. Replaying prior stacks would compound mutations.
         for effect in definition.on_apply:
-            self._apply(effect)
+            self._apply(effect, value_transform=value_transform)
         return active
 
     def _apply(self, effect, *, value_transform=None):

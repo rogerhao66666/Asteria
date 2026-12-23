@@ -457,6 +457,14 @@ lina.event("Greeting").dialogue("Lina", "Hello!").set_switch("met_lina").end()
 - 二對二、三對三：在遭遇戰的 **我方同時上場數** 與 **對手同時上場數** 設定。同一張表單可以加客串夥伴、對手的
   道具與 **戰鬥轉折**（例如體力降到 50% 時說話、換音樂、變身或結束戰鬥）。遭遇的特徵決定對手會不會換下生物。
 
+- 特性與攜帶道具：先做一個 **被動技能**（能力加成、特徵），再到寵物種類的 **特性** 或道具的 **攜帶時的被動** 選它。
+  要在某個時機做事（進場時降低對手攻擊、低血量時吃樹果），到 **反應** 加一列，選觸發時機、技能與條件。
+- 換人、複製、陷阱、延後生效等招式在 **技能** 的表單設定；狀態的 **限制可用技能**、**進場者得到的狀態** 在戰鬥規則的
+  **狀態**。
+- 進化條件、繁殖組、努力值在 **寵物種類**；箱子、生蛋、服從、稀有外觀機率在 **寵物規則**。讓生物留在某處生蛋、
+  交換、給蛋、請玩家選一隻，都是事件指令。
+- **遊戲系統 ▸ 時鐘（日夜）** 設定一天的時段與光線。地圖規則可以依時段換遭遇，也可以加會到處走的遭遇。
+
 地圖的地塊玩法在 **執行 ▸ 遊戲資料夾設定… ▸ 場景（field）** 右上角的 **新增** 加一列：滑行地板、水流或
 輸送帶、釣魚點、騎乘、地塊動作、動畫圖塊（倒著播、停住、快慢）。每一列都能限定場景、開關或變數。
 電梯與主動釣魚是事件指令 `LIFT`、`FISH`。
@@ -1007,14 +1015,14 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `game.party_pets()` | 跟著玩家的寵物。 |
 | `game.stored_pets()` | 放在倉庫的寵物。 |
 | `game.move_pet_to_party(instance_id)` | 把寵物從倉庫移到隊伍。 |
-| `game.move_pet_to_storage(instance_id)` | 把寵物移到倉庫。 |
+| `game.move_pet_to_storage(instance_id, box=None)` | 把寵物移到倉庫。 |
 | `game.heal_pets(*, party_only=False)` | 所有寵物恢復全滿。 |
 | `game.use_item_on_pet(pet, item_id)` | 在戰鬥外對生物使用道具。 |
 | `game.learn_pet_move(instance_id, ability_id, forget_ability_id='')` | 教寵物一個招式。 |
-| `game.pet_evolution(instance_id, *, item_id='')` | 寵物現在符合的進化，沒有就是 `None`。 |
-| `game.evolve_pet(instance_id, *, item_id='')` | 現在讓寵物進化。 |
+| `game.pet_evolution(instance_id, *, item_id='', moment='battle')` | 寵物現在符合的進化，沒有就是 `None`。 |
+| `game.evolve_pet(instance_id, *, item_id='', moment='battle')` | 現在讓寵物進化。 |
 | `game.pet_stats_at(pet, level=None)` | 寵物在某等級的能力值。 |
-| `game.switch_pet(out_member_id, in_member_id)` | 把場上的生物換成候補的。 |
+| `game.switch_pet(out_member_id, in_member_id, *, by_move=False, settle=True)` | 把場上的生物換成候補的。 |
 
 ### 15.11 輸入與操作
 
@@ -1128,7 +1136,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 
 ### 15.16 世界指令
 
-`WORLD` 指令可以執行的 86 個世界指令與各自讀取的參數名（`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`）。編輯器裡：事件 ▸ 世界。
+`WORLD` 指令可以執行的 101 個世界指令與各自讀取的參數名（`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`）。編輯器裡：事件 ▸ 世界。
 
 | 指令 | 參數 |
 | --- | --- |
@@ -1139,8 +1147,11 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `CAMERA_RELEASE` | blend, ease |
 | `CAMERA_SHAKE` | intensity, duration |
 | `CHANGE_CURRENCY` | currency_id, amount |
+| `CHANGE_PET_AFFINITY` | pet_variable, amount |
 | `CHANGE_RELATIONSHIP` | subject_id, amount |
 | `CHANGE_REPUTATION` | faction_id, amount |
+| `CHOOSE_PET` | variable, among, place, prompt, eggs, prompt_key |
+| `CHOOSE_PET_MOVE` | variable, pet_variable, among_moves, prompt, prompt_key |
 | `COMPLETE_QUEST` | quest_id |
 | `COPY_ENTITY` | entity, x, y, name |
 | `DISASSEMBLE` | item_id |
@@ -1148,6 +1159,8 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `ERASE_PICTURE` | picture_id |
 | `FAIL_QUEST` | quest_id |
 | `FISH` | item_id |
+| `FORGET_PET_MOVE` | pet_variable, ability_id, move_variable |
+| `GIVE_EGG` | species_id, hatch_steps |
 | `GIVE_EQUIPMENT` | equipment_id, quantity |
 | `GIVE_ITEM` | item_id, quantity |
 | `GIVE_PET` | species_id, level, nickname, moves |
@@ -1159,6 +1172,7 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `LEARN_ABILITY` | actor_id, ability_id |
 | `LEARN_RECIPE` | recipe_id |
 | `LEAVE_PARTY` | actor_id |
+| `LEAVE_PET` | pet_variable, place |
 | `LIFT` | floors, prompt, variable, duration, intensity, sound, arrive_sound, fade, cancel, prompt_key |
 | `MORPH_ENTITY` | entity, prefab_id |
 | `MOVE_NPC` | npc, scene_id, x, y |
@@ -1181,9 +1195,12 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `PLAY_SE` | asset_id, volume |
 | `PLAY_VFX` | asset_id, entity, x, y, scale, anchor |
 | `REFINE_EQUIPMENT` | actor_id, instance_id, protect |
+| `RELEASE_PET` | pet_variable |
+| `RENAME_PET` | pet_variable, nickname |
 | `RESTORE_BGM` | — |
 | `REST_PARTY` | — |
 | `SCREEN_FADE` | to, duration, color, over |
+| `SET_ALARM` | alarm_id, minutes |
 | `SET_BATTLE_WEATHER` | kind, intensity, wind, turns |
 | `SET_CLASSES` | actor_id, class_ids, unlock |
 | `SET_ENTITY_ICON` | entity, icon_id |
@@ -1192,10 +1209,12 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `SET_LOOK` | entity, sprite_sheet_asset_id, clip_set_id |
 | `SET_MOVEMENT` | entity, behaviour, facing |
 | `SET_NPC` | npc, key, value |
+| `SET_PET_ITEM` | pet_variable, item_id |
 | `SET_PICTURE_FRAME` | picture_id, frame |
 | `SET_POSITION` | entity, x, y, facing, permanent |
 | `SET_RESPAWN` | scene_id, x, y, facing |
 | `SET_TILE` | layer, x, y, tile, permanent, relative |
+| `SET_TIME` | hour, day_part, minutes |
 | `SET_WEATHER` | kind |
 | `SHOW_BALLOON` | entity, balloon, duration_ms |
 | `SHOW_ENTITY` | entity, shown |
@@ -1207,13 +1226,17 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 | `START_QUEST` | quest_id |
 | `STOP_BGM` | fade |
 | `SUMMON` | enemy_id, actor_id, count, owner_id |
+| `TAKE_EGG` | place |
 | `TAKE_ITEM` | item_id, quantity |
+| `TAKE_PET_BACK` | place, pet_variable |
+| `TEACH_PET_MOVE` | pet_variable, ability_id, move_variable |
 | `TIMER_ADD` | timer_id, seconds |
 | `TIMER_PAUSE` | timer_id |
 | `TIMER_RESUME` | timer_id |
 | `TIMER_START` | timer_id, seconds, on_expire, count_up, show |
 | `TIMER_STOP` | timer_id |
 | `TITLE_COMMAND` | action, screen |
+| `TRADE_PET` | pet_variable, species_id, level, nickname, owner, item_id |
 | `TRANSFER` | scene_id, x, y, facing, relative |
 | `UNSOCKET_ITEM` | actor_id, instance_id, socket_id |
 | `UPGRADE_EQUIPMENT` | actor_id, instance_id, node_id |

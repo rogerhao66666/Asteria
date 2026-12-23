@@ -208,6 +208,10 @@ class BattlePhasesMixin:
             old_record.nickname,
             old_record.level,
             genes=dict(old_record.genes),
+            gender=old_record.gender,
+            trait_id=old_record.trait_id,
+            held_item_id=old_record.held_item_id,
+            variant=old_record.variant,
         )
         if rules is not None and rules.max_moves:
             record.moves = list(record.known_moves(species, rules.max_moves))
@@ -229,7 +233,11 @@ class BattlePhasesMixin:
             if new.states is not None and new.states.get(active.state_id) is None:
                 new.states.apply(active.state_id, source_id=active.source_id)
         self._species_foes[member_id] = record
+        self._copied.pop(str(member_id), None)
+        self._own_moves.pop(str(member_id), None)
         battle.transform(member_id, unit, form_id=form_id)
+        self._remember_tags(member_id)
+        self._triggers.pop(str(member_id), None)
         self._sync_weather_tags()
         self.world.note_enemy(species_id, "seen")
 
@@ -251,6 +259,7 @@ class BattlePhasesMixin:
     def leave_battle(self, outcome):
         """Back on the field with nothing won and nothing lost (an escape, a battle stopped)."""
         self.last_battle_outcome = str(outcome)
+        self._settle_moves()
         self._write_battle_heroes_to_save()
         self._log("battle_finished", data={"winning_sides": (), "defeated_sides": ()})
         self.mode = "field"

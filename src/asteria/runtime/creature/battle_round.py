@@ -39,7 +39,7 @@ class BattleRoundMixin:
                 )
                 self.act("command")
                 return
-            self._switch_in(actor, choice[1])
+            self._leave_and_switch(actor, choice[1])
             self.choice = ("done",)
         elif kind == "ball":
             self._throw_ball(actor, choice[1])
@@ -109,28 +109,32 @@ class BattleRoundMixin:
         """Every turn of the round in the battle's order: the player's creatures use their
         moves (or nothing, when they already switched, threw or ran), the game's use theirs."""
         game = self.game
-        battle = game.battle
         if not self.several():
             actor = self._stage("heroes")
             self.choices = {} if actor is None else {actor: self.choice or ("done",)}
         choices, self.choices = self.choices, {}
         game.plan_round({m: c[1] if c[0] == "move" else None for m, c in choices.items()})
-        start = None  # the round the choice is for: the one the next turn belongs to
-        guard = 0
-        while game.battle is not None and guard < 50:
-            guard += 1
+        self._round = {"choices": choices, "start": None, "turns": 0}
+        self._play_turns()
+
+    def _play_turns(self):
+        """The round's turns one after the other; a move that sends its user back stops them
+        until the player has picked who comes in (``_resume_round``)."""
+        game, battle, at = self.game, self.game.battle, self._round
+        while game.battle is not None and at["turns"] < 50:
+            at["turns"] += 1
             if not game.active_enemy_ids() or not game.active_hero_ids():
                 break
             # only the first turn may begin a new round: then that round is it
-            actor = game.current_turn_actor(new_round=start is None)
+            actor = game.current_turn_actor(new_round=at["start"] is None)
             if actor is None:
                 break
-            if start is None:
-                start = battle.turn_queue.round_index
-            elif battle.turn_queue.round_index != start:
+            if at["start"] is None:  # the round the choice is for: the next turn's
+                at["start"] = battle.turn_queue.round_index
+            elif battle.turn_queue.round_index != at["start"]:
                 break
             if not game.game_plays(actor):
-                choice = choices.pop(actor, ("done",))
+                choice = at["choices"].pop(actor, ("done",))
                 if choice[0] in ("move", "out_of_uses"):
                     try:
                         if self.several():
@@ -148,6 +152,9 @@ class BattleRoundMixin:
             self._tell(game.drain_battle_log())
             if game.battle is None:
                 break
+            if game.pending_switch is not None:
+                self.act("party", forced=True)
+                return
             game.end_turn()
             self._tell(game.drain_battle_log())
         if game.battle is not None:  # turns skipped as the round turned over (asleep...)
@@ -155,9 +162,31 @@ class BattleRoundMixin:
         self.choice = None
         self._after_round()
 
+    def _resume_round(self, in_member):
+        """Who comes in for the creature its own move sent back: the round goes on."""
+        game = self.game
+        game.finish_switch_by_move(in_member)
+        self._tell(game.drain_battle_log())
+        if game.battle is not None:
+            game.end_turn()
+            self._tell(game.drain_battle_log())
+        self._play_turns()
+
+    def _leave_and_switch(self, out_member, in_member):
+        """A change the player chose: whoever strikes a leaving creature does so first."""
+        game = self.game
+        game.strike_leaving(out_member)
+        self._tell(game.drain_battle_log())
+        if game.battle is None:
+            return
+        if out_member not in game.stage_ids("heroes"):  # it fell on the way back
+            out_member = None
+        self._switch_in(out_member, in_member)
+
     def _switch_in(self, out_member, in_member):
         """Call ``out_member`` back (when there is one) and send ``in_member`` out."""
         game = self.game
+        health = self._hp(in_member)  # (before anything meets it on the stage)
         if out_member is not None:
             key = self._place_key(out_member, "heroes")
             self.say(self._come_back_line(out_member), wait=False)
@@ -172,13 +201,14 @@ class BattleRoundMixin:
             else:
                 self._lead(in_member)
         self.fallen.discard(in_member)
-        game.drain_battle_log()
+        met = [e for e in game.drain_battle_log() if e.kind not in ("switched", "sent_in")]
         for name in self.counter_names:  # a creature coming in starts from even stages
             self.counter_seen.pop((in_member, name), None)
         self.say(self._go_line(in_member), wait=False)
-        self.act("send_out", side=key, member=in_member, hp=self._hp(in_member))
+        self.act("send_out", side=key, member=in_member, hp=health)
         self.act("box", side=key)
         self.act("mark")
+        self._tell(met)
 
     def _sound(self, moment):
         """A sound of the battle (``sounds``: {moment: sound}), in its place in the story."""
@@ -236,12 +266,16 @@ class BattleRoundMixin:
                 count = int(data.get("count", 1))
                 self.say(self.tr("creature.hit_times", "Hit {count} time(s)!", count=count))
             elif kind == "sent_in" and data.get("side") == "enemies":
-                self._tell_foe_sent_in(entry.member_id)
+                self._tell_foe_sent_in(entry.member_id, data.get("hp"))
             elif kind == "sent_in" and data.get("guest"):
                 self.say(self._guest_line(entry.member_id), wait=False)
-                self._tell_out(entry.member_id, "heroes")
+                self._tell_out(entry.member_id, "heroes", data.get("hp"))
+            elif kind == "switched" and data.get("by_move"):
+                self._tell_changed_by_move(entry.member_id, entry.target_ids[0], data)
             elif kind == "switched" and data.get("side") == "enemies":
-                self._tell_foe_changed(entry.member_id, entry.target_ids[0])
+                self._tell_foe_changed(entry.member_id, entry.target_ids[0], data.get("hp"))
+            elif kind in self.MOVE_NEWS:
+                getattr(self, self.MOVE_NEWS[kind])(entry, data)
             elif kind == "foe_item":
                 self._tell_foe_item(entry.member_id, data.get("item", ""))
             elif kind == "foe_item_done":
@@ -254,6 +288,10 @@ class BattleRoundMixin:
                 self._tell_moved_counters()
             elif kind == "state_applied":
                 self._tell_state(entry, data)
+                if data.get("hp") is not None:  # the state itself hurt or healed
+                    member = entry.member_id
+                    self.act("hp", values={member: data["hp"]}, hit=(member,))
+                    self._faint_if_down(member)
             elif kind == "turn_skipped":
                 for state_id in data.get("states", ()):
                     line = self._state_line(state_id, "prevented", entry.member_id)
@@ -324,15 +362,13 @@ class BattleRoundMixin:
     def _tell_action(self, entry, rolled, each=None):
         game = self.game
         user = entry.member_id
-        self.say(
-            self.tr(
-                "creature.used",
-                "{user} used {move}!",
-                user=self.name(user, owner=True),
-                move=self.move_name(entry.ability_id),
-            ),
-            wait=False,  # the game moves on by itself: the bars drain under the line
-        )
+        data = dict(entry.data or {})
+        names = dict(user=self.name(user, owner=True), move=self.move_name(entry.ability_id))
+        if data.get("afar"):  # used rounds ago, it lands now
+            self.say(self.tr("creature.lands_now", "{user}'s {move}\ntook effect!", **names))
+        elif not data.get("quiet"):  # (a trait's answer with a line of its own)
+            # the game moves on by itself: the bars drain under the line
+            self.say(self.tr("creature.used", "{user} used {move}!", **names), wait=False)
         definition = game.project.gameplay_library.abilities.get(entry.ability_id)
         fail = self.settings.get("fail_tag", "")
         if fail and fail in getattr(definition, "tags", ()):  # a move with nothing it can do
@@ -360,6 +396,8 @@ class BattleRoundMixin:
                     )
                 )
         if missed and missed >= set(entry.target_ids):
+            return
+        if game.battle is None:  # it ended the battle
             return
         values = {t: self._hp(t) for t in entry.target_ids if t in game.battle.members}
         values[user] = self._hp(user)
@@ -540,7 +578,7 @@ class BattleRoundMixin:
         else:
             self.say(self.tr("creature.but_it_failed", "But it failed!"))
 
-    def _tell_foe_sent_in(self, member):
+    def _tell_foe_sent_in(self, member, hp=None):
         """A trainer's next creature: the player may first change theirs (the game asks
         when it has another one ready), then the foe comes out."""
         offered = not self.several() and self.trainer and self.game.bench_ids("heroes")
@@ -562,9 +600,9 @@ class BattleRoundMixin:
                 wait=False,
             )
             self.act("ask", question="change", member=member)
-        self._tell_foe_out(member)
+        self._tell_foe_out(member, hp)
 
-    def _tell_foe_out(self, member):
+    def _tell_foe_out(self, member, hp=None):
         self.say(
             self.tr(
                 "creature.trainer_sent_out",
@@ -576,10 +614,10 @@ class BattleRoundMixin:
         )
         for name in self.counter_names:  # whoever comes in starts from even stages
             self.counter_seen.pop((member, name), None)
-        self._tell_out(member, "enemies")
+        self._tell_out(member, "enemies", hp)
         self.act("mark")
 
-    def _tell_foe_changed(self, out_member, in_member):
+    def _tell_foe_changed(self, out_member, in_member, hp=None):
         """A trained foe called its creature back for another."""
         key = self._place_key(out_member, "enemies")
         self.say(
@@ -592,7 +630,7 @@ class BattleRoundMixin:
             wait=False,
         )
         self.act("withdraw", side=key, member=out_member)
-        self._tell_foe_out(in_member)
+        self._tell_foe_out(in_member, hp)
 
     def _tell_foe_item(self, member, item_id):
         game = self.game
@@ -633,9 +671,13 @@ class BattleRoundMixin:
         if game.battle is None:  # a turning point of the encounter stopped it
             self.act("end")
             return
-        if self.weather_rules:
-            game.weather_round(self.weather_rules)
-            self._tell(game.drain_battle_log())
+        game.round_over()
+        self._tell(game.drain_battle_log())
+        if game.battle is None:
+            self.act("end")
+            return
+        game.weather_round(self.weather_rules)
+        self._tell(game.drain_battle_log())
         if game.bring_in():  # (one on one the next foe is already in)
             self._tell(game.drain_battle_log())
         if game.close_round():  # a turning point before anyone chooses again
@@ -694,7 +736,7 @@ class BattleRoundMixin:
                     self.tr(
                         "creature.sent_to_storage",
                         "{name} was transferred to storage.",
-                        name=pet.name(game.pet_species(pet)),
+                        name=game.pet_display(pet),
                     )
                 )
             if not game.active_enemy_ids() and not game.bench_ids("enemies"):

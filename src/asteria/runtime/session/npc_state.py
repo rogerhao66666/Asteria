@@ -42,7 +42,12 @@ class NpcStateMixin:
         ``party_move:<ability>`` (a creature in the party knows that move) and ``tile:<tag>``
         (the map tile the player stands on has that tag), ``fishing`` ("open" while a line is
         out, else "") and ``fishing_result`` (how the last cast ended: caught, missed,
-        nothing, stopped or no_place)."""
+        nothing, stopped or no_place), ``day_part`` (the clock's part of the day), ``hour``
+        (0-23.98), ``weekday`` (0 = Monday, by the player's own clock), ``alarm:<id>``
+        ("waiting", "done" or ""), ``pet_choice`` ("open" while a creature or a move is being
+        chosen), ``kept:<minder>`` (how many creatures are there), ``egg:<minder>`` (an egg is
+        ready) and ``pet_species:<variable>`` / ``pet_level:<variable>`` /
+        ``pet_affinity:<variable>`` (of the creature whose id the variable holds)."""
         kind, _, rest = str(name).partition(":")
         state = self.save.rpg_state
         if kind == "scene":  # the scene the player is in, by name
@@ -76,6 +81,26 @@ class NpcStateMixin:
             return "open" if self.fishing_state or self.fishing_request is not None else ""
         if kind == "fishing_result":
             return self.fishing_result
+        if kind == "day_part":
+            return self.day_part()
+        if kind == "hour":
+            return round(self.clock_minutes() % 1440 / 60.0, 4)
+        if kind == "weekday":
+            return self.weekday()
+        if kind == "alarm":
+            return self.alarm(rest)
+        if kind == "pet_choice":
+            return "open" if self.pet_choice_request else ""
+        if kind == "kept":
+            return len(self.kept_pets(rest))
+        if kind == "egg":
+            return self.egg_ready(rest)
+        if kind in ("pet_species", "pet_level", "pet_affinity"):
+            wanted = str(self.save.event_context.get_variable(rest, "") or "")
+            pet = next((p for p in self.pets() if p.instance_id == wanted), None)
+            if pet is None:
+                return "" if kind == "pet_species" else 0
+            return getattr(pet, {"pet_species": "species_id"}.get(kind, kind[4:]))
         if kind == "gold":
             return state.currencies.get("gold", 0.0)
         if kind == "currency":

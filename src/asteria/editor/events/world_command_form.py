@@ -46,14 +46,15 @@ DIRECTIONS = (("up", "↑"), ("down", "↓"), ("left", "←"), ("right", "→"))
 NUMBERS = frozenset(
     "x y amount quantity scale duration speed volume zoom fade intensity seconds opacity level "
     "count frame columns rows frame_rate scroll_x scroll_y wave_amplitude wave_length wave_speed "
-    "threshold radius duration_ms index delay max_length tile step wind to tint".split()
+    "threshold radius duration_ms index delay max_length tile step wind to tint hour minutes "
+    "hatch_steps".split()
 )
 FLAGS = frozenset(
     "permanent temporary active shown party_only protect off count_up show frame_loop "
-    "unlock relative cancel".split()
+    "unlock relative cancel eggs".split()
 )
 COLORS = frozenset(("color", "tint_color", "text_color", "shadow_color"))
-WRITTEN = frozenset("text title nickname name default initial value points prompt".split())
+WRITTEN = frozenset("text title nickname name default initial value points prompt owner".split())
 SOUNDS = frozenset(("sound", "arrive_sound"))
 CLOSED = {  # argument -> what it can be
     "facing": FACINGS,
@@ -63,6 +64,18 @@ CLOSED = {  # argument -> what it can be
     "balloon": ("exclamation", "question", "heart", "music", "anger", "silence", "idea", "sweat"),
     "action": ("new_game", "continue", "load", "screen", "quit"),
     "behaviour": ("still", "look_around", "wander", "wander_vertical", "wander_horizontal"),
+}
+CLOSED_WORDS = {  # the same, where the value alone says too little
+    "among": (
+        ("party", "The Party"),
+        ("stored", "Those in Storage"),
+        ("all", "All the Player Has"),
+    ),
+    "among_moves": (
+        ("known", "Those It Knows"),
+        ("past", "Those It Has Passed"),
+        ("teachable", "Those Items Can Teach"),
+    ),
 }
 CLOSED_IN = {  # the same argument name meaning something else in one command
     ("SHOW_POPUP", "kind"): ("info", "item", "warning"),
@@ -117,8 +130,24 @@ NEW_NAMES = {  # free names a project makes up: a click makes one
     "npc": "npc",
     "subject_id": "subject",
     "key": "key",
+    "pet_variable": "pet",
+    "move_variable": "move",
+    "place": "place",
+    "alarm_id": "alarm",
 }
 LABELS = {
+    "alarm_id": "Alarm",
+    "among": "Chosen From",
+    "among_moves": "Chosen From",
+    "day_part": "Part of the Day",
+    "eggs": "Eggs Too",
+    "hatch_steps": "Steps to Hatch",
+    "hour": "Hour",
+    "minutes": "Minutes",
+    "move_variable": "Variable That Holds the Move",
+    "owner": "Raised By",
+    "pet_variable": "Variable That Holds the Creature",
+    "place": "Left With (minder)",
     "arrive_sound": "Arrival Sound",
     "asset_id": "Asset",
     "cancel": "Can Be Cancelled",
@@ -551,6 +580,18 @@ class WorldCommandForm(QWidget):
         ids = project.event_programs.ids() if project is not None else ()
         return [(key, words(key)) for key in ids]
 
+    def _day_parts(self):
+        project = getattr(self.document, "project", None)
+        clocks = project.rpg_database.clock_rules.values() if project is not None else ()
+        names = dict.fromkeys(p.part_id for c in clocks for p in c.parts)
+        return [(n, words(n)) for n in names]
+
+    def _in_events(self, key):
+        """The names the project's events give ``key`` (where creatures are left)."""
+        from asteria.editor.events.field_names import argument_names
+
+        return [(n, words(n)) for n in argument_names(self.document, key)]
+
     def _prefabs(self):
         project = getattr(self.document, "project", None)
         prefabs = getattr(project, "prefabs", None)
@@ -600,6 +641,24 @@ class WorldCommandForm(QWidget):
         closed = CLOSED_IN.get((command, key)) or CLOSED.get(key)
         if closed:
             return _Pick([(v, words(v)) for v in closed], required=required)
+        worded = CLOSED_WORDS.get(key)
+        if worded:
+            return _Pick(worded, required=required)
+        if key == "day_part":  # the clock's parts of the day (Game Systems ▸ Clock)
+            return _Pick(self._day_parts(), required=required)
+        if key in ("variable", "pet_variable", "move_variable"):
+            from asteria.editor.events.field_names import state_names
+
+            names = state_names(self.document)[1]
+            return _Pick(
+                [(n, words(n)) for n in names],
+                required=required,
+                open_ended=True,
+                new=NEW_NAMES[key],
+            )
+        if key in ("place", "alarm_id"):  # names other events use
+            return _Pick(self._in_events(key), required=required, open_ended=True,
+                         new=NEW_NAMES[key])  # fmt: skip
         if key == "entity":
             return _Pick(self._entities(), required=required, open_ended=True)
         if key in ("click_event", "on_expire"):

@@ -44,12 +44,22 @@ class BattleMenusMixin:
                     )
                 )
                 self.choose(("out_of_uses",))
+            elif self._pressed("confirm") and not self.game.usable_moves(self._actor()):
+                name = self.name(self._actor())
+                self.phase = "story"
+                self.say(self.tr("creature.no_moves_left", "{name} has no moves left!", name=name))
+                self.choose(("done",))  # (and the project names no move for it)
             elif self._pressed("confirm") and moves:
                 move = moves[min(self.list_cursor, len(moves) - 1)]
                 record = self.game.unit_record(self._actor())
                 if record is not None and self.game.pet_uses_left(record, move) == 0:
                     self.phase = "story"
                     self.say(self.tr("creature.no_pp", "There's no PP left for this move!"))
+                    self.act("command")
+                    return
+                if move not in self.game.usable_moves(self._actor()):  # a state is against it
+                    self.phase = "story"
+                    self._say_refused(self._actor(), move)
                     self.act("command")
                     return
                 self._aim_or_choose(("move", move))
@@ -78,6 +88,16 @@ class BattleMenusMixin:
                             self.tr(
                                 "creature.no_stealing",
                                 "The trainer blocked the ball! Don't be a thief!",
+                            )
+                        )
+                        self.act("command")
+                        return
+                    if self.game.no_place_for_more():
+                        self.phase = "story"
+                        self.say(
+                            self.tr(
+                                "creature.no_place_for_more",
+                                "There's no room left\nfor another one!",
                             )
                         )
                         self.act("command")
@@ -132,6 +152,10 @@ class BattleMenusMixin:
                     "{name} has already\nbeen chosen!",
                     name=self.name(member_id),
                 )
+                return
+            if self.game.pending_switch is not None:  # a move sent its user back: who comes?
+                self.phase = "story"
+                self._resume_round(member_id)
                 return
             if self.forced_switch:  # after a faint: in at once, no turn
                 self.phase = "story"
@@ -232,10 +256,11 @@ class BattleMenusMixin:
         for rule in db.capture_rules.values():
             balls |= set(rule.capture_items())
         result = []
+        at_hand = self.usable_items
         spoken_for = self._taken_by_others("item") + self._taken_by_others("ball")
         for item_id in _owned_item_ids(inventory, db.items):
             count = inventory.count(item_id) - spoken_for.count(item_id)
-            if count <= 0:
+            if count <= 0 or (at_hand and item_id not in at_hand):
                 continue
             item = db.items[item_id]
             if self.pocket == 1 and item_id in balls:

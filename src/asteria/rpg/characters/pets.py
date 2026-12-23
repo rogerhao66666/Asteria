@@ -15,8 +15,11 @@ Nothing here is a rule of one game: every number and name is project data.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import random
+from dataclasses import dataclass, fields
 from math import isfinite
+
+from asteria.gameplay.expressions import check_expression
 
 
 def _text(value, label, *, required=True):
@@ -26,12 +29,26 @@ def _text(value, label, *, required=True):
     return value
 
 
+GENDERS = ("female", "male")
+SPECIES_GENDERS = ("none", "mixed", "female", "male")
+EVOLUTION_MOMENTS = ("battle", "trade")
+
+
 @dataclass(frozen=True, slots=True)
 class PetEvolution:
     """One way a species turns into another. A pet qualifies when every set condition holds:
     ``min_level``, ``min_affinity`` and the bag item ``item_id`` (spent when ``consume_item``).
     ``automatic`` evolutions happen as soon as the conditions hold (after a battle); others
-    wait for ``evolve_pet`` (an item, a menu)."""
+    wait for ``evolve_pet`` (an item, a menu).
+
+    Further conditions, each off while empty: ``held_item_id`` (what it holds, taken when
+    ``consume_held``), ``move_id`` (a move it knows), ``gender``, ``switch`` (an event switch
+    that is on: a place, a badge, a story step), ``day_part`` (the game clock's part of the
+    day), ``party_species_id`` (another creature of the party) and ``condition`` - an expression
+    over the creature (``self.attack > self.defense``, ``self.gene("iv.speed") >= 20``).
+    ``moment`` is when it is looked at: after a ``battle`` (and whenever it grows) or on a
+    ``trade``. ``weight``: of the evolutions that fit together, one is picked by weight - always
+    the same one for the same creature; 0 = the first in the list."""
 
     to_species_id: str
     min_level: int = 0
@@ -39,33 +56,55 @@ class PetEvolution:
     item_id: str = ""
     consume_item: bool = True
     automatic: bool = True
+    held_item_id: str = ""
+    consume_held: bool = True
+    move_id: str = ""
+    gender: str = ""
+    switch: str = ""
+    day_part: str = ""
+    party_species_id: str = ""
+    condition: str = ""
+    moment: str = "battle"
+    weight: float = 0.0
+
+    WORDS = (
+        "item_id", "held_item_id", "move_id", "gender", "switch", "day_part",
+        "party_species_id", "condition",
+    )  # fmt: skip
 
     def __post_init__(self):
-        object.__setattr__(self, "to_species_id", _text(self.to_species_id, "to_species_id"))
-        object.__setattr__(self, "min_level", max(0, int(self.min_level)))
-        object.__setattr__(self, "min_affinity", max(0.0, float(self.min_affinity)))
-        object.__setattr__(self, "item_id", _text(self.item_id, "item_id", required=False))
+        s = object.__setattr__
+        s(self, "to_species_id", _text(self.to_species_id, "to_species_id"))
+        s(self, "min_level", max(0, int(self.min_level)))
+        s(self, "min_affinity", max(0.0, float(self.min_affinity)))
+        for name in self.WORDS:
+            s(self, name, _text(getattr(self, name), name, required=False))
+        if self.gender and self.gender not in GENDERS:
+            raise ValueError(f"gender must be one of {GENDERS}")
+        if self.moment not in EVOLUTION_MOMENTS:
+            raise ValueError(f"moment must be one of {EVOLUTION_MOMENTS}")
+        if self.condition:
+            check_expression(self.condition, ("self",))
+        s(self, "weight", max(0.0, float(self.weight)))
 
     def to_data(self):
-        return {
-            "to_species_id": self.to_species_id,
-            **({"min_level": self.min_level} if self.min_level else {}),
-            **({"min_affinity": self.min_affinity} if self.min_affinity else {}),
-            **({"item_id": self.item_id} if self.item_id else {}),
-            **({"consume_item": False} if not self.consume_item else {}),
-            **({"automatic": False} if not self.automatic else {}),
-        }
+        data = {"to_species_id": self.to_species_id}
+        for name, usual in self.USUAL.items():
+            value = getattr(self, name)
+            if value != usual:
+                data[name] = value
+        return data
 
     @classmethod
     def from_data(cls, data):
         return cls(
-            data["to_species_id"],
-            data.get("min_level", 0),
-            data.get("min_affinity", 0.0),
-            data.get("item_id", ""),
-            data.get("consume_item", True),
-            data.get("automatic", True),
+            data["to_species_id"], **{k: data.get(k, usual) for k, usual in cls.USUAL.items()}
         )
+
+
+PetEvolution.USUAL = {  # every setting but the target, with what it is when not written
+    f.name: f.default for f in fields(PetEvolution) if f.name != "to_species_id"
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +143,17 @@ def _numbers(values, label):
             raise ValueError(f"{label} {key} must be finite")
         result[key] = value
     return result
+
+
+def _names(values):
+    return tuple(dict.fromkeys(str(x).strip() for x in values or () if str(x or "").strip()))
+
+
+def _share(value, label):
+    value = float(value)
+    if not 0.0 <= value <= 1.0:
+        raise ValueError(f"{label} must be between 0 and 1")
+    return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,6 +318,25 @@ class PetSpeciesDefinition:
     back_visual_profile_id: str = ""
     teachable: tuple = ()  # abilities an item tagged ``teaches:<ability>`` can teach it
     description: str = ""  # what the player reads about it (the summary's first page)
+    # gender: "none", "mixed" (``female_share`` of them are female), or always one
+    gender: str = "none"
+    female_share: float = 0.5
+    # passives one of which each creature is born with (``PetRecord.trait_id``): its stat
+    # changes, properties and triggers count in battle
+    traits: tuple = ()
+    effort_yield: dict = None  # what beating one adds to the winners' effort, by stat
+    # what a wild one may hold: ({"item_id", "chance"}, ...), tried in order
+    wild_items: tuple = ()
+    # pictures of the rare variant (``PetRules.variant_chance``); empty: the usual ones
+    variant_visual_profile_id: str = ""
+    variant_back_visual_profile_id: str = ""
+    # eggs: two of one group have young (a creature of no group has none); what hatches
+    # (empty: the mother's own species), after how many steps, and moves the young may take
+    # from a parent that knows them
+    breeding_groups: tuple = ()
+    egg_species_id: str = ""
+    hatch_steps: int = 0
+    egg_moves: tuple = ()
 
     def __init__(
         self,
@@ -295,6 +364,17 @@ class PetSpeciesDefinition:
         back_visual_profile_id="",
         teachable=(),
         description="",
+        gender="none",
+        female_share=0.5,
+        traits=(),
+        effort_yield=None,
+        wild_items=(),
+        variant_visual_profile_id="",
+        variant_back_visual_profile_id="",
+        breeding_groups=(),
+        egg_species_id="",
+        hatch_steps=0,
+        egg_moves=(),
     ):
         species_id = _text(species_id, "species_id")
         max_level, exp_base = int(max_level), float(exp_base)
@@ -355,6 +435,44 @@ class PetSpeciesDefinition:
             _text(back_visual_profile_id, "back visual", required=False),
         )
         object.__setattr__(self, "description", str(description or ""))
+        if str(gender) not in SPECIES_GENDERS:
+            raise ValueError(f"gender must be one of {SPECIES_GENDERS}")
+        object.__setattr__(self, "gender", str(gender))
+        object.__setattr__(self, "female_share", _share(female_share, "female_share"))
+        object.__setattr__(self, "traits", _names(traits))
+        object.__setattr__(self, "effort_yield", _numbers(effort_yield, "effort"))
+        rows = []
+        for row in wild_items:
+            item_id = _text(row.get("item_id"), "wild item", required=False)
+            if item_id:
+                rows.append(
+                    {"item_id": item_id, "chance": _share(row.get("chance", 1.0), "chance")}
+                )
+        object.__setattr__(self, "wild_items", tuple(rows))
+        for name, value in (
+            ("variant_visual_profile_id", variant_visual_profile_id),
+            ("variant_back_visual_profile_id", variant_back_visual_profile_id),
+            ("egg_species_id", egg_species_id),
+        ):
+            object.__setattr__(self, name, _text(value, name, required=False))
+        object.__setattr__(self, "breeding_groups", _names(breeding_groups))
+        object.__setattr__(self, "hatch_steps", max(0, int(hatch_steps)))
+        object.__setattr__(self, "egg_moves", _names(egg_moves))
+
+    def roll_gender(self, rng):
+        """The gender of a new one ("" for a species without)."""
+        if self.gender in GENDERS:
+            return self.gender
+        if self.gender == "none":
+            return ""
+        return "female" if rng.random() < self.female_share else "male"
+
+    def roll_wild_item(self, rng):
+        """What a wild one holds (``wild_items``, each tried in turn), or ""."""
+        for row in self.wild_items:
+            if rng.random() < row["chance"]:
+                return row["item_id"]
+        return ""
 
     def resources_at(self, level, genes=None, formulas=None):
         """Resource maximums when the pet fights as a unit: ``resources[name]``, or the pet stat
@@ -452,6 +570,25 @@ class PetSpeciesDefinition:
             ),
             **({"teachable": list(self.teachable)} if self.teachable else {}),
             **({"description": self.description} if self.description else {}),
+            **({"gender": self.gender} if self.gender != "none" else {}),
+            **({"female_share": self.female_share} if self.female_share != 0.5 else {}),
+            **({"effort_yield": dict(self.effort_yield)} if self.effort_yield else {}),
+            **({"wild_items": [dict(x) for x in self.wild_items]} if self.wild_items else {}),
+            **{
+                name: list(getattr(self, name))
+                for name in ("traits", "breeding_groups", "egg_moves")
+                if getattr(self, name)
+            },
+            **{
+                name: getattr(self, name)
+                for name in (
+                    "variant_visual_profile_id",
+                    "variant_back_visual_profile_id",
+                    "egg_species_id",
+                    "hatch_steps",
+                )
+                if getattr(self, name)
+            },
         }
 
     @classmethod
@@ -482,6 +619,17 @@ class PetSpeciesDefinition:
             back_visual_profile_id=data.get("back_visual_profile_id", ""),
             teachable=data.get("teachable", ()),
             description=data.get("description", ""),
+            gender=data.get("gender", "none"),
+            female_share=data.get("female_share", 0.5),
+            traits=data.get("traits", ()),
+            effort_yield=data.get("effort_yield"),
+            wild_items=data.get("wild_items", ()),
+            variant_visual_profile_id=data.get("variant_visual_profile_id", ""),
+            variant_back_visual_profile_id=data.get("variant_back_visual_profile_id", ""),
+            breeding_groups=data.get("breeding_groups", ()),
+            egg_species_id=data.get("egg_species_id", ""),
+            hatch_steps=data.get("hatch_steps", 0),
+            egg_moves=data.get("egg_moves", ()),
         )
 
 
@@ -494,7 +642,14 @@ class PetRecord:
     states still on it: a poison that lasts), ``moves`` (the abilities it knows now; empty =
     whatever its species taught it by its level), ``pp`` (uses left of each move with
     ``AbilityDefinition.max_uses``; absent = full), ``held_item_id`` and ``genes`` (its own
-    numbers for the stat formulas: ``iv.attack``, ``nature.speed``...)."""
+    numbers for the stat formulas: ``iv.attack``, ``nature.speed``...).
+
+    Born with it and kept for life: ``gender`` ("" for a species without), ``trait_id`` (one of
+    its species' ``traits``), ``variant`` (the rare look) and who raised it: ``owner`` ("" =
+    the player) and ``met`` (where it joined, in words). ``egg_steps`` above 0 is an egg: so
+    many steps until it hatches. ``box`` is its box in storage;
+    ``kept_at`` the nursery or minder it was left with (it is then in neither the party nor
+    storage)."""
 
     instance_id: str
     species_id: str
@@ -508,6 +663,19 @@ class PetRecord:
     pp: dict = None
     held_item_id: str = ""
     genes: dict = None
+    gender: str = ""
+    trait_id: str = ""
+    variant: bool = False
+    owner: str = ""
+    met: str = ""
+    egg_steps: int = 0
+    box: int = 0
+    kept_at: str = ""
+
+    KEPT = {  # the later fields, each left out of the data while it is this
+        "gender": "", "trait_id": "", "variant": False, "owner": "", "met": "", "egg_steps": 0,
+        "box": 0, "kept_at": "",
+    }  # fmt: skip
 
     def __post_init__(self):
         self.instance_id = _text(self.instance_id, "instance_id")
@@ -522,6 +690,15 @@ class PetRecord:
         self.pp = {k: max(0, int(v)) for k, v in dict(self.pp or {}).items() if str(k)}
         self.held_item_id = str(self.held_item_id or "").strip()
         self.genes = _numbers(self.genes, "gene")
+        for name in ("gender", "trait_id", "owner", "met", "kept_at"):
+            setattr(self, name, str(getattr(self, name) or "").strip())
+        self.variant = bool(self.variant)
+        self.egg_steps = max(0, int(self.egg_steps))
+        self.box = max(0, int(self.box))
+
+    @property
+    def is_egg(self):
+        return self.egg_steps > 0
 
     def known_moves(self, species, max_moves=0):
         """The abilities the pet can use: its own ``moves`` when set, else what its species
@@ -541,14 +718,44 @@ class PetRecord:
         self.affinity = max(0.0, min(species.max_affinity, before + float(amount)))
         return self.affinity - before
 
-    def evolution_for(self, species, *, item_id=""):
-        """The first evolution whose conditions hold (``item_id`` is the item being used)."""
-        for evolution in species.evolutions:
-            if evolution.item_id and evolution.item_id != item_id:
-                continue
-            if self.level >= evolution.min_level and self.affinity >= evolution.min_affinity:
+    def evolution_for(self, species, *, item_id="", moment="battle", allows=None):
+        """The evolution whose conditions hold (``item_id`` is the item being used): the first
+        of the list, or one picked by ``weight``. ``allows(evolution)`` answers for what the
+        creature cannot know by itself (a switch, the hour, the party, its stats); without it
+        an evolution that asks for such a thing does not hold."""
+        if self.is_egg:
+            return None
+        fitting = [
+            e
+            for e in species.evolutions
+            if e.moment == moment and self._fits(e, species, item_id, allows)
+        ]
+        weighted = [e for e in fitting if e.weight > 0]
+        if not fitting or not weighted or fitting[0].weight <= 0:
+            return fitting[0] if fitting else None
+        roll = random.Random(f"{self.instance_id}:evolution").random()
+        roll *= sum(e.weight for e in weighted)
+        for evolution in weighted:
+            roll -= evolution.weight
+            if roll < 0:
                 return evolution
-        return None
+        return weighted[-1]
+
+    def _fits(self, evolution, species, item_id, allows):
+        e = evolution
+        if e.item_id and e.item_id != item_id:
+            return False
+        if self.level < e.min_level or self.affinity < e.min_affinity:
+            return False
+        if e.held_item_id and e.held_item_id != self.held_item_id:
+            return False
+        if e.gender and e.gender != self.gender:
+            return False
+        if e.move_id and e.move_id not in self.known_moves(species):
+            return False
+        if e.switch or e.day_part or e.party_species_id or e.condition:
+            return allows is not None and bool(allows(e))
+        return True
 
     def evolve(self, evolution):
         """Become ``evolution.to_species_id`` (nickname, level, affinity and experience stay)."""
@@ -588,6 +795,7 @@ class PetRecord:
             **({"pp": dict(sorted(self.pp.items()))} if self.pp else {}),
             **({"held_item_id": self.held_item_id} if self.held_item_id else {}),
             **({"genes": dict(sorted(self.genes.items()))} if self.genes else {}),
+            **{k: getattr(self, k) for k, usual in self.KEPT.items() if getattr(self, k) != usual},
         }
 
     @classmethod
@@ -605,6 +813,7 @@ class PetRecord:
             data.get("pp"),
             data.get("held_item_id", ""),
             data.get("genes"),
+            **{k: data.get(k, usual) for k, usual in cls.KEPT.items()},
         )
 
 
@@ -642,6 +851,34 @@ class PetRules:
       a wild one) rolls a whole number in the range for each species stat
       (``<prefix>.<stat>``); ``gene_sets``: prefix -> a list of ``{stat: number}`` sets, one
       picked at random per creature (a "nature": which stats it favours).
+    - ``evolution_asks``: a creature about to evolve asks first and the player may stop it
+      (it asks again after its next level or battle); off = it just evolves.
+    - ``variant_chance``: how often a new creature has the rare look (0-1).
+    - ``effort_gene``: what beaten foes train (their species' ``effort_yield``), kept in the
+      genes ``<prefix>.<stat>`` up to ``effort_per_stat`` each and ``effort_total`` together
+      (0 = no limit); empty = no effort.
+    - affinity besides a species' own per battle: ``affinity_level_up``, ``affinity_fainted``
+      (usually below 0) and ``affinity_steps`` (one point every so many steps; 0 = never).
+    - ``exp_trainer_scale`` (foes of a trainer's battle), ``exp_outsider_scale`` (creatures
+      with another ``owner``) multiply experience; a creature that holds an item with the
+      property ``exp_share_tag`` gets a share though it did not fight. Those that fell learn
+      too unless ``exp_fainted`` is off; with ``exp_per_foe`` each foe's points go to those
+      that stood against that one.
+    - ``obedience``: rows ``{"switch", "level"}``: creatures above the highest level whose
+      switch is on (a row without a switch always counts) may refuse a command with
+      ``disobey_chance``; no rows = all obey. ``obey_outsiders_only``: only creatures with
+      another owner.
+    - ``step_states``: rows ``{"state_id", "steps", "amount", "can_faint"}``: what a lasting
+      state takes of the knockout resource every so many steps in the field.
+    - eggs: every ``egg_steps`` steps two creatures left together have an egg with
+      ``egg_chance``; ``breeds_with_any`` is the group that has young with every other group
+      (the other one's species hatches); ``inherited_genes`` of the young's rolled numbers come
+      from a parent; ``egg_hatch_steps`` is for species without their own; ``egg_level`` is the
+      level it hatches at.
+    - ``box_count`` / ``box_size``: storage in numbered boxes (0 = one without end).
+    - ``lead_passives``: rows ``{"passive_id", "encounter_scale", "egg_scale"}``: what a trait
+      or held item of the party's first creature does while walking (how often something wild
+      comes, how fast eggs hatch).
     """
 
     rules_id: str
@@ -661,6 +898,41 @@ class PetRules:
     out_of_uses_ability: str = ""
     gene_ranges: dict = None
     gene_sets: dict = None
+    evolution_asks: bool = False
+    variant_chance: float = 0.0
+    effort_gene: str = ""
+    effort_per_stat: int = 0
+    effort_total: int = 0
+    affinity_level_up: float = 0.0
+    affinity_fainted: float = 0.0
+    affinity_steps: int = 0
+    exp_trainer_scale: float = 1.0
+    exp_outsider_scale: float = 1.0
+    exp_share_tag: str = ""
+    exp_fainted: bool = True
+    exp_per_foe: bool = False
+    obedience: tuple = ()
+    obey_outsiders_only: bool = True
+    disobey_chance: float = 0.5
+    step_states: tuple = ()
+    egg_steps: int = 256
+    egg_chance: float = 0.5
+    breeds_with_any: str = ""
+    inherited_genes: int = 0
+    egg_hatch_steps: int = 2560
+    egg_level: int = 1
+    box_count: int = 0
+    box_size: int = 0
+    lead_passives: tuple = ()
+
+    LATER = (  # the settings from evolution_asks on: left out of the data while at their default
+        "evolution_asks", "variant_chance", "effort_gene", "effort_per_stat", "effort_total",
+        "affinity_level_up", "affinity_fainted", "affinity_steps", "exp_trainer_scale",
+        "exp_outsider_scale", "exp_share_tag", "obedience", "obey_outsiders_only",
+        "disobey_chance", "step_states", "egg_steps", "egg_chance", "breeds_with_any",
+        "inherited_genes", "egg_hatch_steps", "egg_level", "box_count", "box_size",
+        "lead_passives", "exp_fainted", "exp_per_foe",
+    )  # fmt: skip
 
     def __init__(
         self,
@@ -682,6 +954,7 @@ class PetRules:
         gene_ranges=None,
         gene_sets=None,
         out_of_uses_ability="",
+        **later,
     ):
         s = object.__setattr__
         s(self, "out_of_uses_ability", _text(out_of_uses_ability, "ability", required=False))
@@ -733,6 +1006,53 @@ class PetRules:
                 _numbers(v, f"gene set {name}") for v in tuple(values)
             )
         s(self, "gene_sets", sets)
+        unknown = set(later) - set(self.LATER)
+        if unknown:
+            raise TypeError(f"unknown pet rules: {', '.join(sorted(unknown))}")
+        for name, usual in self._later_defaults():
+            s(self, name, self._checked(name, later.get(name, usual), usual))
+
+    @classmethod
+    def _later_defaults(cls):
+        return [(f.name, f.default) for f in fields(cls) if f.name in cls.LATER]
+
+    @staticmethod
+    def _checked(name, value, usual):
+        """One of the ``LATER`` settings as its kind, refused when it makes no sense."""
+        if name == "obedience":
+            return tuple(
+                {"switch": str(r.get("switch") or "").strip(), "level": max(0, int(r["level"]))}
+                for r in value or ()
+            )
+        if name == "lead_passives":
+            return tuple(
+                {
+                    "passive_id": _text(r.get("passive_id"), "passive"),
+                    "encounter_scale": max(0.0, float(r.get("encounter_scale", 1.0))),
+                    "egg_scale": max(0.0, float(r.get("egg_scale", 1.0))),
+                }
+                for r in value or ()
+            )
+        if name == "step_states":
+            return tuple(
+                {
+                    "state_id": _text(r.get("state_id"), "step state"),
+                    "steps": max(1, int(r.get("steps", 4))),
+                    "amount": max(0.0, float(r.get("amount", 1.0))),
+                    "can_faint": bool(r.get("can_faint", True)),
+                }
+                for r in value or ()
+            )
+        if isinstance(usual, bool):
+            return bool(value)
+        if isinstance(usual, str):
+            return str(value or "").strip()
+        if name in ("variant_chance", "disobey_chance", "egg_chance"):
+            return _share(value, name)
+        value = type(usual)(value)
+        if not isfinite(value) or (value < 0 and not name.startswith("affinity_")):
+            raise ValueError(f"{name} must be >= 0")
+        return value
 
     def roll_genes(self, stat_names, rng):
         """A new creature's genes: one roll per stat for each ``gene_ranges`` prefix and one
@@ -784,6 +1104,11 @@ class PetRules:
                 if self.gene_sets
                 else {}
             ),
+            **{
+                name: [dict(x) for x in value] if isinstance(value, tuple) else value
+                for name, usual in self._later_defaults()
+                if (value := getattr(self, name)) != usual
+            },
         }
 
     @classmethod
@@ -808,6 +1133,7 @@ class PetRules:
             gene_ranges=data.get("gene_ranges"),
             gene_sets=data.get("gene_sets"),
             out_of_uses_ability=data.get("out_of_uses_ability", ""),
+            **{name: data[name] for name in cls.LATER if name in data},
         )
 
 

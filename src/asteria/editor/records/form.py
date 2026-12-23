@@ -68,6 +68,7 @@ from asteria.editor.records.form_shapes import (
     paired_keys,
     parse_numbers,
     pool_amount,
+    word_choices,
 )
 from asteria.editor.records.form_tables import AmountTable, NumberMatrix, PairedNumbers, TextTable
 from asteria.editor.records.vocabulary import (
@@ -573,9 +574,10 @@ class RecordForm(QScrollArea):
             return picker
         formula = formula_names(data, skey)
         if formula is not None and (isinstance(value, str) or value is None):
-            from asteria.editor.records.formula_field import FormulaField
+            from asteria.editor.records.formula_field import ALWAYS, NEVER, OTHERS, FormulaField
 
-            field = FormulaField(formula, self.vocabulary)
+            empty = {"condition": ALWAYS, "foe_flee": NEVER}.get(key, OTHERS)
+            field = FormulaField(formula, self.vocabulary, empty=empty)
             field.setText(value or "")
             # a formula that does not parse, or reads a stat Game Systems ▸ Stats does not
             # declare, is shown and not applied: the record keeps its last good one (D94)
@@ -585,6 +587,14 @@ class RecordForm(QScrollArea):
             # a pose names one of the sheet's animations: offer them, in words
             picker = Picker(self.vocabulary.choices("clips"), value or "", allow_none=True)
             picker.picked.connect(lambda p=picker: self._set(data, key, p.value()))
+            return picker
+        worded = word_choices(data, skey) if isinstance(value, str) or value is None else None
+        if worded is not None:
+            choices, may_be_empty = worded
+            if value and value not in {c.value for c in choices}:  # a word of the project's own
+                choices = [*choices, Choice(str(value), words(str(value)))]
+            picker = Picker(choices, value or "", allow_none=may_be_empty)
+            picker.picked.connect(lambda p=picker: self._set(data, key, p.value() or ""))
             return picker
         if isinstance(value, str) or value is None:
             if source is not None or skey in self.field_choices:

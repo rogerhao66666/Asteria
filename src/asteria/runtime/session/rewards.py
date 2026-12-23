@@ -146,6 +146,7 @@ class RewardsMixin:
             raise GameSessionError("no active battle")
         if self.active_enemy_ids():
             raise GameSessionError("encounter is not defeated")
+        self._settle_moves()
         self._write_battle_heroes_to_save()
         db = self.project.rpg_database
         reward_runtime = RewardRuntime(

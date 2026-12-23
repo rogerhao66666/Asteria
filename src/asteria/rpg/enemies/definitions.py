@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from asteria.core.values import finite, lower_id_set, required_id
 from asteria.gameplay import ResourcePool, StatBlock, TagSet
+from asteria.gameplay.expressions import check_expression
 from asteria.rpg.enemies.encounter_parts import EncounterItem, EncounterPhase
 
 
@@ -219,7 +220,9 @@ class EncounterMember:
     ``level_max`` when set, rolled per creature) with the species' moves (or ``moves``) and
     ``genes`` - a wild creature or a trainer's team member. ``reserve`` members wait on the
     bench and come in when a stage slot of their side empties (PetRules.battle_slots).
-    ``nickname``: a name of its own for a creature (empty: its species' name)."""
+    ``nickname``: a name of its own for a creature (empty: its species' name).
+    ``held_item_id``, ``gender`` and ``trait_id``: what a creature holds and is (empty: rolled
+    as its species says); ``variant``: it surely has the rare look."""
 
     enemy_id: str
     count: int = 1
@@ -231,10 +234,18 @@ class EncounterMember:
     moves: tuple = ()
     genes: dict = None
     nickname: str = ""
+    held_item_id: str = ""
+    gender: str = ""
+    trait_id: str = ""
+    variant: bool = False
 
     OPTIONAL_DATA = {
         "pet_species_id": "",
         "nickname": "",
+        "held_item_id": "",
+        "gender": "",
+        "trait_id": "",
+        "variant": False,
         "level": 1,
         "level_max": 0,
         "reserve": False,
@@ -255,6 +266,10 @@ class EncounterMember:
         moves=(),
         genes=None,
         nickname="",
+        held_item_id="",
+        gender="",
+        trait_id="",
+        variant=False,
     ):
         count = int(count)
         weight = finite(weight, "weight")
@@ -279,6 +294,13 @@ class EncounterMember:
         genes = {str(k): finite(v, "gene") for k, v in dict(genes or {}).items() if str(k)}
         object.__setattr__(self, "genes", genes)
         object.__setattr__(self, "nickname", str(nickname or "").strip())
+        gender = str(gender or "").strip()
+        if gender not in ("", "female", "male"):
+            raise ValueError("gender must be female, male or empty")
+        object.__setattr__(self, "gender", gender)
+        object.__setattr__(self, "held_item_id", str(held_item_id or "").strip())
+        object.__setattr__(self, "trait_id", str(trait_id or "").strip())
+        object.__setattr__(self, "variant", bool(variant))
 
     @property
     def kind_id(self):
@@ -297,6 +319,11 @@ class EncounterMember:
             **({"moves": list(self.moves)} if self.moves else {}),
             **({"genes": dict(sorted(self.genes.items()))} if self.genes else {}),
             **({"nickname": self.nickname} if self.nickname else {}),
+            **{
+                name: getattr(self, name)
+                for name in ("held_item_id", "gender", "trait_id", "variant")
+                if getattr(self, name)
+            },
         }
 
     @classmethod
@@ -318,7 +345,13 @@ class EncounterDefinition:
     fight can be two against two, one against two or two against one; ``guests`` fight beside
     the player for this battle only, played by the game (each takes one of the side's places),
     sent out by ``guest_name`` when it is set;
-    ``foe_items`` the foes may use; ``battle_phases``, the fight's turning points."""
+    ``foe_items`` the foes may use; ``battle_phases``, the fight's turning points.
+
+    For a preserve where nobody sends a creature out: ``stand_in_species_id`` fights in the
+    player's place (its moves are what can be thrown, its back picture is the player),
+    ``usable_items`` are the only items of the bag at hand there (none listed: all), and
+    ``foe_flee`` is the chance, as an expression (``source`` the foe, ``target`` who faces it,
+    ``rounds``), that a wild foe is gone when its turn comes."""
 
     encounter_id: str
     members: tuple[EncounterMember, ...]
@@ -329,8 +362,14 @@ class EncounterDefinition:
     guest_name: str = ""
     foe_items: tuple[EncounterItem, ...] = ()
     battle_phases: tuple[EncounterPhase, ...] = ()
+    stand_in_species_id: str = ""
+    usable_items: tuple[str, ...] = ()
+    foe_flee: str = ""
 
     OPTIONAL_DATA = {
+        "stand_in_species_id": "",
+        "usable_items": [],
+        "foe_flee": "",
         "hero_slots": 0,
         "foe_slots": 0,
         "guests": [],
@@ -357,6 +396,9 @@ class EncounterDefinition:
         guest_name="",
         foe_items=(),
         battle_phases=(),
+        stand_in_species_id="",
+        usable_items=(),
+        foe_flee="",
     ):
         members = tuple(members)
         if not members:
@@ -382,6 +424,13 @@ class EncounterDefinition:
         if len({phase.phase_id for phase in phases}) != len(phases):
             raise ValueError("duplicate battle phase_id")
         s(self, "battle_phases", phases)
+        s(self, "stand_in_species_id", str(stand_in_species_id or "").strip())
+        items = dict.fromkeys(str(x).strip() for x in usable_items or () if str(x).strip())
+        s(self, "usable_items", tuple(items))
+        foe_flee = str(foe_flee or "").strip()
+        if foe_flee:
+            check_expression(foe_flee, ("source", "target", "rounds"))
+        s(self, "foe_flee", foe_flee)
 
     def to_data(self):
         return {
@@ -400,6 +449,13 @@ class EncounterDefinition:
                 if self.battle_phases
                 else {}
             ),
+            **(
+                {"stand_in_species_id": self.stand_in_species_id}
+                if self.stand_in_species_id
+                else {}
+            ),
+            **({"usable_items": list(self.usable_items)} if self.usable_items else {}),
+            **({"foe_flee": self.foe_flee} if self.foe_flee else {}),
         }
 
     @classmethod
@@ -416,6 +472,9 @@ class EncounterDefinition:
             guest_name=data.get("guest_name", ""),
             foe_items=[EncounterItem.from_data(x) for x in data.get("foe_items") or ()],
             battle_phases=[EncounterPhase.from_data(x) for x in data.get("battle_phases") or ()],
+            stand_in_species_id=data.get("stand_in_species_id", ""),
+            usable_items=data.get("usable_items", ()),
+            foe_flee=data.get("foe_flee", ""),
         )
 
 

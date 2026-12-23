@@ -238,6 +238,17 @@ def _clean_forms(forms):
     return tuple(clean)
 
 
+# who an ability's ``apply_states`` entry goes to; a side keeps the state for whoever stands
+# there, comes in later included
+STATE_RECEIVERS = ("self", "targets", "allies", "own_side", "foe_side")
+MOVE_CHOICES = {
+    "switches": ("", "user", "target"),
+    "calls": ("", "any_move", "own_moves", "party_moves", "target_last", "last_used"),
+    "copies": ("", "move", "move_for_good", "form"),
+    "held_item": ("", "take", "remove", "swap"),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class AbilityDefinition:
     ability_id: str
@@ -335,7 +346,44 @@ class AbilityDefinition:
     # how many times it strikes in one use, by weight: {2: 3, 3: 3, 4: 1, 5: 1} - one count
     # is rolled each use ({} = once). Written only when set.
     hit_counts: dict = None
+    # a change of creature the ability brings once it landed: "user" (its user goes back and
+    # another comes in: the player picks whom), "target" (what it hit is sent away and another
+    # of that side is dragged in; alone in the wild, the battle ends); "" = none.
+    # switch_keeps: the one coming in takes over the counters (stat stages) and the states that
+    # last only for the battle
+    switches: str = ""
+    switch_keeps: bool = False
+    # it becomes another ability, picked when it is used: "any_move" (any move a creature of
+    # the project can learn), "own_moves" (another move of its user), "party_moves" (a move of
+    # its user's waiting companions), "target_last" (what the target used last), "last_used"
+    # (what anyone used last). calls_except: never an ability with one of these properties
+    calls: str = ""
+    calls_except: tuple = ()
+    # what its user takes over from the target: "move" (the move the target used last stands in
+    # for this one until the battle ends), "move_for_good" (from now on), "form" (its species'
+    # look, stats, properties, counters and moves, until it leaves the stage)
+    copies: str = ""
+    # the item the target holds: "take" (the user holds it now), "remove" (gone until the
+    # battle ends), "swap" (the two change items); a creature with the property "keeps_item"
+    # never loses its own
+    held_item: str = ""
+    # another ability strikes the place it was aimed at so many rounds later, whoever stands
+    # there then (a blow foreseen, a wish)
+    later_ability: str = ""
+    later_rounds: int = 0
+    # aimed at a creature that is being called back it strikes first, with this strength
+    # (2 = twice as hard); 0 = it waits for its turn like any other
+    strikes_leaving: float = 0.0
     OPTIONAL_DATA = {
+        "switches": "",
+        "switch_keeps": False,
+        "calls": "",
+        "calls_except": [],
+        "copies": "",
+        "held_item": "",
+        "later_ability": "",
+        "later_rounds": 0,
+        "strikes_leaving": 0.0,
         "priority": 0,
         "drain": 0.0,
         "recoil": 0.0,
@@ -405,6 +453,15 @@ class AbilityDefinition:
         drain=0.0,
         recoil=0.0,
         hit_counts=None,
+        switches="",
+        switch_keeps=False,
+        calls="",
+        calls_except=(),
+        copies="",
+        held_item="",
+        later_ability="",
+        later_rounds=0,
+        strikes_leaving=0.0,
     ):
         ability_id = str(ability_id).strip()
         if not ability_id:
@@ -493,8 +550,8 @@ class AbilityDefinition:
             entry = dict(entry)
             if not str(entry.get("state", "")).strip():
                 raise ValueError("apply_states entries need a state")
-            if entry.get("to", "targets") not in ("self", "targets", "allies"):
-                raise ValueError('apply_states "to" must be self, targets or allies')
+            if entry.get("to", "targets") not in STATE_RECEIVERS:
+                raise ValueError(f'apply_states "to" must be one of {STATE_RECEIVERS}')
             clean = {
                 "state": str(entry["state"]),
                 "to": entry.get("to", "targets"),
@@ -564,6 +621,28 @@ class AbilityDefinition:
         object.__setattr__(self, "hit_counts", dict(sorted(counts.items())))
         object.__setattr__(self, "menu_category", str(menu_category or "").strip())
         object.__setattr__(self, "input_workflow", str(input_workflow or "").strip())
+        for name, value in (
+            ("switches", switches),
+            ("calls", calls),
+            ("copies", copies),
+            ("held_item", held_item),
+        ):
+            value = str(value or "").strip()
+            if value not in MOVE_CHOICES[name]:
+                raise ValueError(f"{name} must be one of {MOVE_CHOICES[name]}")
+            object.__setattr__(self, name, value)
+        object.__setattr__(self, "switch_keeps", bool(switch_keeps))
+        object.__setattr__(
+            self, "calls_except", tuple(sorted({normalize_tag(x) for x in calls_except or ()}))
+        )
+        object.__setattr__(self, "later_ability", str(later_ability or "").strip())
+        if int(later_rounds) < 0:
+            raise ValueError("later_rounds must be >= 0")
+        object.__setattr__(self, "later_rounds", int(later_rounds))
+        strikes_leaving = float(strikes_leaving)
+        if not isfinite(strikes_leaving) or strikes_leaving < 0:
+            raise ValueError("strikes_leaving must be >= 0")
+        object.__setattr__(self, "strikes_leaving", strikes_leaving)
 
     def to_data(self):
         return {
@@ -618,6 +697,15 @@ class AbilityDefinition:
             ),
             **({"menu_category": self.menu_category} if self.menu_category else {}),
             **({"input_workflow": self.input_workflow} if self.input_workflow else {}),
+            **({"switches": self.switches} if self.switches else {}),
+            **({"switch_keeps": True} if self.switch_keeps else {}),
+            **({"calls": self.calls} if self.calls else {}),
+            **({"calls_except": list(self.calls_except)} if self.calls_except else {}),
+            **({"copies": self.copies} if self.copies else {}),
+            **({"held_item": self.held_item} if self.held_item else {}),
+            **({"later_ability": self.later_ability} if self.later_ability else {}),
+            **({"later_rounds": self.later_rounds} if self.later_rounds else {}),
+            **({"strikes_leaving": self.strikes_leaving} if self.strikes_leaving else {}),
         }
 
     @classmethod
@@ -676,6 +764,15 @@ class AbilityDefinition:
             hit_counts=data.get("hit_counts"),
             menu_category=data.get("menu_category", ""),
             input_workflow=data.get("input_workflow", ""),
+            switches=data.get("switches", ""),
+            switch_keeps=data.get("switch_keeps", False),
+            calls=data.get("calls", ""),
+            calls_except=data.get("calls_except", ()),
+            copies=data.get("copies", ""),
+            held_item=data.get("held_item", ""),
+            later_ability=data.get("later_ability", ""),
+            later_rounds=data.get("later_rounds", 0),
+            strikes_leaving=data.get("strikes_leaving", 0.0),
         )
 
 

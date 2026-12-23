@@ -7,6 +7,10 @@ abilities send out), R renames it (type, Enter keeps, Esc cancels), E evolves it
 Under the project's Pet Rules the screen has two columns, **Party** and **Storage** (when the
 rules keep storage): Left / Right move between them and Enter moves the highlighted pet to the
 other column (the party keeps at most ``party_size``, and never loses its last standing one).
+Storage in numbered boxes (``box_count`` / ``box_size``) shows one box at a time: Left / Right
+go on through the boxes, and what leaves the party goes into the box shown.
+F puts a party creature first, H gives it an item of the bag to hold (or takes the one it has
+back), X lets a creature go for good after asking.
 Each row also shows the pet's current health and moves. Everything comes from the project's
 pet species and the save; nothing here knows a game.
 """
@@ -14,6 +18,8 @@ pet species and the save; nothing here knows a game.
 from __future__ import annotations
 
 from asteria.rpg.text.built_in_text import translated
+from asteria.runtime.creature.battle_style import GENDER_COLOURS, GENDER_MARKS
+from asteria.runtime.session.support import GameSessionError
 
 MUTED, TITLE, GOOD = (150, 160, 180), (255, 220, 124), (130, 230, 150)
 HEALTH, HEALTH_BG = (90, 203, 130), (48, 53, 66)
@@ -33,6 +39,10 @@ class PetsScreen:
         self._text_events = False  # the window sends TEXTINPUT: KEYDOWN letters are not text
         self.message, self.message_left = "", 0.0
         self.column = "storage" if storage and self.two_columns() else "party"
+        self.box = 0  # the storage box shown
+        self.asking = None  # the creature about to be let go, while the question stands
+        self.giving = None  # (creature, [item ids]) while an item is picked for it to hold
+        self.item_index = 0
 
     @property
     def game(self):
@@ -45,7 +55,19 @@ class PetsScreen:
     def pets(self):
         if not self.two_columns():
             return self.game.pets()
-        return self.game.party_pets() if self.column == "party" else self.game.stored_pets()
+        return self.game.party_pets() if self.column == "party" else self._stored()
+
+    def _stored(self):
+        return self.game.pets_in_box(self.box)
+
+    def _turn(self, step):
+        """Left / Right: the party, then the storage (box by box), round and round."""
+        boxes = self.game.pet_rules.box_count if self.game.boxed() else 1
+        at = (0 if self.column == "party" else self.box + 1) + step
+        at %= boxes + 1
+        self.column, self.index = ("party" if at == 0 else "storage"), 0
+        if at:
+            self.box = at - 1
 
     def selected(self):
         pets = self.pets()
@@ -62,14 +84,20 @@ class PetsScreen:
             self._typing(events)
             return
         inp = rt.input
+        if self.asking is not None:
+            self._answer(inp)
+            return
+        if self.giving is not None:
+            self._pick_item(inp)
+            return
         if inp.just_pressed("cancel"):
             self.closed = True
             return
-        if self.two_columns() and (
-            inp.just_pressed("move_left") or inp.just_pressed("move_right")
-        ):
-            self.column = "storage" if self.column == "party" else "party"
-            self.index = 0
+        if self.two_columns():
+            if inp.just_pressed("move_left"):
+                self._turn(-1)
+            if inp.just_pressed("move_right"):
+                self._turn(1)
         count = len(self.pets())
         if count:
             if inp.just_pressed("move_up"):
@@ -87,10 +115,72 @@ class PetsScreen:
                 name = self.game.pet_display(pet)
                 self._say(self.game.tr("pets.sent_out", "{name} will be sent out", name=name))
         for event in events:
-            if event.type == pg.KEYDOWN and event.key == pg.K_r:
+            if event.type != pg.KEYDOWN:
+                continue
+            if event.key == pg.K_r and not pet.is_egg:
                 self._start_renaming(pet)
-            if event.type == pg.KEYDOWN and event.key == pg.K_e:
+            elif event.key == pg.K_e:
                 self._evolve(pet)
+            elif event.key == pg.K_x:
+                self.asking = pet
+            elif event.key == pg.K_h:
+                self._hold(pet)
+            elif event.key == pg.K_f and self.two_columns() and self.column == "party":
+                order = [p.instance_id for p in self.game.party_pets()]
+                order.remove(pet.instance_id)
+                self.game.reorder_party_pets([pet.instance_id, *order])
+                self.index = 0
+
+    # -- letting go, holding ---------------------------------------------------------------------
+    def _answer(self, inp):
+        """Enter lets the creature go, Esc keeps it."""
+        pet, game = self.asking, self.game
+        if inp.just_pressed("cancel"):
+            self.asking = None
+        elif inp.just_pressed("confirm") or inp.just_pressed("interact"):
+            self.asking = None
+            name = game.pet_display(pet)
+            try:
+                game.release_pet(pet.instance_id)
+            except GameSessionError as exc:
+                self._say(translated(exc, game.tr))
+                return
+            self._say(game.tr("pets.released", "{name} was let go", name=name))
+            self.index = min(self.index, max(0, len(self.pets()) - 1))
+
+    def _hold(self, pet):
+        """H: the item it holds goes back to the bag, else one of the bag's is picked."""
+        game, items = self.game, self.game.project.rpg_database.items
+        if pet.is_egg:
+            self._say(game.tr("pets.egg_holds_nothing", "An egg can't hold an item"))
+            return
+        if pet.held_item_id:
+            item_id = game.take_held_item(pet.instance_id)
+            item = game.name_of(items.get(item_id), item_id)
+            self._say(game.tr("pets.took_item", "{item} went back to the bag", item=item))
+            return
+        inventory = game.save.rpg_state.inventory
+        rows = [i for i in inventory.item_ids() if i in items and "not_held" not in items[i].tags]
+        if rows:
+            self.giving, self.item_index = (pet, rows), 0
+        else:
+            self._say(game.tr("pets.nothing_to_hold", "The bag has nothing to hold"))
+
+    def _pick_item(self, inp):
+        pet, rows = self.giving
+        if inp.just_pressed("move_up"):
+            self.item_index = (self.item_index - 1) % len(rows)
+        if inp.just_pressed("move_down"):
+            self.item_index = (self.item_index + 1) % len(rows)
+        if inp.just_pressed("cancel"):
+            self.giving = None
+        elif inp.just_pressed("confirm") or inp.just_pressed("interact"):
+            self.giving, game = None, self.game
+            item_id = rows[self.item_index]
+            game.give_held_item(pet.instance_id, item_id)
+            item = game.name_of(game.project.rpg_database.items[item_id], item_id)
+            self._say(game.tr("pets.gave_item", "{name} holds the {item}", item=item,
+                              name=game.pet_display(pet)))  # fmt: skip
 
     def _move(self, pet):
         """Enter in the two-column screen: the pet crosses to the other column."""
@@ -99,7 +189,7 @@ class PetsScreen:
         name = game.pet_display(pet)
         try:
             if self.column == "party":
-                game.move_pet_to_storage(pet.instance_id)
+                game.move_pet_to_storage(pet.instance_id, self.box)
                 self._say(game.tr("pets.moved_out", "{name} goes into storage", name=name))
             else:
                 game.move_pet_to_party(pet.instance_id)
@@ -200,6 +290,11 @@ class PetsScreen:
                 "pets.hint", "Up / Down: choose   Enter: send this one out   R: rename   Esc: back"
             )
         c.text("help", hint, 36, 62, size=18, color=c.tone("muted", MUTED))
+        if pets_here := self.pets():
+            more = tr("pets.more_hint", "H: held item   X: let go")
+            if two and self.column == "party" and len(pets_here) > 1:
+                more += "   " + tr("pets.first_hint", "F: put first")
+            rt.text(more, 36, rt.height - 34, size=16, color=MUTED)
         if two:
             rules = game.pet_rules
             party = tr("pets.party", "Party")
@@ -208,12 +303,15 @@ class PetsScreen:
             storage = tr("pets.storage", "Storage")
             if rules.storage:
                 storage += f"  {len(game.stored_pets())}"
+            if game.boxed():
+                storage = tr("pets.box", "Box {number}", number=self.box + 1)
+                storage += f"  {len(self._stored())}/{rules.box_size}"
             for label, key, x in ((party, "party", 36), (storage, "storage", rt.width / 2 + 8)):
                 color = TITLE if self.column == key else MUTED
                 rt.text(label, x, 92, size=24, color=color)
         pets = self.pets()
         top = 124 if two else 100
-        if not pets:
+        if not pets and not two:
             rt.text(tr("pets.none", "You have no pets yet."), 36, top + 10, size=22, color=MUTED)
             self._footer()
             c.finish()
@@ -227,7 +325,10 @@ class PetsScreen:
         if two:
             width = rt.width / 2 - 44
             x0 = 36 if self.column == "party" else rt.width / 2 + 8
-            other = game.stored_pets() if self.column == "party" else game.party_pets()
+            other = self._stored() if self.column == "party" else game.party_pets()
+            if not pets:
+                empty = tr("pets.nobody_here", "Nobody here")
+                rt.text(empty, x0 + 12, top + 10, size=20, color=MUTED)
             ox = rt.width / 2 + 8 if self.column == "party" else 36
             for i, pet in enumerate(other):  # the other column, dimmed
                 y = top + i * (row_h + 8)
@@ -287,7 +388,10 @@ class PetsScreen:
         name = self.game.pet_display(pet)
         if self.renaming is not None and selected:
             name = self.renaming + self.composing + "_"
-        rt.text(name, rect.x + 76, y + 8, size=24, color=text_color)
+        written = rt.text(name, rect.x + 76, y + 8, size=24, color=text_color)
+        if pet.is_egg:
+            return
+        self._marks(pet, written, rect, y)
         kind = self.game.name_of(species, pet.species_id)
         line = tr("pets.level", "{kind}   Lv {level}", kind=kind, level=pet.level)
         if species is not None and pet.affinity:
@@ -329,8 +433,29 @@ class PetsScreen:
         moves = "   ".join(self._move_names(pet))
         rt.text(moves, rect.x + 76, y + 56, size=15, color=(170, 210, 240) if not dim else MUTED)
 
+    def _marks(self, pet, name, rect, y):
+        """After the name: its gender's sign, a star for the rare look, what it holds."""
+        rt, game = self.rt, self.game
+        x = (name.right if name is not None else rect.x + 200) + 8
+        rows = GENDER_MARKS.get(pet.gender, ())
+        for dy, row in enumerate(rows):
+            for dx, dot in enumerate(row):
+                if dot != ".":
+                    place = (x + dx * 2, y + 12 + dy * 2, 2, 2)
+                    rt.pg.draw.rect(rt.screen, GENDER_COLOURS[pet.gender], place)
+        x += 16 if rows else 0
+        if pet.variant:
+            x = rt.text("★", x, y + 9, size=18, color=TITLE).right + 8
+        if pet.held_item_id:
+            item = game.project.rpg_database.items.get(pet.held_item_id)
+            held = game.name_of(item, pet.held_item_id)
+            rt.text(held, x, y + 13, size=15, color=(226, 190, 120))
+
     def _footer(self):
         rt = self.rt
+        if self.asking is not None or self.giving is not None:
+            self._draw_question()
+            return
         if self.renaming is not None:
             rt.text(
                 rt.game.tr("pets.rename_hint", "Type a name, Enter keeps it, Esc cancels"),
@@ -349,6 +474,33 @@ class PetsScreen:
                 color=(175, 235, 255),
                 anchor="center",
             )
+
+    def _draw_question(self):
+        """The window over the list: let this one go? / what should it hold?"""
+        rt, tr, game = self.rt, self.game.tr, self.game
+        rows = self.giving[1] if self.giving is not None else ()
+        first = max(0, min(self.item_index - 4, len(rows) - 8))
+        shown = rows[first : first + 8]
+        w, h = 480, 92 + 30 * len(shown)
+        x, y = (rt.width - w) // 2, (rt.height - h) // 2
+        rt.panel((x, y, w, h), fill=(12, 18, 28, 245), border=(130, 200, 255))
+        if self.asking is not None:
+            name = game.pet_display(self.asking)
+            title = tr("pets.release_ask", "Let {name} go for good?", name=name)
+            hint = tr("pets.release_hint", "Enter: let it go   Esc: keep it")
+        else:
+            title = tr("pets.hold_what", "What should it hold?")
+            hint = tr("pets.choose_hint", "Enter: choose   Esc: none")
+        rt.text(title, rt.width / 2, y + 16, size=22, color=TITLE, center=True)
+        for row, item_id in enumerate(shown):
+            at = first + row
+            box = rt.pg.Rect(x + 16, y + 50 + row * 30, w - 32, 27)
+            if at == self.item_index:
+                rt.pg.draw.rect(rt.screen, (38, 56, 88), box, border_radius=5)
+            name = game.name_of(game.project.rpg_database.items[item_id], item_id)
+            rt.text(name, box.x + 10, box.y + 4, size=18, color=(255, 255, 255))
+            rt.hotspot(tuple(box), lambda at=at: setattr(self, "item_index", at))
+        rt.text(hint, rt.width / 2, y + h - 28, size=16, color=MUTED, center=True)
 
 
 __all__ = ["PetsScreen"]

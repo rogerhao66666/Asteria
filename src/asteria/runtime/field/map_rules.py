@@ -145,17 +145,27 @@ class FieldMapRules:
         here = frozenset(r.key for r in self.runtime.rules_at(transform.x, transform.y))
         before, self._step_keys = getattr(self, "_step_keys", frozenset()), here
         repelled = self._repel_step()
-        encounter = self.runtime.roll_encounter(transform.x, transform.y, rng, before)
+        session = self.session
+        scale = session.lead_scale("encounter_scale")
+        encounter = self.runtime.roll_encounter(
+            transform.x, transform.y, rng, before, day_part=session.day_part(), scale=scale
+        )
+        roamer = self._roamer_here(rng)
+        if encounter and roamer:
+            encounter = roamer
         if encounter and repelled and self._weaker_than_the_lead(encounter):
             return ""
         return encounter
 
     def _repel_step(self):
-        """``field.repel``: variable ``variable`` counts the steps left; while it is on, wild
-        creatures weaker than the first healthy one stay away; at 0 ``wears_off`` runs."""
-        rule = getattr(self.session, "field_repel", None)
-        if not rule:
-            return False
+        """``field.repel`` (rows, or one alone): variable ``variable`` counts the steps left;
+        while it is on, wild creatures weaker than the first healthy one stay away; at 0
+        ``wears_off`` runs."""
+        rows = getattr(self.session, "field_repel", None) or ()
+        rows = [rows] if isinstance(rows, dict) else rows
+        return any([self._repel_counts(rule) for rule in rows])  # every one counts its step
+
+    def _repel_counts(self, rule):
         context = self.session.save.event_context
         name = str(rule.get("variable", ""))
         left = int(context.get_variable(name, 0) or 0)
@@ -165,6 +175,34 @@ class FieldMapRules:
         if left == 1 and rule.get("wears_off") and not self.session.event_busy:
             self.session.events.start(str(rule["wears_off"]))
         return True
+
+    def _roamer_here(self, rng):
+        """The roaming encounter met instead of an ordinary one now, or ''. Each roamer goes
+        somewhere else when the player has changed maps."""
+        session = self.session
+        roamers = self.runtime.ruleset.roamers
+        if not roamers:
+            return ""
+        context, counters = session.save.event_context, session.world.counters
+        here = str(session.scene.id)
+        moved = context.get_variable("roam.player_scene", "") != here
+        if moved:
+            context.set_variable("roam.player_scene", here)
+        met = ""
+        for row in roamers:
+            name = f"roam.{row['encounter_id']}"
+            if counters.get(f"{name}.gone") or (
+                row["switch"] and not context.get_switch(row["switch"])
+            ):
+                continue
+            place = context.get_variable(f"{name}.scene", "")
+            if moved or not place:
+                others = [s for s in row["scenes"] if s != place] or row["scenes"]
+                place = rng.choice(others) if others else ""
+                context.set_variable(f"{name}.scene", place)
+            if place == here and not met and rng.random() < row["chance"]:
+                met = row["encounter_id"]
+        return met
 
     def _weaker_than_the_lead(self, encounter_id):
         session = self.session

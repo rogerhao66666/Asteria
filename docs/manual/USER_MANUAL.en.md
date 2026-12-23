@@ -496,6 +496,17 @@ A creature game (catch creatures, fight with a party of them) uses the same rule
   Points** (at 50% health, say: lines, other music, a new form, the end of the battle). The encounter's
   Properties say whether its foes change creature.
 
+- Traits and held items: make a **Passive** (bonuses, Properties) and pick it as a species' **Traits** or an
+  item's passive while held. For something that happens at a moment (a foe's attack falls as it comes in, a
+  berry eaten when low) add a **Reaction**: when, which skill and on what condition.
+- Skills that change creatures, copy, lay traps or strike later are set on the **Skill**; what a state lets its
+  bearer use and what it gives to whoever comes in, on the battle rules' **State**.
+- Evolutions, breeding groups and effort are on the **Pet Species**; boxes, eggs, obedience and the chance of
+  the rare look on **Pet Rules**. Leaving creatures somewhere, trades, eggs and asking the player to choose a
+  creature are event commands.
+- **Game Systems ▸ Clock (day and night)** sets the parts of the day and their light. Map rules can have other encounters by
+  part of the day, and encounters that roam.
+
 What the map's tiles do is set in **Run ▸ Game Folder Settings… ▸ field**, with **Add** at the top right:
 sliding floors, currents and conveyors, fishing spots, rides, tile actions and animated tiles (in reverse,
 standing still, faster or slower). Every row can be kept to some scenes, a switch or a variable. A lift and
@@ -1075,14 +1086,14 @@ Every word a screen draws goes through `game.tr(key, english)`; the keys are lis
 | `game.party_pets()` | The pets travelling with the player. |
 | `game.stored_pets()` | The pets in storage. |
 | `game.move_pet_to_party(instance_id)` | Move a pet from storage to the party. |
-| `game.move_pet_to_storage(instance_id)` | Move a pet to storage. |
+| `game.move_pet_to_storage(instance_id, box=None)` | Move a pet to storage. |
 | `game.heal_pets(*, party_only=False)` | Every pet back to full. |
 | `game.use_item_on_pet(pet, item_id)` | Use an item on a creature outside battle. |
 | `game.learn_pet_move(instance_id, ability_id, forget_ability_id='')` | Teach a pet a move. |
-| `game.pet_evolution(instance_id, *, item_id='')` | The evolution a pet qualifies for now, or `None`. |
-| `game.evolve_pet(instance_id, *, item_id='')` | Evolve a pet now. |
+| `game.pet_evolution(instance_id, *, item_id='', moment='battle')` | The evolution a pet qualifies for now, or `None`. |
+| `game.evolve_pet(instance_id, *, item_id='', moment='battle')` | Evolve a pet now. |
 | `game.pet_stats_at(pet, level=None)` | A pet's stats at a level. |
-| `game.switch_pet(out_member_id, in_member_id)` | Swap a creature on stage for a benched one. |
+| `game.switch_pet(out_member_id, in_member_id, *, by_move=False, settle=True)` | Swap a creature on stage for a benched one. |
 
 ### 15.11 Input and controls
 
@@ -1196,7 +1207,7 @@ Conditions (`JUMP_IF`, `IF_FALSE_SKIP`, `WAIT until`, event pages) are `{source,
 
 ### 15.16 World commands
 
-The 86 commands a `WORLD` instruction can run, with the argument names each reads (`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`). In the editor: Events ▸ World.
+The 101 commands a `WORLD` instruction can run, with the argument names each reads (`asteria.runtime.session.world_commands.WORLD_COMMAND_ARGUMENTS`). In the editor: Events ▸ World.
 
 | Command | Arguments |
 | --- | --- |
@@ -1207,8 +1218,11 @@ The 86 commands a `WORLD` instruction can run, with the argument names each read
 | `CAMERA_RELEASE` | blend, ease |
 | `CAMERA_SHAKE` | intensity, duration |
 | `CHANGE_CURRENCY` | currency_id, amount |
+| `CHANGE_PET_AFFINITY` | pet_variable, amount |
 | `CHANGE_RELATIONSHIP` | subject_id, amount |
 | `CHANGE_REPUTATION` | faction_id, amount |
+| `CHOOSE_PET` | variable, among, place, prompt, eggs, prompt_key |
+| `CHOOSE_PET_MOVE` | variable, pet_variable, among_moves, prompt, prompt_key |
 | `COMPLETE_QUEST` | quest_id |
 | `COPY_ENTITY` | entity, x, y, name |
 | `DISASSEMBLE` | item_id |
@@ -1216,6 +1230,8 @@ The 86 commands a `WORLD` instruction can run, with the argument names each read
 | `ERASE_PICTURE` | picture_id |
 | `FAIL_QUEST` | quest_id |
 | `FISH` | item_id |
+| `FORGET_PET_MOVE` | pet_variable, ability_id, move_variable |
+| `GIVE_EGG` | species_id, hatch_steps |
 | `GIVE_EQUIPMENT` | equipment_id, quantity |
 | `GIVE_ITEM` | item_id, quantity |
 | `GIVE_PET` | species_id, level, nickname, moves |
@@ -1227,6 +1243,7 @@ The 86 commands a `WORLD` instruction can run, with the argument names each read
 | `LEARN_ABILITY` | actor_id, ability_id |
 | `LEARN_RECIPE` | recipe_id |
 | `LEAVE_PARTY` | actor_id |
+| `LEAVE_PET` | pet_variable, place |
 | `LIFT` | floors, prompt, variable, duration, intensity, sound, arrive_sound, fade, cancel, prompt_key |
 | `MORPH_ENTITY` | entity, prefab_id |
 | `MOVE_NPC` | npc, scene_id, x, y |
@@ -1249,9 +1266,12 @@ The 86 commands a `WORLD` instruction can run, with the argument names each read
 | `PLAY_SE` | asset_id, volume |
 | `PLAY_VFX` | asset_id, entity, x, y, scale, anchor |
 | `REFINE_EQUIPMENT` | actor_id, instance_id, protect |
+| `RELEASE_PET` | pet_variable |
+| `RENAME_PET` | pet_variable, nickname |
 | `RESTORE_BGM` | — |
 | `REST_PARTY` | — |
 | `SCREEN_FADE` | to, duration, color, over |
+| `SET_ALARM` | alarm_id, minutes |
 | `SET_BATTLE_WEATHER` | kind, intensity, wind, turns |
 | `SET_CLASSES` | actor_id, class_ids, unlock |
 | `SET_ENTITY_ICON` | entity, icon_id |
@@ -1260,10 +1280,12 @@ The 86 commands a `WORLD` instruction can run, with the argument names each read
 | `SET_LOOK` | entity, sprite_sheet_asset_id, clip_set_id |
 | `SET_MOVEMENT` | entity, behaviour, facing |
 | `SET_NPC` | npc, key, value |
+| `SET_PET_ITEM` | pet_variable, item_id |
 | `SET_PICTURE_FRAME` | picture_id, frame |
 | `SET_POSITION` | entity, x, y, facing, permanent |
 | `SET_RESPAWN` | scene_id, x, y, facing |
 | `SET_TILE` | layer, x, y, tile, permanent, relative |
+| `SET_TIME` | hour, day_part, minutes |
 | `SET_WEATHER` | kind |
 | `SHOW_BALLOON` | entity, balloon, duration_ms |
 | `SHOW_ENTITY` | entity, shown |
@@ -1275,13 +1297,17 @@ The 86 commands a `WORLD` instruction can run, with the argument names each read
 | `START_QUEST` | quest_id |
 | `STOP_BGM` | fade |
 | `SUMMON` | enemy_id, actor_id, count, owner_id |
+| `TAKE_EGG` | place |
 | `TAKE_ITEM` | item_id, quantity |
+| `TAKE_PET_BACK` | place, pet_variable |
+| `TEACH_PET_MOVE` | pet_variable, ability_id, move_variable |
 | `TIMER_ADD` | timer_id, seconds |
 | `TIMER_PAUSE` | timer_id |
 | `TIMER_RESUME` | timer_id |
 | `TIMER_START` | timer_id, seconds, on_expire, count_up, show |
 | `TIMER_STOP` | timer_id |
 | `TITLE_COMMAND` | action, screen |
+| `TRADE_PET` | pet_variable, species_id, level, nickname, owner, item_id |
 | `TRANSFER` | scene_id, x, y, facing, relative |
 | `UNSOCKET_ITEM` | actor_id, instance_id, socket_id |
 | `UPGRADE_EQUIPMENT` | actor_id, instance_id, node_id |

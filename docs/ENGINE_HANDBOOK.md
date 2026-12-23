@@ -833,6 +833,18 @@ Roger's House 出發，在 Hearthfold 的公會雇用 Mira、Vesper、Cael；四
 | 對戰的測試 | 從 `tests/creature_stage.py` 開始；真實視窗 `scripts/creature_doubles_live_check.py` |
 | 沒人能打 | 隨機遇敵與釣魚先問 `can_start_wild()`；守衛的視線仍問 `can_meet_wild()`（守衛不一定是要開打） |
 
+### D114（2026-12-20；細節見 DECISION_LOG）
+
+| 類別 | 內容 |
+|---|---|
+| 招式效果 | `runtime/session/move_effects.py`：進場、場地狀態、限制招式、延後生效、複製、換下、反應；數字與選項在 `gameplay/abilities.py`（`MOVE_CHOICES`、`STATE_RECEIVERS`）與 `rpg/battle/states.py` |
+| 反應 | 觸發：`rpg.battle.after_action`、`entered`、`turn_settled`、`round_settled`、`state_applied`、`fell`；反應的技能不必是反應者會的（`granted_abilities`） |
+| 養成 | 資料 `rpg/characters/pets.py`；規則 `runtime/session/pet_care.py`；進化、孵化、選擇畫面 `runtime/menus/pet_moments.py`（模式 `pet_moment`） |
+| 時鐘 | 種類 `clock_rules`（`rpg/world/clock.py`、`runtime/session/clock.py`）；`day_part()`、`day_light()`、`set_alarm` |
+| 地圖 | 區域規則 `part_encounters`、地圖規則 `roamers`；manifest `field.repel`：`{variable, wears_off}` 的列 |
+| 編輯器 | 有固定選項的欄位：詞在 `records/vocabulary.WORD_CHOICES`（資料表單）與 `game_systems_authoring.CHOICE_WORDS`（遊戲系統）；公式可用的名字在 `expressions.FORMULA_FIELDS`，說法在 `formula_field.NUMBER_WORDS` |
+| 測試 | 從 `tests/creature_lab.py`（`Lab`）開始；表單來回 `test_creature_editor_forms.py`；真實視窗 `scripts/creature_care_live_check.py` |
+
 ### 下一步的候選（沒有排序，要使用者決定）
 
 1. 頭上名字太長時怎麼顯示（現在縮成「GS2」）。

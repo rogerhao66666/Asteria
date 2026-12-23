@@ -101,6 +101,7 @@ class BattleDoublesMixin:
         self.ended_by_phase = ""
         if game.battle is None:
             return
+        game.asks_switch = True  # the party screen opens when a move sends its user back
         self._count_places()
         if self.several():
             game.hold_stage()
@@ -307,7 +308,9 @@ class BattleDoublesMixin:
             kind = choice[0]
             if kind == "switch":
                 if choice[1] in game.bench_ids("heroes"):
-                    self._switch_in(member_id, choice[1])
+                    self._leave_and_switch(member_id, choice[1])
+                    if game.battle is None:
+                        break
             elif kind == "item":
                 wanted = self._wanted_place(choice)
                 places = game.stage_places(wanted[0]) if wanted else ()
@@ -467,8 +470,10 @@ class BattleDoublesMixin:
         self._text(level, x + at[0], y + at[1], letter, shadow, size=14, anchor="topright")
         at = points["name_at"]
         room = points["level_at"][0] - self.text_width(level) - at[0] - 2
-        self._text(self._fit(self._shown_name(member), room), x + at[0], y + at[1],
-                   letter, shadow, size=14)  # fmt: skip
+        record = self.game.unit_record(member)
+        room -= 6 if record is not None and record.gender else 0
+        self._name_and_gender(member, self._fit(self._shown_name(member), room), x + at[0],
+                              y + at[1], colour=letter, shadow=shadow, size=14)  # fmt: skip
         at = points["hp_at"]
         wide = (24 if narrow else 48) if mine and not guest else (48 if narrow else 64)
         self._small_bar(x + at[0], y + at[1], member, wide)

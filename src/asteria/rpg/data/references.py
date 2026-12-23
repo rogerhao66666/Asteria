@@ -274,4 +274,50 @@ def reference_errors(db):
     from asteria.rpg.items.starting_gear import starting_gear_errors
 
     errors += starting_gear_errors(db)
+    errors += creature_errors(db)
     return sorted(errors)
+
+
+def creature_errors(db):
+    """What the creature records name besides: traits, held and wild items, eggs, the places and
+    hours of the encounters."""
+    found = []
+
+    def needs(where, what, record_id, store):
+        if record_id and record_id not in store:
+            found.append(f"{where} references unknown {what} {record_id}")
+
+    for species in db.pet_species.values():
+        where = f"pet species {species.species_id}"
+        for passive_id in species.traits:
+            needs(where, "passive", passive_id, db.passives)
+        for row in species.wild_items:
+            needs(where, "item", row["item_id"], db.items)
+        needs(where, "pet species", species.egg_species_id, db.pet_species)
+        for evolution in species.evolutions:
+            needs(where, "item", evolution.held_item_id, db.items)
+            needs(where, "pet species", evolution.party_species_id, db.pet_species)
+    for rules in db.pet_rules.values():
+        for row in rules.lead_passives:
+            needs(f"pet rules {rules.rules_id}", "passive", row["passive_id"], db.passives)
+    for item in db.items.values():
+        needs(f"item {item.item_id}", "passive", item.held_passive_id, db.passives)
+    for rule in db.capture_rules.values():
+        for item_id in rule.item_formulas:
+            needs(f"capture rule {rule.enemy_id}", "item", item_id, db.items)
+    for ruleset in db.map_rule_sets.values():
+        for area in ruleset.rules:
+            for row in area.part_encounters:
+                needs(f"map area {area.key}", "encounter", row["encounter_id"], db.encounters)
+        for row in ruleset.roamers:
+            needs(f"map areas {ruleset.rules_id}", "encounter", row["encounter_id"],
+                  db.encounters)  # fmt: skip
+    for encounter in db.encounters.values():
+        where = f"encounter {encounter.encounter_id}"
+        needs(where, "pet species", encounter.stand_in_species_id, db.pet_species)
+        for item_id in encounter.usable_items:
+            needs(where, "item", item_id, db.items)
+        for member in (*encounter.members, *encounter.guests):
+            needs(where, "item", member.held_item_id, db.items)
+            needs(where, "passive", member.trait_id, db.passives)
+    return found

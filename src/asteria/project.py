@@ -194,6 +194,10 @@ class Project:
                         (f"equipment growth {growth.growth_id} node {node.node_id} rank {rank}", x)
                         for x in reward.granted_abilities
                     )
+        for species in self.rpg_database.pet_species.values():
+            where = f"pet species {species.species_id}"
+            refs.extend((where, x) for x in species.egg_moves)
+            refs.extend((where, e.move_id) for e in species.evolutions if e.move_id)
         missing = [
             f"{owner} references unknown ability {ability_id}"
             for owner, ability_id in refs

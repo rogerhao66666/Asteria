@@ -20,13 +20,14 @@ class BattleActionsMixin:
     # defaults until something sets them (code may read them first)
     action_scale = 1.0
     granted_abilities = ()
+    ignoring_states = False  # an action no state or fall of its user stops (a trait's answer)
     target_tags = {}  # member id -> outcome tags of this hit against that target alone
 
     def _validate_action(self, action, *, rng=None, continuation=False):
         if not isinstance(action, BattleAction):
             raise TypeError("action must be BattleAction")
         actor = self.member(action.actor_id)
-        if not self.can_act(actor.member_id):
+        if not self.ignoring_states and not self.can_act(actor.member_id):
             raise ValueError("actor cannot act in current combatant lifecycle state")
         granted = self.granted_abilities  # e.g. the ability of an item used in battle
         if (
@@ -37,7 +38,7 @@ class BattleActionsMixin:
         if action.ability_id in self.blocked_abilities.get(actor.member_id, ()):
             raise ValueError(f"ability unavailable: {action.ability_id} (its source is broken)")
         availability = self.ability_availability(actor.member_id, action.ability_id)
-        if not availability.allowed:
+        if not availability.allowed and not self.ignoring_states:
             raise ValueError(
                 f"ability blocked by active state: {', '.join(availability.blocking_states)}"
             )

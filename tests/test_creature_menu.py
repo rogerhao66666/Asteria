@@ -109,7 +109,7 @@ def test_bag_pockets_take_items_by_tag_and_capture_rules(monkeypatch, tmp_path):
     assert potion in dict(menu.pocket_items(0)) and "pet_ball" not in dict(menu.pocket_items(0))
     menu.open("bag")
     menu.pocket = 1
-    _press(menu, runtime, "confirm", "move_down", "confirm")  # TOSS one ball
+    _press(menu, runtime, "confirm", "move_down", "move_down", "confirm")  # TOSS one ball
     assert inventory.count("pet_ball") == 1 and "1" in menu.note
 
 

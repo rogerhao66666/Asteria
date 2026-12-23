@@ -44,6 +44,7 @@ FUNCTIONS = (
     ("ceil", "ceil()", 1),
     ("round", "round()", 1),
     ("abs", "abs()", 1),
+    ("choose", "choose(, , )", 5),
     ("sqrt", "sqrt()", 1),
     ("random", "random()", 0),
     ("randint", "randint(1, 6)", 0),
@@ -88,20 +89,37 @@ def formula_problem(text, names, stats=(), resources=(), strict=False):
     return ""
 
 
+# the numbers a formula may be given beside its fighters, in words
+NUMBER_WORDS = {
+    "attempts": "Tries so far",
+    "value": "The amount so far",
+    "rounds": "Rounds fought",
+    "owned": "Caught before",
+    "day_part": "Part of the day",
+    "fishing": "While fishing",
+    "level": "Its level",
+}
+OTHERS, ALWAYS, NEVER = (
+    "Empty: the other fields are used",
+    "Empty: always",
+    "Empty: never",
+)
+
+
 class FormulaField(QWidget):
     """A formula's text, the insert buttons and a line saying what it reads or what is wrong.
     ``edited`` fires on every change; ``valid()`` says whether the text may be applied."""
 
     edited = Signal()
 
-    def __init__(self, names, vocabulary=None, parent=None):
+    def __init__(self, names, vocabulary=None, parent=None, *, empty=OTHERS):
         super().__init__(parent)
-        self.names = tuple(names)
+        self.names, self.empty = tuple(names), empty  # ``empty``: what no formula means
         stats, resources, strict = declared(vocabulary)
         self.stats, self.resources, self.strict = stats, resources, strict
         self.edit = QLineEdit()
         self.edit.setObjectName("FormulaText")
-        self.edit.setPlaceholderText("Empty: the other fields are used")
+        self.edit.setPlaceholderText(empty)
         mono = QFont("Menlo")
         mono.setStyleHint(QFont.Monospace)
         self.edit.setFont(mono)
@@ -135,7 +153,8 @@ class FormulaField(QWidget):
         button = QToolButton()
         button.setObjectName("FormulaName")
         if name not in SUBJECTS:  # a number the formula is given (value, attempts)
-            button.setText(name)
+            words = translate(NUMBER_WORDS.get(name, name))
+            button.setText(f"{words}  ·  {name}")
             button.clicked.connect(lambda _=False, n=name: self.insert(n))
             return button
         button.setText(f"{name} ▾")
@@ -207,7 +226,7 @@ class FormulaField(QWidget):
             self.status.setStyleSheet(f"color: {ERROR_COLOR};")
             return
         if not self.text():
-            self.status.setText("Empty: the other fields are used")
+            self.status.setText(self.empty)
             self.status.setStyleSheet("")
             return
         stats, resources = variables(self.text())

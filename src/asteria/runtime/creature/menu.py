@@ -15,7 +15,8 @@ Opened from the field with the pause key when the playable manifest has
   left, ``start_width`` its inside width; the window uses ``frame`` (a 3 x 3 grid of border
   pieces, default the manifest's ``dialogue.choice_frame``) filled with ``fill``.
 * ``party``: the party screen of the battle (``battle.creature_screen.party``) with a
-  SUMMARY / SWITCH / CANCEL window for the chosen creature.
+  SUMMARY / SWITCH / ITEM / CANCEL window for the chosen creature; ``hold_items`` (false)
+  takes ITEM and the bag's GIVE away. An item with the property ``not_held`` is never held.
 * ``summary``: ``pages`` (a background per page: info, skills, moves), the creature's picture
   and its words at the places in ``places`` (see ``SUMMARY_PLACES``). ``colours``: ``head``
   (the title, name and labels) and ``words``. ``owner`` and ``id`` are what its keeper's name
@@ -92,6 +93,8 @@ class CreatureMenuScreen(
         self.option_cursor = 0
         self._dex = None
         self.target_item, self.list_cursor_saved = "", 0
+        self.giving = False  # the bag's item is for a creature to hold, not to use on it
+        self.giving_to = None  # the party slot the bag was opened for, to pick what it holds
         self.teach_lines, self.teach_ask = [], ""  # a TM's lines, then its question
 
     BAG_ROWS = 6  # the start menu's bag scrolls

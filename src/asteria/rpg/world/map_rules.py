@@ -58,6 +58,9 @@ class AreaRule:
     # program must change what it tests, or it runs again; ``"when": "enter"`` runs it once
     # on coming into the area instead (after ``on_enter``)
     autorun: tuple[dict, ...] = ()
+    # ({"day_part", "encounter_id", "weight"}, ...): in a part of the day that has rows here
+    # (the clock's, ``rpg.world.clock``), they take the place of ``encounters``
+    part_encounters: tuple[dict, ...] = ()
 
     def __init__(
         self,
@@ -84,6 +87,7 @@ class AreaRule:
         encounter_chance=0.0,
         encounter_first_step=1.0,
         autorun=(),
+        part_encounters=(),
     ):
         key = clean_text(key)
         if not key.startswith(("region:", "tag:")) or key.endswith(":"):
@@ -137,6 +141,16 @@ class AreaRule:
                 raise ValueError("an autorun entry runs 'always' or on 'enter'")
             entries.append(entry)
         s(self, "autorun", tuple(entries))
+        rows = []
+        for row in part_encounters or ():
+            part, encounter_id = (
+                clean_text(row.get("day_part")),
+                clean_text(row.get("encounter_id")),
+            )
+            weight = _non_negative(row.get("weight", 1.0), "encounter weight")
+            if part and encounter_id and weight > 0:
+                rows.append({"day_part": part, "encounter_id": encounter_id, "weight": weight})
+        s(self, "part_encounters", tuple(rows))
 
     def autorun_program(self, get_switch, get_variable, when="always"):
         """The program of the first autorun entry of ``when`` ("always": while the player is
@@ -155,17 +169,27 @@ class AreaRule:
                 return entry["program"]
         return ""
 
-    def pick_encounter(self, rng):
+    def encounters_in(self, day_part=""):
+        """``((encounter id, weight), ...)`` met here in ``day_part``."""
+        rows = tuple(
+            (r["encounter_id"], r["weight"])
+            for r in self.part_encounters
+            if r["day_part"] == day_part
+        )
+        return rows or self.encounters
+
+    def pick_encounter(self, rng, day_part=""):
         """One encounter id of this area's table by weight ('' when it has none)."""
-        total = sum(weight for _, weight in self.encounters)
+        table = self.encounters_in(day_part)
+        total = sum(weight for _, weight in table)
         if total <= 0:
             return ""
         roll = rng.random() * total
-        for encounter_id, weight in self.encounters:
+        for encounter_id, weight in table:
             roll -= weight
             if roll < 0:
                 return encounter_id
-        return self.encounters[-1][0]
+        return table[-1][0]
 
     def to_data(self):
         data = {"key": self.key}
@@ -198,6 +222,8 @@ class AreaRule:
             data["encounters"] = dict(self.encounters)
         if self.autorun:
             data["autorun"] = [dict(entry) for entry in self.autorun]
+        if self.part_encounters:
+            data["part_encounters"] = [dict(row) for row in self.part_encounters]
         return data
 
     @classmethod
@@ -212,6 +238,12 @@ class MapRuleSet:
 
     ``region_layer`` names the tile layer whose tile ids are region ids. ``crouch_visibility`` and
     ``still_visibility`` scale how far enemies notice a player who is crouching / standing still.
+
+    ``roamers`` wander the world: ``{"encounter_id", "scenes", "chance", "switch"}`` each is in
+    one of its ``scenes`` (ids), another one every time the player changes maps, and takes the
+    place of a random encounter there by ``chance`` (while ``switch`` is on, when it names
+    one). Its health and states stay from one meeting to the next; beaten or caught, it is
+    gone.
     """
 
     rules_id: str
@@ -219,6 +251,7 @@ class MapRuleSet:
     region_layer: str = "regions"
     crouch_visibility: float = 1.0
     still_visibility: float = 1.0
+    roamers: tuple[dict, ...] = ()
 
     def __init__(
         self,
@@ -228,6 +261,7 @@ class MapRuleSet:
         region_layer="regions",
         crouch_visibility=1.0,
         still_visibility=1.0,
+        roamers=(),
     ):
         s = object.__setattr__
         s(self, "rules_id", clean_text(rules_id) or _raise("rules_id is required"))
@@ -240,6 +274,20 @@ class MapRuleSet:
         s(self, "region_layer", clean_text(region_layer) or "regions")
         s(self, "crouch_visibility", _non_negative(crouch_visibility, "crouch_visibility"))
         s(self, "still_visibility", _non_negative(still_visibility, "still_visibility"))
+        found = []
+        for row in roamers or ():
+            encounter_id = clean_text(row.get("encounter_id"))
+            if not encounter_id:
+                continue
+            found.append(
+                {
+                    "encounter_id": encounter_id,
+                    "scenes": [clean_text(x) for x in row.get("scenes", ()) if clean_text(x)],
+                    "chance": min(1.0, _non_negative(row.get("chance", 0.25), "chance")),
+                    "switch": clean_text(row.get("switch")),
+                }
+            )
+        s(self, "roamers", tuple(found))
 
     def rule(self, key):
         return next((x for x in self.rules if x.key == key), None)
@@ -253,6 +301,7 @@ class MapRuleSet:
             "crouch_visibility": self.crouch_visibility,
             "still_visibility": self.still_visibility,
             "rules": [x.to_data() for x in self.rules],
+            **({"roamers": [dict(x) for x in self.roamers]} if self.roamers else {}),
         }
 
     @classmethod
@@ -265,6 +314,7 @@ class MapRuleSet:
             region_layer=data.get("region_layer", "regions"),
             crouch_visibility=data.get("crouch_visibility", 1.0),
             still_visibility=data.get("still_visibility", 1.0),
+            roamers=data.get("roamers", ()),
         )
 
 
@@ -308,19 +358,20 @@ class MapRulesRuntime:
                 found.append(rule)
         return tuple(found)
 
-    def roll_encounter(self, x, y, rng, before=()):
+    def roll_encounter(self, x, y, rng, before=(), *, day_part="", scale=1.0):
         """A step at ``(x, y)``: the encounter it starts, or ''. Each area there with an
         encounter table rolls its ``encounter_chance`` - times ``encounter_first_step`` when the
         step came from outside it (``before``: the area keys of the cell the step left); the
-        first that hits picks from its table by weight."""
+        first that hits picks from its table (the one of ``day_part``) by weight. ``scale``
+        changes every chance."""
         for rule in self.rules_at(x, y):
-            if not rule.encounters or rule.encounter_chance <= 0:
+            if not rule.encounters_in(day_part) or rule.encounter_chance <= 0:
                 continue
-            chance = rule.encounter_chance
+            chance = rule.encounter_chance * scale
             if rule.key not in before:
                 chance *= rule.encounter_first_step
             if rng.random() < chance:
-                return rule.pick_encounter(rng)
+                return rule.pick_encounter(rng, day_part)
         return ""
 
     def battle_background(self, x, y):

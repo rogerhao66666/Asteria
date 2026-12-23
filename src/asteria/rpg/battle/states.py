@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 from asteria.core.lifecycle import emit_hook
 from asteria.core.values import finite, required_id
@@ -19,6 +20,7 @@ def _coeffs(values):
 
 
 TARGET_OVERRIDES = ("", "random_any", "random_opponent", "random_ally")
+MOVE_LIMITS = ("", "goes_on", "only_last", "not_last", "not_twice")
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,8 +46,8 @@ class BattleStatePolicy:
     tick_trigger: str | None = None
     tick_amount: float = 1.0
     remove_triggers: tuple[str, ...] = ()
-    # Opt-in: harmful periodic deltas of this state are resolved by the battle's
-    # interaction rules with these tags as action tags (e.g. "element.fire").
+    # Opt-in: harmful periodic deltas of this state (and the one as it is given) are resolved
+    # by the battle's interaction rules with these tags as action tags (e.g. "element.fire").
     # Empty (default): damage-over-time ignores interaction multipliers.
     interaction_tags: tuple[str, ...] = ()
     # only abilities carrying one of these tags may be used (berserk: attacks only); empty = all
@@ -72,8 +74,27 @@ class BattleStatePolicy:
     prevent_amount: str = ""
     # the member cannot run or be switched out while it has this state (Wrap, Mean Look)
     blocks_leaving: bool = False
+    # what the member may choose while it has this state, by the move it used last when the
+    # state came: "goes_on" (it repeats that move, unasked and at no further use: a rampage, a
+    # blow that takes two turns), "only_last" (nothing but that move), "not_last" (anything but
+    # that move), "not_twice" (never the move it has just used); "" = no limit
+    move_limit: str = ""
+    # a share of the health a tick of this state takes goes to whoever stands where the one
+    # that gave the state stood (Leech Seed); 0 = none
+    source_share: float = 0.0
+    # states the member gets when this one runs out by itself (tired after a rampage, asleep
+    # after a yawn)
+    end_states: tuple = ()
+    # put on a side (``apply_states`` to own_side / foe_side) this state lies in wait instead:
+    # nobody there has it, and whoever comes in gets the state listed for the layers laid so
+    # far (the first for one layer, the second for two...; the last one for any more)
+    enter_states: tuple = ()
     # shown in the editor even when empty (left out of the saved data while empty)
     OPTIONAL_DATA = {
+        "move_limit": "",
+        "source_share": 0.0,
+        "end_states": [],
+        "enter_states": [],
         "battle_only": False,
         "prevent_resource": "",
         "prevent_amount": "",
@@ -118,7 +139,21 @@ class BattleStatePolicy:
         prevent_resource="",
         prevent_amount="",
         blocks_leaving=False,
+        move_limit="",
+        source_share=0.0,
+        end_states=(),
+        enter_states=(),
     ):
+        if move_limit not in MOVE_LIMITS:
+            raise ValueError(f"move_limit must be one of {MOVE_LIMITS}")
+        object.__setattr__(self, "move_limit", move_limit)
+        source_share = finite(source_share, "source_share")
+        if source_share < 0:
+            raise ValueError("source_share must be >= 0")
+        object.__setattr__(self, "source_share", source_share)
+        for name, values in (("end_states", end_states), ("enter_states", enter_states)):
+            values = tuple(required_id(x, name) for x in values or ())
+            object.__setattr__(self, name, values)
         if target_override not in TARGET_OVERRIDES:
             raise ValueError(f"target_override must be one of {TARGET_OVERRIDES}")
         minimum_chance = finite(minimum_chance, "minimum_chance")
@@ -203,6 +238,10 @@ class BattleStatePolicy:
             **({"prevent_resource": self.prevent_resource} if self.prevent_resource else {}),
             **({"prevent_amount": self.prevent_amount} if self.prevent_amount else {}),
             **({"blocks_leaving": True} if self.blocks_leaving else {}),
+            **({"move_limit": self.move_limit} if self.move_limit else {}),
+            **({"source_share": self.source_share} if self.source_share else {}),
+            **({"end_states": list(self.end_states)} if self.end_states else {}),
+            **({"enter_states": list(self.enter_states)} if self.enter_states else {}),
         }
 
     @classmethod
@@ -235,6 +274,10 @@ class BattleStatePolicy:
             prevent_resource=data.get("prevent_resource", ""),
             prevent_amount=data.get("prevent_amount", ""),
             blocks_leaving=data.get("blocks_leaving", False),
+            move_limit=data.get("move_limit", ""),
+            source_share=data.get("source_share", 0.0),
+            end_states=data.get("end_states", ()),
+            enter_states=data.get("enter_states", ()),
         )
 
 
@@ -350,7 +393,15 @@ class BattleStateRuntime:
             )
             return result
         duration = self._duration(policy, target, rng)
-        target.states.apply(state_id, duration=duration, source_id=str(source_id))
+        transform = None
+        definition = target.states.registry.require(state_id)
+        if self.periodic_transform is not None and policy.interaction_tags and definition.on_apply:
+            holder = SimpleNamespace(member_id=str(target_id), subject=target)
+            given = SimpleNamespace(state_id=state_id, source_id=str(source_id))
+            transform = self.periodic_transform(holder, given, policy)
+        target.states.apply(
+            state_id, duration=duration, source_id=str(source_id), value_transform=transform
+        )
         result = BattleStateApplicationResult(
             state_id,
             str(source_id),
@@ -367,6 +418,27 @@ class BattleStateRuntime:
         )
         return result
 
+    def turn_availability(self, subject, abilities_tags=()):
+        """Whether the member can act at all this turn: a state that only narrows its choice
+        leaves it its turn, and one that stops it (asleep) lets a move with one of its
+        ``allowed_ability_tags`` through. ``abilities_tags``: the tags of each move it has."""
+        if subject.states is None:
+            return AbilityAvailability(True)
+        blocked = []
+        for active in subject.states.active_states():
+            policy = self.policies.get(active.state_id)
+            if policy is None:
+                continue
+            held = active.state_id in self._held.get(id(subject), ())
+            if not held and not policy.prevent_action:
+                continue
+            allowed = set(policy.allowed_ability_tags)
+            if allowed and any(allowed.intersection(sorted_tags(t)) for t in abilities_tags):
+                continue
+            blocked.append(active.state_id)
+        blocked = tuple(sorted(blocked))
+        return AbilityAvailability(not blocked, blocked, "blocked_by_state" if blocked else "")
+
     def ability_availability(self, subject, ability_tags=()):
         if subject.states is None:
             return AbilityAvailability(True)
@@ -381,12 +453,10 @@ class BattleStateRuntime:
                 policy.allowed_ability_tags
             )
             held = active.state_id in self._held.get(id(subject), ())
-            if (
-                policy.prevent_action
-                or held
-                or outside
-                or tags.intersection(policy.blocked_ability_tags)
-            ):
+            stopped = (policy.prevent_action or held) and (
+                outside or not policy.allowed_ability_tags
+            )
+            if stopped or outside or tags.intersection(policy.blocked_ability_tags):
                 blocked.append(active.state_id)
         blocked = tuple(sorted(blocked))
         return AbilityAvailability(not blocked, blocked, "blocked_by_state" if blocked else "")
@@ -464,7 +534,11 @@ class BattleStateRuntime:
                         self.hooks,
                         "rpg.battle.state_ticked",
                         source=member.member_id,
-                        data={"state_id": active.state_id, "changes": changes},
+                        data={
+                            "state_id": active.state_id,
+                            "changes": changes,
+                            "source_id": active.source_id,
+                        },
                     )
                 if not ended and policy.prevent_chance:
                     emit_hook(  # it is still on: "... is confused!", whatever the dice say
