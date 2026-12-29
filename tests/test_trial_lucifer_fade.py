@@ -2,7 +2,7 @@
 
 import pytest
 
-from reference_projects.full_verification_demo.trial_lucifer import fade_cut_edges
+from reference_projects.starter_template.trial_lucifer import fade_cut_edges
 
 Image = pytest.importorskip("PIL.Image")
 pytestmark = pytest.mark.filterwarnings("error::DeprecationWarning")

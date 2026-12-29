@@ -4,7 +4,7 @@
 
 - **Asteria** (the editor app). The interpreter, PySide6, pygame-ce and numpy are frozen; the
   engine itself sits beside them as plain ``.py`` files (``engine/src/asteria``, with
-  ``engine/asset_library`` and the reference project the Full Verification template copies), so
+  ``engine/asset_library`` and the reference project the Starter Template copies), so
   every path the engine finds from ``__file__`` works as in a source checkout and an export can
   copy the engine into a game. The editor starts the playtest and the local multiplayer server
   as ``sys.executable -m <module>``; in the frozen app ``sys.executable`` is the app itself, so

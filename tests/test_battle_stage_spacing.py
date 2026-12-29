@@ -14,7 +14,7 @@ from asteria.presentation.library import BattlePresentationLibrary
 from asteria.runtime.battle.visuals import BattleVisualResolver
 
 REPO = Path(__file__).resolve().parents[1]
-DEMO = REPO / "reference_projects" / "full_verification_demo"
+DEMO = REPO / "reference_projects" / "starter_template"
 CLIPS = {role: {"frames": [0]} for role in ("idle", "attack", "hit", "ko", "weak")}
 HEROES = ("h1", "h2", "h3", "h4")
 PLACEMENT = {"heroes": "right", "foes": "left"}

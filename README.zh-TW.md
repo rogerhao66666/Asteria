@@ -50,7 +50,7 @@ python -m pip install -e ".[pygame,editor,mv,dev]"
 
 ```bash
 asteria-editor                                   # 開編輯器
-asteria-preview reference_projects/full_verification_demo/project.asteria.json   # 直接玩範例
+asteria-preview reference_projects/starter_template/project.asteria.json   # 直接玩範例
 asteria-export PROJECT.json OUT_DIR              # 匯出可發布的遊戲資料夾
 asteria-export PROJECT.json OUT_DIR --pyz --app  # 另外做單檔遊戲與 macOS app
 asteria-import-mv MV_PROJECT_DIR OUT.json        # 匯入 RPG Maker MV 專案
@@ -70,7 +70,7 @@ Party RPG、Action RPG 或 Completely Empty。**Run Project**（F6）從遊戲�
 
 | 專案 | 內容 |
 | --- | --- |
-| `full_verification_demo` | 回合制 JRPG，**所有系統都用上**：四張地圖、三個 Boss、四位隊員、技能樹、職業、多武器、裝備精煉與鑲嵌、寵物收服與進化、召喚、調合、商店、任務、存讀檔、新遊戲＋ |
+| `starter_template` | 回合制 JRPG，**所有系統都用上**：四張地圖、三個 Boss、四位隊員、技能樹、職業、多武器、裝備精煉與鑲嵌、寵物收服與進化、召喚、調合、商店、任務、存讀檔、新遊戲＋ |
 | `party_rpg_demo` | 隊伍 RPG：弱點／護盾／破防、加速、奧義、多武器、多段攻擊、寵物、調合 |
 | `arpg_demo` | 動作 RPG：城鎮、野外（俯視）、礦坑（橫向）、技能樹 build、詞綴裝備 |
 | `arpg_multiplayer_demo` | 上一個的多人版本 |
@@ -78,7 +78,7 @@ Party RPG、Action RPG 或 Completely Empty。**Run Project**（F6）從遊戲�
 範例的美術和音樂都已在 repo 裡（`playable_assets/`），可以直接玩。要重建範例：
 
 ```bash
-python reference_projects/full_verification_demo/build_project.py
+python reference_projects/starter_template/build_project.py
 ```
 
 美術從 `asset_library/` 讀。音樂原本來自較大的 Foozle 音樂包（不放進 repo）；重建時從

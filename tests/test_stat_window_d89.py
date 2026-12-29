@@ -17,7 +17,7 @@ from asteria.rpg.battle.interactions import OutcomeCheckDefinition
 from asteria.rpg.menus.rules import MenuRules, StatGroup, StatLine
 from asteria.runtime.component_registry import default_component_registry
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 RULES = MenuRules(
     "pages",
     "Pages",

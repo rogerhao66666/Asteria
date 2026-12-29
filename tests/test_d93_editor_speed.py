@@ -9,7 +9,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6")
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def test_the_tag_list_is_named_without_the_usage_cards(monkeypatch):

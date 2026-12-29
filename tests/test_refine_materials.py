@@ -11,7 +11,7 @@ from asteria.rpg.items.refine import RefineRules
 from asteria.runtime.component_registry import default_component_registry
 from asteria.runtime.game_session import GameSessionError, GameSessionRuntime
 
-ROOT = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+ROOT = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def _session():

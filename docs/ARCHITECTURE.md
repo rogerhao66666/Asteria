@@ -127,6 +127,6 @@ SQLite 玩家資料。遊戲透過 adapter 接上（`multiplayer/project_demo.py
 ## 8. 測試
 
 - `tests/` 全部在無頭環境跑（SDL dummy、Qt offscreen），約 3,600 項、5 分鐘；CI 在 Linux 與 macOS 跑。
-- 範例專案本身就是測試資料：`test_full_verification_campaign.py` 打完整段劇情，`test_party_rpg_demo.py`、
+- 範例專案本身就是測試資料：`test_starter_template_campaign.py` 打完整段劇情，`test_party_rpg_demo.py`、
   `test_arpg_demo.py` 逐一檢查機制。
 - 畫面與視窗的行為另外用 `scripts/*_live_check.py` 在真實 Cocoa 視窗驗證，截圖放 `docs/audits/evidence/`。

@@ -40,7 +40,7 @@ NAME = "Asteria"
 PLAYER = "AsteriaPlayer"
 IDENTIFIER = "org.asteria.editor"
 # the reference projects the app carries (the Full Verification template is copied from it)
-DEMOS = ("full_verification_demo",)
+DEMOS = ("starter_template",)
 SKIP = ("__pycache__", "*.pyc", ".*.tmp", ".DS_Store", "saves")
 # never frozen: test / build tools and modules no Asteria program uses
 EXCLUDES = ["tkinter", "turtle", "turtledemo", "idlelib", "test", "pytest", "ruff", "pygbag"]

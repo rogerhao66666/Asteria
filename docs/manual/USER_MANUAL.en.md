@@ -108,7 +108,7 @@ dialog asks for the template, then the project name, then the folder.
 
 | Template | What you get |
 | --- | --- |
-| Full Verification (Recommended) | A whole game to learn from: four maps, a town with shops, a party of four with jobs and skill trees, elements, shields and Breaks, bosses, quests, crafting and every editor page filled in. |
+| Starter Template (Recommended) | A whole game to learn from: four maps, a town with shops, a party of four with jobs and skill trees, elements, shields and Breaks, bosses, quests, crafting and every editor page filled in. |
 | Basic RPG (Small) | One hero, two enemies, Attack, Fire and Heal; a playable field and basic battles. |
 | Party RPG (break and boost battles) | Weaknesses and shields, boost points, jobs, a pet, concoction, statuses and four enemy types. |
 | Action RPG (real-time loot and skill trees) | Real-time combat with classes and skill trees, loot with rarities and affixes, potions, a grid bag, an action bar with cooldowns. |
@@ -834,13 +834,13 @@ Open any of them with File ▸ Open Project… or play them with `asteria-previe
 
 | Project | Shows |
 | --- | --- |
-| `reference_projects/full_verification_demo` | The recommended template: a whole turn-based game. Hearthfold (town) → Whispering Woods → Catacombs → Ember Throne, the hero Roger hiring Mira, Vesper and Cael, jobs and skill trees, STR / DEX / INT / LUK, elements, weaknesses / shields / Breaks, refine and sockets, crafting, quests, pets, map areas, New Game Plus, full Traditional Chinese, music room. Every editor page has data. |
+| `reference_projects/starter_template` | The recommended template: a whole turn-based game. Hearthfold (town) → Whispering Woods → Catacombs → Ember Throne, the hero Roger hiring Mira, Vesper and Cael, jobs and skill trees, STR / DEX / INT / LUK, elements, weaknesses / shields / Breaks, refine and sockets, crafting, quests, pets, map areas, New Game Plus, full Traditional Chinese, music room. Every editor page has data. |
 | `reference_projects/arpg_demo` | A real-time action RPG: a town, fields, a side-scrolling mine with platforms and ladders, three classes with skill trees, loot with rarities, affixes and sets, potions, bosses. |
 | `reference_projects/party_rpg_demo` | Party battles with breaks and boosts: four travellers with two jobs each, weaknesses and shields, boost points, divine skills, multi-weapon attacks, a creature-collecting pet, concoction, five encounters. |
 | `reference_projects/complex_reference_rpg` | A dense generic RPG: 12 actors, 8 jobs, 24 abilities, 16 passives, eight skill trees, equipment growth, a 12-person roster, a three-phase boss with adds, custom battle resources. See its `PLAYTEST.md`. |
 
 To see how a system is described in data, find it in the Full Verification demo: its
-[`README.md`](../../reference_projects/full_verification_demo/README.md) has a table of every
+[`README.md`](../../reference_projects/starter_template/README.md) has a table of every
 system and where it lives in the editor.
 
 The Full Verification game in play (Traditional Chinese):

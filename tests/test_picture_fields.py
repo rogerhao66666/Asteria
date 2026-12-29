@@ -96,7 +96,7 @@ def document(tmp_path):
 
     document = EditorDocument()
     project = Project.load_json(
-        REPO / "reference_projects" / "full_verification_demo" / "project.asteria.json",
+        REPO / "reference_projects" / "starter_template" / "project.asteria.json",
         document.component_registry,
     )
     document.set_project(project, file_path=tmp_path / "project.asteria.json")
@@ -141,7 +141,7 @@ def test_a_doll_place_picture_is_chosen_not_typed(document):
 
     field = SlotsField(document)
     field._add()
-    picture = REPO / "reference_projects" / "full_verification_demo" / "playable_assets"
+    picture = REPO / "reference_projects" / "starter_template" / "playable_assets"
     picture = picture / "lucifer" / "ui" / "slot_cell.png"
     field.choose_picture(0, 10, str(picture))
     assert field.places()[0].backdrop.endswith("slot_cell.png")

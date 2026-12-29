@@ -16,7 +16,7 @@ from asteria.rpg.items.definitions import (
     InventoryRules,
 )
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def _piece(equipment_id, slot="weapon", tags=("weapon",), power=10.0, blocks=()):

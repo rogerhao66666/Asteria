@@ -9,7 +9,7 @@ from asteria.editor.rpg.game_systems_authoring import GameSystemsAuthoringContro
 from asteria.project import Project
 from asteria.runtime.component_registry import default_component_registry
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def test_every_kind_duplicates_and_undoes():

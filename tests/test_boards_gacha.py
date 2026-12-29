@@ -21,7 +21,7 @@ from asteria.rpg.world.boards import (
 from asteria.rpg.world.gacha import GachaBanner, GachaPrize, GachaRarity, GachaRuntime, GachaState
 from asteria.rpg.world.quests import QuestDefinition, QuestObjective
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 sys.path.insert(0, str(DEMO))
 
 

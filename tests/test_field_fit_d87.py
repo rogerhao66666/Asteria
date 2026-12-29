@@ -13,7 +13,7 @@ from asteria.runtime.field.collision import box_blocked
 from asteria.runtime.playtest.menu_fit import MenuFitMixin, fitted_size
 from asteria.runtime.pointer import Hotspot
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def test_fitted_size_keeps_the_window_shape_and_at_least_the_design():

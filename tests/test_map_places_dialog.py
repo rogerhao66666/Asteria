@@ -12,7 +12,7 @@ from asteria.editor.ui import i18n
 DEMO = (
     Path(__file__).resolve().parents[1]
     / "reference_projects"
-    / "full_verification_demo"
+    / "starter_template"
     / "project.asteria.json"
 )
 WOODS = "Whispering Woods"  # where goblins run the demo's foe_patrol

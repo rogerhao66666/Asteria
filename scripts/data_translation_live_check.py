@@ -22,7 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-DEMO = REPO / "reference_projects" / "full_verification_demo"
+DEMO = REPO / "reference_projects" / "starter_template"
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(DEMO))
 for key in ("SDL_VIDEODRIVER", "SDL_AUDIODRIVER", "QT_QPA_PLATFORM"):

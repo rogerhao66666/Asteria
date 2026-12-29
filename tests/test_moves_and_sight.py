@@ -76,7 +76,7 @@ def _creature_battle(monkeypatch):
     import sys
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+    root = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
     sys.path.insert(0, str(root))
     import run_trial_smoke as smoke
     import trial_creatures

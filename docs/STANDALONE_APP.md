@@ -72,7 +72,7 @@ How it is put together (`scripts/build_app.py`, `src/asteria/frozen.py`):
 - PyInstaller freezes the interpreter, the standard library, PySide6, pygame-ce, numpy and
   ModernGL. The engine itself is **not** frozen: it is copied as source to
   `Contents/Resources/engine/src/asteria` (precompiled), with `engine/asset_library` and
-  `engine/reference_projects/full_verification_demo`. Every path the engine finds from
+  `engine/reference_projects/starter_template`. Every path the engine finds from
   `__file__` therefore works as in a checkout, and an export copies the engine into the game.
 - The editor starts the playtest and the multiplayer server as `sys.executable -m <module>`. In
   the app `sys.executable` is the app itself; `asteria.frozen.editor_main` runs those `-m` / `-c`

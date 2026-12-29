@@ -13,7 +13,7 @@ from asteria.gameplay.expressions import FORMULA_FIELDS, undeclared, variables
 from asteria.gameplay.stats import StatBlock
 from asteria.rpg.characters.derived_stats import DerivedStatRule, apply_derived_stats
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def test_a_formula_reads_stats_and_resources_as_variables():

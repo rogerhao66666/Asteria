@@ -598,13 +598,13 @@ def launch_editor(project=None):
         from asteria.editor.project.templates import TEMPLATES
         from asteria.project import Project
 
-        # The project to learn from opens first: Full Verification when the engine has it (a
+        # The project to learn from opens first: Starter Template when the engine has it (a
         # source checkout), else the small Basic RPG. A copy in writable user storage, so edits
         # survive restarts and the reference project itself is never changed.
-        full = next(t for t in TEMPLATES if t.template_id == "full_verification")
+        starter_tpl = next(t for t in TEMPLATES if t.template_id == "starter_template")
         template_id, name = (
-            ("full_verification", "Starter Template")
-            if full.available()
+            ("starter_template", "Starter Template")
+            if starter_tpl.available()
             else ("basic_rpg", "Basic RPG")
         )
         folder = (

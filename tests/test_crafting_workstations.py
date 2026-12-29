@@ -19,7 +19,7 @@ from asteria.rpg.items.crafting import (
 )
 from asteria.rpg.items.workstations import WorkstationCategory, WorkstationDefinition
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 sys.path.insert(0, str(DEMO))
 
 

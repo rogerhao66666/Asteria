@@ -26,7 +26,7 @@ from asteria.rpg.data.tag_definitions import BUILT_IN  # noqa: E402
 from asteria.rpg.text.data_text import key  # noqa: E402
 from asteria.runtime.component_registry import default_component_registry
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 # English words left in a translation; codes an author types (``scheduler:<id>``) stay as they are
 _ENGLISH = re.compile(r"[A-Za-z]{3,}")
 _CODES = re.compile(r"[\w.:]*<\w+>|\b\w+:\S*")

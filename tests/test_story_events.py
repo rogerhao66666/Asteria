@@ -201,7 +201,7 @@ def test_losing_heals_the_party_back_at_the_respawn_point(monkeypatch):
     import sys
 
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
-    sys.path.insert(0, str(ROOT / "full_verification_demo"))
+    sys.path.insert(0, str(ROOT / "starter_template"))
     import run_trial_smoke as smoke
     import trial_creatures
 

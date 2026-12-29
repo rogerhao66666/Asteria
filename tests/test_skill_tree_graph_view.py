@@ -27,7 +27,7 @@ from asteria.project import Project  # noqa: E402
 from asteria.runtime.component_registry import default_component_registry
 
 ROOT = Path(__file__).resolve().parents[1] / "reference_projects"
-DEMO = ROOT / "full_verification_demo" / "project.asteria.json"
+DEMO = ROOT / "starter_template" / "project.asteria.json"
 REFERENCE = ROOT / "complex_reference_rpg" / "project.asteria.json"
 
 

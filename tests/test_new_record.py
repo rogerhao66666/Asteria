@@ -102,7 +102,7 @@ def test_new_makes_a_named_record_at_once_without_asking(monkeypatch):
     assert _new_name("Loot Rarities") == "New Loot Rarity"
 
 
-DEMOS = ("complex_reference_rpg", "full_verification_demo", "arpg_demo", "party_rpg_demo")
+DEMOS = ("complex_reference_rpg", "starter_template", "arpg_demo", "party_rpg_demo")
 
 
 @pytest.mark.parametrize("demo", DEMOS)

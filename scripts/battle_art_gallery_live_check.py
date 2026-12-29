@@ -27,7 +27,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     out = Path(argv[0])
     project_dir = Path(
-        argv[1] if len(argv) > 1 else REPO / "reference_projects" / "full_verification_demo"
+        argv[1] if len(argv) > 1 else REPO / "reference_projects" / "starter_template"
     )
     out.mkdir(parents=True, exist_ok=True)
     for name in ("SDL_VIDEODRIVER", "SDL_AUDIODRIVER"):

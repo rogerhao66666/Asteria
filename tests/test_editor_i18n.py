@@ -195,7 +195,7 @@ def test_the_shipped_table_loads_and_the_editor_window_switches_language_live():
     assert i18n.translate("+ Add stat", "zh_TW") == "+ 新增屬性"
     assert i18n.translate("Support: inflicts Burn", "zh_TW") == "Support: inflicts Burn"  # data
     i18n.install(app, "en")
-    root = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+    root = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
     project = Project.load_json(root / "project.asteria.json", default_component_registry())
     window = AsteriaEditorWindow(project)
     try:
@@ -208,7 +208,7 @@ def test_the_shipped_table_loads_and_the_editor_window_switches_language_live():
         assert "遊戲資料" in [
             window.rpg_workspace.tabText(i) for i in range(window.rpg_workspace.count())
         ]
-        assert project.name == "Asteria Full Verification Demo"  # the data is untouched
+        assert project.name == "Starter Template"  # the data is untouched
         import sys
 
         sys.path.insert(0, str(root.parents[1] / "scripts"))

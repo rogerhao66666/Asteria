@@ -4,7 +4,7 @@ that rests the party."""
 import sys
 from pathlib import Path
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 sys.path.insert(0, str(DEMO))
 
 import run_trial_smoke as smoke  # noqa: E402

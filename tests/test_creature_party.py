@@ -21,7 +21,7 @@ from asteria.rpg.characters.pets import (
 from asteria.rpg.data.save_state import RpgRuntimeState
 from asteria.rpg.enemies.definitions import EncounterDefinition, EncounterMember
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 sys.path.insert(0, str(DEMO))
 
 HP = "vitality"

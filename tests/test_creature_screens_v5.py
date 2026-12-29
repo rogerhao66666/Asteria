@@ -18,7 +18,7 @@ from asteria.presentation.screens.creature import (
     manifest_part,
 )
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 MANIFEST = {
     "battle": {

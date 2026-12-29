@@ -50,12 +50,12 @@ def main(out):
     root = frozen.engine_root()
     results["engine"] = str(root)
     results["player"] = str(frozen.player_runtime())
-    full = next(t for t in TEMPLATES if t.template_id == "full_verification")
-    results["full_verification_template"] = full.available()
+    full = next(t for t in TEMPLATES if t.template_id == "starter_template")
+    results["starter_template"] = full.available()
     app = QApplication.instance() or QApplication(sys.argv)
-    project_dir = out / "full_verification"
+    project_dir = out / "starter_template"
     shutil.rmtree(project_dir, ignore_errors=True)
-    shutil.copytree(root / "reference_projects" / "full_verification_demo", project_dir)
+    shutil.copytree(root / "reference_projects" / "starter_template", project_dir)
     path = project_dir / "project.asteria.json"
     window = AsteriaEditorWindow()
     window.set_project(Project.load_json(path, window.document.component_registry), path)
@@ -93,7 +93,7 @@ def main(out):
     print(json.dumps(results, indent=2))
     passed = (
         results["frozen"]
-        and results["full_verification_template"]
+        and results["starter_template"]
         and results["playtest_running_after_8s"]
         and results["export_standalone"]
         and results["exported_game_exit"] == 0

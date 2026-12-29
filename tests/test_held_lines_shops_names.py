@@ -146,7 +146,7 @@ def _runtime(monkeypatch, manifest_field):
 
     monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
-    sys.path.insert(0, str(ROOT / "full_verification_demo"))
+    sys.path.insert(0, str(ROOT / "starter_template"))
     import run_trial_smoke as smoke
     import trial_creatures
 
@@ -154,7 +154,7 @@ def _runtime(monkeypatch, manifest_field):
 
     project, game = smoke.load()
     trial_creatures.install(project)
-    folder = ROOT / "full_verification_demo"
+    folder = ROOT / "starter_template"
     rt = PlayableTestRuntime(project, game.save, folder, width=960, height=640)
     rt.manifest.setdefault("field", {}).update(manifest_field)
     rt.open()

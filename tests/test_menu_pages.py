@@ -12,7 +12,7 @@ from asteria.editor.rpg.game_systems_authoring import FORMS, GameSystemsAuthorin
 from asteria.rpg.menus.rules import ItemCategory, ItemFilter, MenuRules, menu_rules
 from asteria.runtime.component_registry import default_component_registry
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 RULES = MenuRules(
     "pages",
     "Pages",

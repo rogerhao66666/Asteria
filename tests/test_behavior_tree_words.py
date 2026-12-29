@@ -26,7 +26,7 @@ from asteria.rpg.world.behavior_tree import (
 )
 
 ROOT = Path(__file__).parents[1]
-DEMO = ROOT / "reference_projects/full_verification_demo/project.asteria.json"
+DEMO = ROOT / "reference_projects/starter_template/project.asteria.json"
 ZH = json.loads((ROOT / "src/asteria/editor/translations/zh_TW.json").read_text("utf-8"))["exact"]
 ENGINE_CODE = re.compile(r"[a-z]+_[a-z_]+|\w+=|\d+,\d+;")
 LEAVES = CONDITIONS + ACTIONS

@@ -13,9 +13,9 @@ from asteria.editor.project.templates import (
 
 def test_both_templates_are_installed_and_listed():
     templates = available_templates()
-    assert templates[0].template_id == "full_verification"  # listed first: the one to learn from
+    assert templates[0].template_id == "starter_template"  # listed first: the one to learn from
     assert {t.template_id for t in templates} == {
-        "full_verification",
+        "starter_template",
         "basic_rpg",
         "party_rpg",
         "action_rpg",

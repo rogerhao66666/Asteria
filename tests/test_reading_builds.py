@@ -10,7 +10,7 @@ import pytest
 
 from asteria.runtime.component_registry import default_component_registry
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 @pytest.fixture

@@ -50,7 +50,7 @@ git-ignored 的 `local_reference/` 美術來源）。改了 Party RPG 或 ARPG �
 套件裡的範本才會跟著更新：
 
 ```bash
-.venv/bin/python reference_projects/full_verification_demo/build_project.py
+.venv/bin/python reference_projects/starter_template/build_project.py
 .venv/bin/python reference_projects/party_rpg_demo/build_project.py
 .venv/bin/python reference_projects/arpg_demo/build_project.py
 .venv/bin/python scripts/sync_templates.py      # --check：只檢查套件內的範本是否過期
@@ -278,14 +278,14 @@ Inspector、Assets／Console／Debugger／Profiler／Problems。重點：
   鍛造與商店。
 - 存檔往返、被擊敗的 Boss 保持倒下。
 
-### 4.3 Full Verification（`reference_projects/full_verification_demo`，回合制壓力測試）
+### 4.3 Full Verification（`reference_projects/starter_template`，回合制壓力測試）
 
 驗證引擎回合制部分的專案，也是推薦範本：主角 Roger（中文羅傑，id 仍是 `hero_01`；勇者／大魔導師）從
 Roger's House 出發，在 Hearthfold 的公會雇用 Mira、Vesper、Cael；四張野外與城鎮地圖加主角的家、三個 Boss
 加小怪；20 個職業與各自的技能樹、STR／DEX／INT／LUK／VIT 加點與屬性公式、標籤與屬性的定義、元素、
 弱點／護盾／破防、主副武器與攜帶武器、精煉與鑲嵌、製作、任務、寵物、地圖區域、新遊戲＋、繁中翻譯、
 音樂室，編輯器每一頁都有資料。每個系統用在哪裡：[`audits/FULL_VERIFICATION_COVERAGE.md`](audits/FULL_VERIFICATION_COVERAGE.md)。
-驗證：`tests/test_full_verification_campaign.py`（整段劇情）與 `scripts/full_verification_campaign_live_check.py`
+驗證：`tests/test_starter_template_campaign.py`（整段劇情）與 `scripts/starter_template_campaign_live_check.py`
 （Cocoa 視窗；圖在 `audits/evidence/full_verification_campaign/`）。
 
 ---
@@ -332,8 +332,8 @@ Roger's House 出發，在 Hearthfold 的公會雇用 Mira、Vesper、Cael；四
   `tests/test_break_battle.py`（機制本身的單元測試）；ARPG 在 `tests/test_arpg_demo.py`、
   `test_arpg_save_load.py`、`test_native_kernels.py`、`test_frame_limiter.py`；範本在
   `test_project_templates.py`。
-- Full Verification：`tests/test_full_verification_campaign.py` 打完整段劇情；
-  `scripts/full_verification_campaign_live_check.py OUT` 在 Cocoa 視窗先用真的按鍵走路與對話，再跑完劇情，
+- Full Verification：`tests/test_starter_template_campaign.py` 打完整段劇情；
+  `scripts/starter_template_campaign_live_check.py OUT` 在 Cocoa 視窗先用真的按鍵走路與對話，再跑完劇情，
   每個里程碑存一張圖，另存 `results.json`。
 - **實機驗證** `scripts/real_machine_validation.py OUT`：66 項真實視窗檢查（GPU、輸入、音訊、戰鬥、相機、
   選單、特效、匯入、打包 App、記憶體…）。有 4 項需要真人或手把，標示為未執行，不算通過。
@@ -398,7 +398,7 @@ Roger's House 出發，在 Hearthfold 的公會雇用 Mira、Vesper、Cael；四
 | 世界指令 | `GRANT_EXPERIENCE`、`REFINE_EQUIPMENT`、`SOCKET_ITEM`、`UNSOCKET_ITEM`、`UPGRADE_EQUIPMENT` |
 | 戰鬥表現 | 版面 `hidden_zones`（該區域成員完全不畫 HUD，像隊伍 RPG 的敵人）、`move` 動作通道（`advance` 衝向目標、`return` 退回，停在目標體型邊緣）、精靈表中繼資料 `body_height`（血條與選單依本體高度擺） |
 | 反擊與戰鬥表現 | `ReactionDefinition.reactor_tags`（要求反應者自己帶標籤，如反擊姿態）；可玩戰鬥現在會觸發專案的反應並記入戰鬥記錄；敵人技能也走逐下流程（爆擊／即死／反應）；`EQUIP_ITEM`（戰鬥中換武器，技能跟著變）、`DISASSEMBLE`；失去開場（先制／偷襲）的一方在時間軸排程下只讓出第一輪 |
-| Demo | `reference_projects/full_verification_demo/`：單一主角打 Boss，`run_trial_smoke.py` 腳本化驗證、`scripts/full_verification_live_check.py` 真實視窗驗證 |
+| Demo | `reference_projects/starter_template/`：單一主角打 Boss，`run_trial_smoke.py` 腳本化驗證、`scripts/starter_template_live_check.py` 真實視窗驗證 |
 
 ### D42–D51 新增（2026-10-18～22；細節見 DECISION_LOG）
 
@@ -494,7 +494,7 @@ Roger's House 出發，在 Hearthfold 的公會雇用 Mira、Vesper、Cael；四
 
 | 類別 | 內容 |
 |---|---|
-| 翻譯 | `stat_name`、`slot_name`、`game.tag_name`（`data.tag.<標籤>.name`）；`SocketDefinition.label`；任務目標顯示名稱；`test_full_verification_ui_words.py` 檢查中文畫面沒有 id 與英文 |
+| 翻譯 | `stat_name`、`slot_name`、`game.tag_name`（`data.tag.<標籤>.name`）；`SocketDefinition.label`；任務目標顯示名稱；`test_starter_template_ui_words.py` 檢查中文畫面沒有 id 與英文 |
 | 選單版面 | `presentation/screens/menu_layout.py`（`MenuLayout`／`MenuElement`／`MenuSlotPlace`／`MenuTheme`，演出庫類別 `menu_layout`、`menu_theme`）；`runtime/menus/canvas.py` 依版面畫；沒有版面時逐像素和以前一樣 |
 | 預覽 | `runtime/menus/preview.py`：`MenuPreview` 在畫面外畫任一個畫面；`open_menu_screen`；`ASTERIA_OPEN_MENU` 讓試玩一開始就打開某個畫面 |
 | 編輯器 | 演出 ▸ 選單畫面 ▸ 版面（`editor/menus/layout_widget.py`）：畫布拖曳與縮放、屬性欄、紙娃娃部位表、主題、在遊戲中開啟；選單資料移到同一頁的第二個子頁 |

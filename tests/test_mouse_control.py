@@ -176,7 +176,7 @@ def test_battle_commands_and_targets_answer_the_pointer(runtime):
     assert commands.mode == "command"  # a right click steps back
 
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 @pytest.fixture
@@ -576,13 +576,13 @@ def test_click_to_move_skips_a_side_view_action_scene(runtime):
         del type(game).action_scene
 
 
-def test_the_full_verification_demo_keeps_the_mouse_but_draws_no_hint():
+def test_the_starter_template_keeps_the_mouse_but_draws_no_hint():
     """D99: the demo blanks ``hint.mouse`` in both its languages; clicks still work."""
     import json
 
     from asteria.rpg.text.localization import LocaleTable, Localizer
 
-    demo = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+    demo = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
     data = json.loads((demo / "project.asteria.json").read_text(encoding="utf-8"))
     tables = [LocaleTable.from_data(t) for t in data["rpg_database"]["locale_tables"]]
     for locale in ("en", "zh-TW"):

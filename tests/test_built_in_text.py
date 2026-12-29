@@ -25,7 +25,7 @@ from asteria.rpg.text.localization import LocaleTable, MessageSettings
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "asteria"
-DEMO = ROOT / "reference_projects" / "full_verification_demo"
+DEMO = ROOT / "reference_projects" / "starter_template"
 sys.path.insert(0, str(DEMO))
 
 

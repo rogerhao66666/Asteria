@@ -107,7 +107,7 @@ def test_starting_gear_goes_into_the_equipment_bag(controller):
 
 def test_the_demo_starts_with_spare_gear():
     document = EditorDocument()
-    path = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+    path = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
     project = Project.load_json(path / "project.asteria.json", document.component_registry)
     bag = project.game_start.instantiate(project).rpg_state.equipment_bag
     slots = {g.equipment.slot for g in bag}
@@ -209,7 +209,7 @@ def test_the_first_pet_is_picked_by_name_only_when_there_is_a_choice(controller)
 DEMOS = Path(__file__).resolve().parents[1] / "reference_projects"
 
 
-def _map_page(name="full_verification_demo", width=1000):
+def _map_page(name="starter_template", width=1000):
     from PySide6.QtWidgets import QApplication
 
     from asteria.editor.assets.resource_resolver import resolve_project_resources
@@ -323,7 +323,7 @@ def test_a_place_the_player_cannot_stand_on_is_said_and_not_refused():
         assert widget.auto_apply()
         project = widget.controller.project
         session = GameSessionRuntime(project, project.game_start.instantiate(project))
-        field = TileMapField(session, DEMOS / "full_verification_demo")
+        field = TileMapField(session, DEMOS / "starter_template")
         field.controller.speed = 72.0  # this demo's walking speed comes from the playable game
         body = session.player.get(Transform)
         moved = 0.0
@@ -339,7 +339,7 @@ def test_a_place_the_player_cannot_stand_on_is_said_and_not_refused():
     widget.close()
 
 
-@pytest.mark.parametrize("name", ["full_verification_demo", "arpg_demo", "party_rpg_demo"])
+@pytest.mark.parametrize("name", ["starter_template", "arpg_demo", "party_rpg_demo"])
 def test_a_demo_starts_on_a_place_that_is_not_warned_about(name):
     widget, _qapp = _map_page(name)
     assert widget.form.map.warning.text() == ""
@@ -474,7 +474,7 @@ def test_the_game_data_list_shows_the_project_s_own_names_and_finds_them():
     from asteria.editor.ui import i18n
 
     app = QApplication.instance() or QApplication([])
-    path = DEMOS / "full_verification_demo" / "project.asteria.json"
+    path = DEMOS / "starter_template" / "project.asteria.json"
     i18n.install(app, "zh_TW")
     try:
         window = AsteriaEditorWindow(None)

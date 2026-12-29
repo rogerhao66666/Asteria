@@ -10,7 +10,7 @@ from asteria.gameplay.abilities import AbilityDefinition
 from asteria.rpg.battle.scheduler import BattleSchedulerDefinition
 from asteria.rpg.battle.targeting import BattleTargetingDefinition
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 HP = "vitality"
 
 

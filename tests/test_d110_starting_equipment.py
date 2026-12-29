@@ -12,7 +12,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 REPO = Path(__file__).resolve().parents[1]
-DEMO = REPO / "reference_projects" / "full_verification_demo"
+DEMO = REPO / "reference_projects" / "starter_template"
 TEMPLATE = REPO / "src" / "asteria" / "templates" / "party_rpg" / "project.asteria.json"
 PROJECTS = (DEMO / "project.asteria.json", TEMPLATE,
             REPO / "reference_projects" / "party_rpg_demo" / "project.asteria.json")  # fmt: skip

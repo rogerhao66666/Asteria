@@ -7,7 +7,7 @@ import pytest
 
 from asteria.rpg.text.localization import LocaleTable
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects/full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects/starter_template"
 
 
 def test_a_locale_table_finds_its_keys_and_only_its_keys():

@@ -35,7 +35,7 @@ def test_the_status_screen_shows_hp_above_mp(monkeypatch):
     from asteria.runtime.menus.status import StatusMenu
     from asteria.runtime.playable_test_runtime import PlayableTestRuntime
 
-    root = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+    root = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
     project = Project.load_json(root / "project.asteria.json", default_component_registry())
     runtime = PlayableTestRuntime(project, project.game_start.instantiate(project), root)
     runtime.open()

@@ -301,7 +301,7 @@ def test_export_skips_data_only_assets_that_have_no_file(tmp_path):
     missing resource (it used to export as the path "." and refuse the whole project)."""
     from asteria.project_tools import referenced_files
 
-    demo = REF.parent / "full_verification_demo"
+    demo = REF.parent / "starter_template"
     project = load_project(demo / "project.asteria.json")
     data_only = [a.asset_id for a in project.assets.snapshot() if not a.source.uri]
     assert data_only  # the demo's particle effects

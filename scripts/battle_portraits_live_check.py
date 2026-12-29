@@ -42,13 +42,13 @@ FACES = (
 )
 STAND_INS = ("Hunter", "SorcererBlack", "Vampire", "SamuraiBlue")  # hero_01 .. hero_04
 DEMOS = {
-    "full_verification": REPO / "reference_projects" / "full_verification_demo",
+    "starter_template": REPO / "reference_projects" / "starter_template",
     "party_rpg": REPO / "reference_projects" / "party_rpg_demo",
 }
 # (name, demo, encounter, layout changes)
 BATTLES = (
-    ("vigil_side_list", "full_verification", "acolyte_vigil", {}),
-    ("vigil_side_list_right", "full_verification", "acolyte_vigil", {"hud_portraits": "right"}),
+    ("vigil_side_list", "starter_template", "acolyte_vigil", {}),
+    ("vigil_side_list_right", "starter_template", "acolyte_vigil", {"hud_portraits": "right"}),
     ("break_battle_side_list", "party_rpg", "boss_room", {}),
     (
         "break_battle_column",
@@ -121,7 +121,7 @@ def _battle(name, demo, encounter, layout, out, pump):
     runtime.open()
     driver = pygame.display.get_driver()
     try:
-        if demo == "full_verification":
+        if demo == "starter_template":
             sys.path.insert(0, str(DEMOS[demo]))
             import run_trial_smoke as smoke
 
@@ -225,8 +225,8 @@ def _editor(out):
     )
     apply_asteria_theme(app, None)
     install(app, "en")  # as the editor's launcher does: the language can be switched live
-    window = AsteriaEditorWindow(_project("full_verification", {}))  # no saved layout is used
-    window.document.file_path = DEMOS["full_verification"] / "project.asteria.json"
+    window = AsteriaEditorWindow(_project("starter_template", {}))  # no saved layout is used
+    window.document.file_path = DEMOS["starter_template"] / "project.asteria.json"
     window.document.mark_saved()
     window._resolve_project_resources()
     window.refresh_all()

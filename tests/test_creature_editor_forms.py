@@ -28,7 +28,7 @@ from asteria.rpg.items.definitions import ItemDefinition  # noqa: E402
 from asteria.rpg.world.clock import ClockRules, DayPart  # noqa: E402
 from asteria.rpg.world.map_rules import AreaRule, MapRuleSet  # noqa: E402
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 @pytest.fixture(scope="module")

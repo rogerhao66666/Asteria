@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-DEMO = REPO / "reference_projects" / "full_verification_demo"
+DEMO = REPO / "reference_projects" / "starter_template"
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(DEMO))
 if not os.environ.get("ASTERIA_TOUR_HEADLESS"):  # a real window unless asked otherwise

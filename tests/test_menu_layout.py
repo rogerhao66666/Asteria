@@ -22,7 +22,7 @@ from asteria.presentation.screens.menu_layout import (
     screen_spec,
 )
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 sys.path.insert(0, str(DEMO))
 
 

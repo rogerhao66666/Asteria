@@ -14,7 +14,7 @@ from asteria.rpg.text.localization import LocaleTable, Localizer
 
 REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "src" / "asteria"
-DEMO = REPO / "reference_projects" / "full_verification_demo"
+DEMO = REPO / "reference_projects" / "starter_template"
 
 ZH = {
     "data.item.healing_herb.name": "療傷草",

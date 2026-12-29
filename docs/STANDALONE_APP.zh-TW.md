@@ -67,7 +67,7 @@ macOS 另有 `.dmg`。`build/`、`dist/` 已加入 .gitignore，不要提交。�
 
 - PyInstaller 凍結直譯器、標準函式庫、PySide6、pygame-ce、numpy、ModernGL。引擎本身**不**凍結：
   以原始碼（已預先編譯 .pyc）複製到 `Contents/Resources/engine/src/asteria`，旁邊是
-  `engine/asset_library` 與 `engine/reference_projects/full_verification_demo`。所以引擎用
+  `engine/asset_library` 與 `engine/reference_projects/starter_template`。所以引擎用
   `__file__` 找的路徑都和原始碼目錄一樣有效，匯出時也能把引擎複製進遊戲。
 - 編輯器用 `sys.executable -m <模組>` 啟動試玩與多人伺服器。app 裡的 `sys.executable` 是 app
   本身，由 `asteria.frozen.editor_main` 照 Python 的方式執行這些 `-m`／`-c` 命令列。

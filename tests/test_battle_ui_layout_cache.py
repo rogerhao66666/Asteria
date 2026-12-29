@@ -20,7 +20,7 @@ from asteria.project import Project
 from asteria.runtime import Camera2D
 from asteria.runtime.component_registry import default_component_registry
 
-ROOT = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+ROOT = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def _cold(composer):

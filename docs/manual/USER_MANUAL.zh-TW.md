@@ -105,7 +105,7 @@ python3 -m venv .venv
 
 | 範本 | 內容 |
 | --- | --- |
-| Full Verification (Recommended) | 一整款可以拿來學的遊戲：四張地圖、有商店的城鎮、四人隊伍與職業和技能樹、屬性、護盾與破防、頭目、任務、製作，每一個編輯器頁面都有資料。 |
+| Starter Template (Recommended) | 一整款可以拿來學的遊戲：四張地圖、有商店的城鎮、四人隊伍與職業和技能樹、屬性、護盾與破防、頭目、任務、製作，每一個編輯器頁面都有資料。 |
 | Basic RPG (Small) | 一位英雄、兩種敵人、攻擊、火焰與治療；可玩的地圖與基本戰鬥。 |
 | Party RPG (break and boost battles) | 弱點與護盾、增幅點數、職業、一隻寵物、調合、狀態與四種敵人。 |
 | Action RPG (real-time loot and skill trees) | 即時戰鬥，含職業與技能樹、有稀有度和詞綴的掉寶、藥水、格子背包、有冷卻的技能列。 |
@@ -764,13 +764,13 @@ GPU 繪圖與 C++ 加速；除非傳入 `--cdn`，頁面會從 pygame-web 的 CD
 
 | 專案 | 展示 |
 | --- | --- |
-| `reference_projects/full_verification_demo` | 建議使用的範本：一整款回合制遊戲。Hearthfold（城鎮）→ Whispering Woods → Catacombs → Ember Throne，主角 Roger 雇用 Mira、Vesper 與 Cael，職業與技能樹、STR / DEX / INT / LUK、屬性、弱點／護盾／破防、精煉與鑲嵌、製作、任務、寵物、地圖區域、繼承新遊戲、完整繁體中文、音樂室。每個編輯器頁面都有資料。 |
+| `reference_projects/starter_template` | 建議使用的範本：一整款回合制遊戲。Hearthfold（城鎮）→ Whispering Woods → Catacombs → Ember Throne，主角 Roger 雇用 Mira、Vesper 與 Cael，職業與技能樹、STR / DEX / INT / LUK、屬性、弱點／護盾／破防、精煉與鑲嵌、製作、任務、寵物、地圖區域、繼承新遊戲、完整繁體中文、音樂室。每個編輯器頁面都有資料。 |
 | `reference_projects/arpg_demo` | 即時動作 RPG：城鎮、野外、有平台和梯子的橫向捲軸礦坑、三個職業與技能樹、有稀有度／詞綴／套裝的掉寶、藥水、頭目。 |
 | `reference_projects/party_rpg_demo` | 破防／加速的隊伍戰鬥：四位旅人各有兩個職業、弱點與護盾、增幅點數、神技、多武器攻擊、一隻收集生物風格的寵物、調合、五場遭遇戰。 |
 | `reference_projects/complex_reference_rpg` | 資料密集的通用 RPG：12 位角色、8 個職業、24 個技能、16 個被動、八棵技能樹、裝備成長、12 人名冊、有小兵的三階段頭目、自訂戰鬥資源。見它的 `PLAYTEST.md`。 |
 
 想知道某個系統在資料裡怎麼描述，到 Full Verification 範例裡找：它的
-[`README.md`](../../reference_projects/full_verification_demo/README.md) 有一張表，列出每個系統
+[`README.md`](../../reference_projects/starter_template/README.md) 有一張表，列出每個系統
 與它在編輯器中的位置。
 
 遊玩中的 Full Verification（英文）：

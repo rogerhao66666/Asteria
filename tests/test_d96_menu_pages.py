@@ -10,7 +10,7 @@ import pytest
 from asteria.rpg.menus.pages import MenuBlock, MenuPage, default_pages, menu_pages, page_entries
 from asteria.rpg.menus.rules import ItemCategory, MenuRules
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def test_a_block_keeps_only_its_own_kinds_settings():

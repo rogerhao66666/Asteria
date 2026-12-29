@@ -99,7 +99,7 @@ def test_frames_become_a_smooth_grid_sheet_and_a_walking_sheet(art):
 def test_the_demo_reads_the_sheets_back_without_blender(art, monkeypatch):
     _fake_frames(art.RAW / "knight", art, "knight")
     art.build("knight")
-    demo = REPO / "reference_projects" / "full_verification_demo"
+    demo = REPO / "reference_projects" / "starter_template"
     kaykit = _load("trial_kaykit", demo / "trial_kaykit.py")
     monkeypatch.setattr(kaykit, "RENDERED", art.RENDERED)
     monkeypatch.setenv("ASTERIA_FV_PARTY", "kaykit")

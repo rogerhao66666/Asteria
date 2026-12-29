@@ -13,7 +13,7 @@ from asteria.editor import EditorDocument
 from asteria.runtime.component_registry import default_component_registry
 from asteria.runtime.field.collision import Collider2DComponent
 
-DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "full_verification_demo"
+DEMO = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
 
 
 def _demo():

@@ -64,7 +64,7 @@ are optional: `python -m asteria.kernels.build_native`.
 
 ```bash
 asteria-editor                                   # open the editor
-asteria-preview reference_projects/full_verification_demo/project.asteria.json   # play a sample
+asteria-preview reference_projects/starter_template/project.asteria.json   # play a sample
 asteria-export PROJECT.json OUT_DIR              # export a game folder ready to release
 asteria-export PROJECT.json OUT_DIR --pyz --app  # also a single-file game and a macOS app
 asteria-import-mv MV_PROJECT_DIR OUT.json        # import an RPG Maker MV project
@@ -87,7 +87,7 @@ The full user manual: [English](docs/manual/USER_MANUAL.en.md) /
 
 | Project | What it shows |
 | --- | --- |
-| `full_verification_demo` | A turn-based JRPG that **uses every system**: four maps, three bosses, four party members, skill trees, jobs, several weapons, equipment refining and sockets, pet capture and evolution, summons, mixing, shops, quests, save and load, New Game+ |
+| `starter_template` | A turn-based JRPG that **uses every system**: four maps, three bosses, four party members, skill trees, jobs, several weapons, equipment refining and sockets, pet capture and evolution, summons, mixing, shops, quests, save and load, New Game+ |
 | `party_rpg_demo` | A party RPG: weaknesses / shields / breaks, boost, ultimate skills, several weapons, multi-hit attacks, pets, mixing |
 | `arpg_demo` | An action RPG: a town, a top-down field, a side-view mine, skill-tree builds, affix equipment |
 | `arpg_multiplayer_demo` | The multiplayer version of the one above |
@@ -96,7 +96,7 @@ The samples' art and music are in the repository (`playable_assets/`), so they p
 rebuild a sample:
 
 ```bash
-python reference_projects/full_verification_demo/build_project.py
+python reference_projects/starter_template/build_project.py
 ```
 
 Art is read from `asset_library/`. The music came from a larger Foozle music pack that is not in the
