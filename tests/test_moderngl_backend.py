@@ -229,3 +229,21 @@ def test_preview_selects_backend_by_name():
     assert isinstance(build_backend("moderngl"), ModernglRuntimeBackend)
     with pytest.raises(ValueError):
         build_backend("vulkan")
+
+
+def test_draw_texture_smooth_switches_to_linear_filter():
+    backend, fbo = _standalone_backend((8, 4))
+    image = Image.new("RGBA", (2, 1))
+    image.putpixel((0, 0), (255, 0, 0, 255))
+    image.putpixel((1, 0), (0, 0, 255, 255))
+    texture = backend.ctx.texture(image.size, 4, image.tobytes())
+    resource = TextureResource("tex", 2, 1, texture)
+
+    smooth_draw = _make_draw((0, 0, 2, 1), 0, 0, 8, 4)
+    smooth_draw.smooth = True
+    backend.ctx.clear(0, 0, 0, 1)
+    backend.draw_texture(resource, smooth_draw)
+    backend._flush_batch()
+    assert texture.filter == (moderngl.LINEAR, moderngl.LINEAR)
+    mid = _read_rgba(fbo, 3, 2, 4)
+    assert mid[0] > 40 and mid[2] > 40  # interpolated blend between red and blue

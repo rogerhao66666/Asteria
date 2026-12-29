@@ -38,6 +38,7 @@ def sprite_draw(
         placement.depth,
         opacity,
         flip_x,
+        smooth=getattr(sheet, "scaling", "pixel") == "smooth",
     )
 
 

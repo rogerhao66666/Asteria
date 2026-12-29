@@ -48,7 +48,7 @@ class ProjectTemplate:
 TEMPLATES = (
     ProjectTemplate(
         "full_verification",
-        "Full Verification (Recommended)",
+        "Starter Template (Recommended)",
         "A whole game to learn from: four maps, a town with a house and shops, a party of four "
         "with jobs and skill trees, STR / DEX / INT / LUK points, elements, shields and Breaks, "
         "bosses, quests, crafting and every editor page filled in.",

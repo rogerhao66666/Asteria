@@ -603,7 +603,7 @@ def launch_editor(project=None):
         # survive restarts and the reference project itself is never changed.
         full = next(t for t in TEMPLATES if t.template_id == "full_verification")
         template_id, name = (
-            ("full_verification", "Full Verification")
+            ("full_verification", "Starter Template")
             if full.available()
             else ("basic_rpg", "Basic RPG")
         )

@@ -2,9 +2,10 @@ from pathlib import Path
 
 try:
     from PySide6.QtCore import QRect, QRectF
-    from PySide6.QtGui import QImage
+    from PySide6.QtGui import QImage, QPainter
 except ImportError:
     QImage = None
+    QPainter = None
 
 
 class QtTextureCache:
@@ -40,6 +41,7 @@ def paint_texture_draws(painter, draws, resolve_path, cache):
     images = {}  # texture asset id -> its image (None: missing), for this paint
     painter.save()
     opacity = None
+    smooth = None
     try:
         for draw in draws:
             asset_id = draw.texture_asset_id
@@ -54,6 +56,14 @@ def paint_texture_draws(painter, draws, resolve_path, cache):
             if alpha != opacity:
                 painter.setOpacity(alpha)
                 opacity = alpha
+            want_smooth = bool(getattr(draw, "smooth", False))
+            if (
+                want_smooth != smooth
+                and QPainter is not None
+                and hasattr(painter, "setRenderHint")
+            ):
+                painter.setRenderHint(QPainter.SmoothPixmapTransform, want_smooth)
+                smooth = want_smooth
             sx, sy, sw, sh = draw.source
             painter.drawImage(
                 QRectF(

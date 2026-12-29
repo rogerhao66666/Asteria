@@ -1,0 +1,143 @@
+{
+  "asset_id": "hero_field",
+  "dependencies": [],
+  "kind": "character",
+  "metadata": {
+    "directions": [
+      "down",
+      "left",
+      "right",
+      "up"
+    ],
+    "material": {
+      "normal_asset_id": "hero_field.normal",
+      "normal_space": "opengl_y_up"
+    },
+    "scaling": "smooth"
+  },
+  "payload": {
+    "default_clip": "idle_down",
+    "sprite": {
+      "clips": {
+        "idle_down": {
+          "frame_duration": 0.45,
+          "frames": [
+            0
+          ],
+          "loop": true
+        },
+        "idle_left": {
+          "frame_duration": 0.45,
+          "frames": [
+            4
+          ],
+          "loop": true
+        },
+        "idle_right": {
+          "frame_duration": 0.45,
+          "frames": [
+            8
+          ],
+          "loop": true
+        },
+        "idle_up": {
+          "frame_duration": 0.45,
+          "frames": [
+            12
+          ],
+          "loop": true
+        },
+        "walk_down": {
+          "events": {
+            "1": [
+              "footstep"
+            ],
+            "3": [
+              "footstep"
+            ]
+          },
+          "frame_duration": 0.14,
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "loop": true
+        },
+        "walk_left": {
+          "events": {
+            "1": [
+              "footstep"
+            ],
+            "3": [
+              "footstep"
+            ]
+          },
+          "frame_duration": 0.14,
+          "frames": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "loop": true
+        },
+        "walk_right": {
+          "events": {
+            "1": [
+              "footstep"
+            ],
+            "3": [
+              "footstep"
+            ]
+          },
+          "frame_duration": 0.14,
+          "frames": [
+            8,
+            9,
+            10,
+            11
+          ],
+          "loop": true
+        },
+        "walk_up": {
+          "events": {
+            "1": [
+              "footstep"
+            ],
+            "3": [
+              "footstep"
+            ]
+          },
+          "frame_duration": 0.14,
+          "frames": [
+            12,
+            13,
+            14,
+            15
+          ],
+          "loop": true
+        }
+      },
+      "frame_size": [
+        96,
+        96
+      ],
+      "image": "01_hero_field/hero_field.png",
+      "pivot": [
+        0.5,
+        0.9479
+      ]
+    }
+  },
+  "schema_version": 1,
+  "source": "01_hero_field/hero_field.png",
+  "tags": [
+    "anime",
+    "dragon_knight",
+    "field",
+    "hd2d",
+    "hero"
+  ]
+}

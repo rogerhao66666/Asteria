@@ -1,0 +1,114 @@
+{
+  "expressions": [
+    "neutral",
+    "happy",
+    "battle_shout",
+    "serious",
+    "surprised",
+    "hurt",
+    "sad",
+    "awakened_flame"
+  ],
+  "image": "hero_faces_hd_1024x512.png",
+  "mv_image": "hero_faces_mv_576x288.png",
+  "regions": {
+    "awakened_flame": [
+      768,
+      256,
+      256,
+      256
+    ],
+    "battle_shout": [
+      512,
+      0,
+      256,
+      256
+    ],
+    "happy": [
+      256,
+      0,
+      256,
+      256
+    ],
+    "hurt": [
+      256,
+      256,
+      256,
+      256
+    ],
+    "neutral": [
+      0,
+      0,
+      256,
+      256
+    ],
+    "sad": [
+      512,
+      256,
+      256,
+      256
+    ],
+    "serious": [
+      768,
+      0,
+      256,
+      256
+    ],
+    "surprised": [
+      0,
+      256,
+      256,
+      256
+    ]
+  },
+  "regions_mv_144": {
+    "awakened_flame": [
+      432,
+      144,
+      144,
+      144
+    ],
+    "battle_shout": [
+      288,
+      0,
+      144,
+      144
+    ],
+    "happy": [
+      144,
+      0,
+      144,
+      144
+    ],
+    "hurt": [
+      144,
+      144,
+      144,
+      144
+    ],
+    "neutral": [
+      0,
+      0,
+      144,
+      144
+    ],
+    "sad": [
+      288,
+      144,
+      144,
+      144
+    ],
+    "serious": [
+      432,
+      0,
+      144,
+      144
+    ],
+    "surprised": [
+      0,
+      144,
+      144,
+      144
+    ]
+  }
+}

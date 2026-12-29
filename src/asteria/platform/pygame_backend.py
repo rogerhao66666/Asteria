@@ -116,7 +116,12 @@ class PygameRuntimeBackend(RuntimeBackend, TextureBackend):
             raise RuntimeError("pygame screen not configured")
         src = self.pg.Rect(*draw_command.source)
         image = texture_resource.backend_handle.subsurface(src)
-        image = resized(self.pg, image, (int(draw_command.width), int(draw_command.height)))
+        image = resized(
+            self.pg,
+            image,
+            (int(draw_command.width), int(draw_command.height)),
+            smooth=bool(getattr(draw_command, "smooth", False)),
+        )
         if draw_command.flip_x:
             image = self.pg.transform.flip(image, True, False)
         if draw_command.opacity < 1.0:
@@ -211,7 +216,12 @@ class PygameTextureBackend(TextureBackend):
             raise RuntimeError("pygame screen not configured")
         src = self.pg.Rect(*draw_command.source)
         image = texture_resource.backend_handle.subsurface(src)
-        image = resized(self.pg, image, (int(draw_command.width), int(draw_command.height)))
+        image = resized(
+            self.pg,
+            image,
+            (int(draw_command.width), int(draw_command.height)),
+            smooth=bool(getattr(draw_command, "smooth", False)),
+        )
         if draw_command.flip_x:
             image = self.pg.transform.flip(image, True, False)
         if draw_command.opacity < 1.0:

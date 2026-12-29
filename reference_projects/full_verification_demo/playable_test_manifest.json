@@ -1,13 +1,13 @@
 {
   "schema": "asteria.playable_test_content",
   "version": 1,
-  "title": "Full Verification Demo",
+  "title": "Starter Template",
   "field": {
     "background": "playable_assets/field_map.png",
-    "player_sheet": "playable_assets/player_field_sheet.png",
+    "player_sheet": "playable_assets/dragon_knight/dragon_knight_field_mv.png",
     "player_frame_size": [
-      64,
-      64
+      96,
+      96
     ],
     "world_to_screen_scale": 3.0,
     "player_start": [
@@ -153,14 +153,15 @@
         ]
       }
     },
-    "player_render_width": 128,
+    "player_render_width": 112,
     "bgm": "town_theme",
-    "walk_speed": 48.0
+    "walk_speed": 48.0,
+    "player_scaling": "smooth"
   },
   "battle": {
     "background": "playable_assets/battle_background.png",
     "heroes": [
-      "playable_assets/hero_01_battle.png",
+      "playable_assets/battle/dragon_knight_battle.png",
       "playable_assets/hero_01_battle.png"
     ],
     "enemy_sprites": {},

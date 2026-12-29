@@ -48,6 +48,30 @@ def test_entity_sprite_builds_texture_draw_from_canonical_components():
     assert (draws[0].screen_x, draws[0].screen_y) == (24, 24)
 
 
+def test_entity_sprite_scales_around_pivot_and_preserves_smooth():
+    scene = Scene("Town")
+    e = scene.add_entity(Entity("Hero"))
+    t = e.add_component(Transform(100, 200))
+    t.scale_x = 0.5
+    t.scale_y = 0.5
+    s = e.add_component(SpriteRenderer2D())
+    s.sprite_sheet_asset_id = SHEET_ID
+    sheet = SpriteSheet(
+        AssetRef(TEX_ID, "texture"),
+        [SpriteFrame(0, 0, 96, 96, 0.5, 0.95)],
+        scaling="smooth",
+    )
+    draws = build_entity_sprite_draws(
+        scene, ViewportCamera(), lambda aid: sheet if aid == SHEET_ID else None
+    )
+    assert len(draws) == 1
+    draw = draws[0]
+    assert draw.smooth is True
+    assert (draw.width, draw.height) == (48.0, 48.0)
+    assert abs((draw.screen_x + draw.width * 0.5) - 100.0) < 1e-6
+    assert abs((draw.screen_y + draw.height * 0.95) - 200.0) < 1e-6
+
+
 def test_camera_authoring_frame_is_distinct_from_editor_camera():
     scene = Scene("S")
     e = scene.add_entity(Entity("Game Camera"))

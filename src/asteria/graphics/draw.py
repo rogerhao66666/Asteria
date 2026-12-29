@@ -17,3 +17,4 @@ class TextureDraw:
     flip_x: bool = False
     rotation_deg: float = 0.0
     tint: tuple | None = None
+    smooth: bool = False

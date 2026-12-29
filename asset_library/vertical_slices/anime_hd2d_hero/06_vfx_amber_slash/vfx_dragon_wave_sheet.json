@@ -1,0 +1,38 @@
+{
+  "frames": [
+    {
+      "height": 192,
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "width": 192,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "height": 192,
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "width": 192,
+      "x": 192,
+      "y": 0
+    },
+    {
+      "height": 192,
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "width": 192,
+      "x": 384,
+      "y": 0
+    },
+    {
+      "height": 192,
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "width": 192,
+      "x": 576,
+      "y": 0
+    }
+  ],
+  "scaling": "smooth",
+  "texture_asset_id": "9c2d032a-46a1-50d7-af19-15c5111d9d63"
+}

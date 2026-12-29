@@ -1,0 +1,134 @@
+{
+  "frames": [
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 96,
+      "y": 0
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 192,
+      "y": 0
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 288,
+      "y": 0
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 0,
+      "y": 96
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 96,
+      "y": 96
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 192,
+      "y": 96
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 288,
+      "y": 96
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 0,
+      "y": 192
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 96,
+      "y": 192
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 192,
+      "y": 192
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 288,
+      "y": 192
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 0,
+      "y": 288
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 96,
+      "y": 288
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 192,
+      "y": 288
+    },
+    {
+      "height": 96,
+      "pivot_x": 0.5,
+      "pivot_y": 0.9583,
+      "width": 96,
+      "x": 288,
+      "y": 288
+    }
+  ],
+  "scaling": "smooth",
+  "texture_asset_id": "d4daadda-95c7-5922-9496-27a8e6cc3f3e"
+}

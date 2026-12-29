@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from asteria.core import Transform, world_position
 from asteria.graphics import RenderPlacement2D
@@ -45,6 +45,7 @@ def build_entity_sprite_draws(scene, camera, resolve_sprite_sheet):
         sheet = resolve_sprite_sheet(renderer.sprite_sheet_asset_id)
         if sheet is None or not (0 <= renderer.frame_index < len(sheet.frames)):
             continue
+        frame = sheet.frames[renderer.frame_index]
         placement = RenderPlacement2D(
             layer=renderer.layer, depth=renderer.depth, elevation=renderer.elevation
         )
@@ -58,17 +59,16 @@ def build_entity_sprite_draws(scene, camera, resolve_sprite_sheet):
             opacity=renderer.opacity,
             flip_x=renderer.flip_x,
         )
-        draw = type(draw)(
-            draw.texture_asset_id,
-            draw.source,
-            draw.screen_x,
-            draw.screen_y,
-            draw.width * transform.scale_x,
-            draw.height * transform.scale_y,
-            draw.layer,
-            draw.depth,
-            draw.opacity,
-            draw.flip_x,
+        width = draw.width * transform.scale_x
+        height = draw.height * transform.scale_y
+        pivot_screen_x = draw.screen_x + draw.width * frame.pivot_x
+        pivot_screen_y = draw.screen_y + draw.height * frame.pivot_y
+        draw = replace(
+            draw,
+            screen_x=pivot_screen_x - width * frame.pivot_x,
+            screen_y=pivot_screen_y - height * frame.pivot_y,
+            width=width,
+            height=height,
         )
         draws.append(draw)
     return tuple(sorted(draws, key=lambda d: (d.layer, d.depth, d.screen_y, d.screen_x)))

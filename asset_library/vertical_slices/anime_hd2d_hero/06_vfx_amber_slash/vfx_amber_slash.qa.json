@@ -1,0 +1,87 @@
+{
+  "asset_id": "vfx_amber_slash",
+  "method": "asteria_sprite_forge_v1",
+  "metrics": {
+    "frame_size": [
+      192,
+      192
+    ],
+    "frames_populated": 6,
+    "frames_total": 6,
+    "grid": [
+      6,
+      1
+    ],
+    "recommended_pivot": [
+      0.5,
+      0.7535
+    ],
+    "sheet_size": [
+      1152,
+      192
+    ],
+    "status": "pass",
+    "style": "smooth_anime"
+  },
+  "notProven": [
+    "manual visual art-direction review"
+  ],
+  "outputs": [
+    {
+      "bytes": 25665,
+      "path": "vfx_amber_slash.png",
+      "sha256": "a2370c4046574cb05db2572a13763b9b69248625d245293cfb85c3fe60c443c5"
+    },
+    {
+      "bytes": 33561,
+      "path": "vfx_dragon_wave.png",
+      "sha256": "c28033318527c6aa114e262464a6ba985fca1d172f66f7582bdb3ced9af8fb12"
+    },
+    {
+      "bytes": 1254,
+      "path": "vfx_amber_slash.asset.json",
+      "sha256": "3a23e53b7ad252e8ecb594b1918495ebbd127bc88c81198dce43cbd94cf13b68"
+    },
+    {
+      "bytes": 866,
+      "path": "vfx_amber_slash_sheet.json",
+      "sha256": "e886a4d775dce1bee94f5e9dcae6ef90d8b87bcea49ac6e9414b1effdff16847"
+    },
+    {
+      "bytes": 546,
+      "path": "vfx_amber_slash_clips.json",
+      "sha256": "98af480fcb296e48ba0cf2c429b3b30466b93cba3ef30c3645dec369ba30e297"
+    },
+    {
+      "bytes": 932,
+      "path": "vfx_amber_slash_canonical_entry.json",
+      "sha256": "fffc150a431b1a9f66f47e4a50ca9dca57893ba2ba2f08414fa5f690e9c3ac1d"
+    },
+    {
+      "bytes": 1229,
+      "path": "vfx_dragon_wave.asset.json",
+      "sha256": "b83714fb03e3b21f2edcfcde229fa33b4c69917494c14078c44d0552583ce5ab"
+    },
+    {
+      "bytes": 612,
+      "path": "vfx_dragon_wave_sheet.json",
+      "sha256": "946a07f5129ead0717eeefbfd76eade51dc9a716acd7ea1112c55bcd195f0fff"
+    },
+    {
+      "bytes": 394,
+      "path": "vfx_dragon_wave_clips.json",
+      "sha256": "7caab07b047823c0272227dd14cdbaf991f44cea22244a17415697b7cae14a2e"
+    },
+    {
+      "bytes": 902,
+      "path": "vfx_dragon_wave_canonical_entry.json",
+      "sha256": "101479bde8efe573235b010ce6b5540cf44b518de0cb7e15f987e28b65eb299a"
+    }
+  ],
+  "schema": "asteria.sprite_forge.qa.v1",
+  "status": "pass",
+  "tool": {
+    "name": "asteria_sprite_forge",
+    "version": "1.0.0"
+  }
+}

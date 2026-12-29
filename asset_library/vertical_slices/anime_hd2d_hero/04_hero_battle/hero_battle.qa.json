@@ -1,0 +1,92 @@
+{
+  "asset_id": "hero_battle",
+  "method": "asteria_sprite_forge_v1",
+  "metrics": {
+    "frame_size": [
+      192,
+      192
+    ],
+    "frames_populated": 54,
+    "frames_total": 54,
+    "grid": [
+      9,
+      6
+    ],
+    "recommended_pivot": [
+      0.5,
+      0.9572
+    ],
+    "sheet_size": [
+      1728,
+      1152
+    ],
+    "status": "pass",
+    "style": "smooth_anime"
+  },
+  "notProven": [
+    "manual visual art-direction review"
+  ],
+  "outputs": [
+    {
+      "bytes": 1097231,
+      "path": "hero_battle.png",
+      "sha256": "be7be788fab2d654ee376179ff4e5d70599d437b3ec49520d8639ac83375401f"
+    },
+    {
+      "bytes": 835079,
+      "path": "hero_battle_normal.png",
+      "sha256": "e9363cea6f8a700b309ac2b69a7d30b5dcc62473a7a84efd84a899b949716157"
+    },
+    {
+      "bytes": 164147,
+      "path": "hero_attack_swing_6f.png",
+      "sha256": "d94817ca852983e95d0472fb7192a1fae7c48984206c39413ef5c5e797051a8d"
+    },
+    {
+      "bytes": 132868,
+      "path": "hero_jump_slash_6f.png",
+      "sha256": "3607374b24049f4fe07b32aa952d8a9674e215886b88319888106ffa815cf078"
+    },
+    {
+      "bytes": 104058,
+      "path": "hero_evade_4f.png",
+      "sha256": "09c752382fb476316bdc41805254c60bbd36b1ba3d002091b1947d671dc8efd7"
+    },
+    {
+      "bytes": 104431,
+      "path": "hero_walk_4f.png",
+      "sha256": "e0202ad970e350e08b2bd6ec84439ba523313c0e87a573beedc975b52187423c"
+    },
+    {
+      "bytes": 136443,
+      "path": "hero_skill_4f.png",
+      "sha256": "b39f3eb1fe394933fa00f132f0d90149db02731a3bc81de099cbd38b2fa9afda"
+    },
+    {
+      "bytes": 16254,
+      "path": "hero_battle.asset.json",
+      "sha256": "00225dc756bf378de8c1b40b8ac6d119fa6aa34c59fcdaeb8c88e0370920e005"
+    },
+    {
+      "bytes": 7222,
+      "path": "hero_battle_sheet.json",
+      "sha256": "373a9111bbeaae4bc90376aea580846dec169bea58a926ad05efdb0dff4395c1"
+    },
+    {
+      "bytes": 11382,
+      "path": "hero_battle_clips.json",
+      "sha256": "1eb1fdb58ff7a251cfe3ba7126f5c7b276de36adf41a9d4abe98d82735ab92da"
+    },
+    {
+      "bytes": 7074,
+      "path": "hero_battle_canonical_entry.json",
+      "sha256": "472f01ae2e204a3b14cf50053769a85387745a6ac47ad7d2b75b8a8374a3377a"
+    }
+  ],
+  "schema": "asteria.sprite_forge.qa.v1",
+  "status": "pass",
+  "tool": {
+    "name": "asteria_sprite_forge",
+    "version": "1.0.0"
+  }
+}

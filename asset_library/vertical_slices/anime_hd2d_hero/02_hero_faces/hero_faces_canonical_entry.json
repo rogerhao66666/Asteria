@@ -1,0 +1,51 @@
+{
+  "asset_id": "portrait.hero.dragon_knight",
+  "kind": "sprite_sheet",
+  "metadata": [
+    [
+      "expressions",
+      [
+        "neutral",
+        "happy",
+        "battle_shout",
+        "serious",
+        "surprised",
+        "hurt",
+        "sad",
+        "awakened_flame"
+      ]
+    ],
+    [
+      "frame_size",
+      [
+        256,
+        256
+      ]
+    ],
+    [
+      "layout",
+      "faces_4x2"
+    ],
+    [
+      "mv_frame_size",
+      [
+        144,
+        144
+      ]
+    ],
+    [
+      "scaling",
+      "smooth"
+    ]
+  ],
+  "source": {
+    "uri": "02_hero_faces/hero_faces_hd_1024x512.png"
+  },
+  "tags": [
+    "anime",
+    "face",
+    "hero",
+    "portrait",
+    "rpg_maker_mv"
+  ]
+}

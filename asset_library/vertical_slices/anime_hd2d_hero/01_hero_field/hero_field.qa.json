@@ -1,0 +1,77 @@
+{
+  "asset_id": "hero_field",
+  "method": "asteria_sprite_forge_v1",
+  "metrics": {
+    "frame_size": [
+      96,
+      96
+    ],
+    "frames_populated": 16,
+    "frames_total": 16,
+    "grid": [
+      4,
+      4
+    ],
+    "recommended_pivot": [
+      0.5,
+      0.9479
+    ],
+    "sheet_size": [
+      384,
+      384
+    ],
+    "status": "pass",
+    "style": "smooth_anime"
+  },
+  "notProven": [
+    "manual visual art-direction review"
+  ],
+  "outputs": [
+    {
+      "bytes": 136091,
+      "path": "hero_field.png",
+      "sha256": "6e267ffe8fe552a8bfd45d7d4bd7a4dd4a8bce4c2a38861adfb3c3f17c8a9d09"
+    },
+    {
+      "bytes": 101330,
+      "path": "hero_field_normal.png",
+      "sha256": "c117d7513eef0a3dd0cb1f6e0f55c12ede3a7c53051ec8572dc4fb0d077c6c78"
+    },
+    {
+      "bytes": 118766,
+      "path": "$hero_field_mv.png",
+      "sha256": "0fbd587236162eac8613ffe57a67b4df9152b33a875b3565495918ac19ca92aa"
+    },
+    {
+      "bytes": 88431,
+      "path": "$hero_field_mv_normal.png",
+      "sha256": "cad72b50efc526231c6743104c7575ea501a657ef33dc78add1c621ae682ba1b"
+    },
+    {
+      "bytes": 2630,
+      "path": "hero_field.asset.json",
+      "sha256": "1db98519b49b54708e8111021092bb4a73b7f1802257db6020f61681cc48e186"
+    },
+    {
+      "bytes": 2162,
+      "path": "hero_field_sheet.json",
+      "sha256": "b0b92a76fd6646d6435999ee0c707cc208c6c7c84cec111475e222a0a2c89bb6"
+    },
+    {
+      "bytes": 2601,
+      "path": "hero_field_clips.json",
+      "sha256": "b806d294745ba87db5a12d0b002aa785e349cf1076e85535709ebedf76b0fa07"
+    },
+    {
+      "bytes": 2470,
+      "path": "hero_field_canonical_entry.json",
+      "sha256": "33a2cfcd28a755e02f42f3caa379e9b530971496c1e2fd8efc11eab7c928076e"
+    }
+  ],
+  "schema": "asteria.sprite_forge.qa.v1",
+  "status": "pass",
+  "tool": {
+    "name": "asteria_sprite_forge",
+    "version": "1.0.0"
+  }
+}

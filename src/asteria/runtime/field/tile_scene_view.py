@@ -454,8 +454,10 @@ class TileSceneView:
             if animator is not None and chosen[1]:
                 animator.clip_set_id = chosen[1]
 
-    def _sprite(self, sheet_id, frame_index, scale):
-        key = (sheet_id, frame_index, scale)
+    def _sprite(self, sheet_id, frame_index, scale, scale_y=None):
+        sx = float(scale)
+        sy = sx if scale_y is None else float(scale_y)
+        key = (sheet_id, frame_index, sx, sy)
         image = self._frames.get(key)
         if image is None:
             sheet = self.resources.get(sheet_id, "sprite_sheet")
@@ -463,7 +465,7 @@ class TileSceneView:
             source = self._texture(sheet.texture.asset_id).subsurface(
                 (frame.x, frame.y, frame.width, frame.height)
             )
-            size = (max(1, round(frame.width * scale)), max(1, round(frame.height * scale)))
+            size = (max(1, round(frame.width * sx)), max(1, round(frame.height * sy)))
             # a painted or rendered sheet asks for blended pixels, pixel art for a sharp grid
             image = resized(self.pg, source, size, smooth=sheet.smooth)
             self._frames[key] = (image, frame.pivot_x, frame.pivot_y)
@@ -846,11 +848,16 @@ class TileSceneView:
                     except (KeyError, OSError, RuntimeError, TypeError, ValueError, self.pg.error):
                         continue
                 continue
+            t = entity.get(Transform)
             try:
-                image, px, py = self._sprite(sprite.sprite_sheet_asset_id, frame, self.camera.zoom)
+                image, px, py = self._sprite(
+                    sprite.sprite_sheet_asset_id,
+                    frame,
+                    self.camera.zoom * t.scale_x,
+                    self.camera.zoom * t.scale_y,
+                )
             except Exception:  # noqa: BLE001 - a missing frame is skipped, the scene keeps drawing
                 continue
-            t = entity.get(Transform)
             sx, sy = self.camera.world_to_screen(t.x, feet_y(entity, t.y))
             lift = getattr(self.session, "player_lift", 0.0) if entity is player else 0.0
             if lift > 0:  # a hop: the shadow stays on the ground, the character rises
@@ -883,11 +890,16 @@ class TileSceneView:
         for _, _, entity, sprite, frame, _rig in over_rows:  # on a bridge: over its rails
             if sprite is None:
                 continue
+            t = entity.get(Transform)
             try:
-                image, px, py = self._sprite(sprite.sprite_sheet_asset_id, frame, self.camera.zoom)
+                image, px, py = self._sprite(
+                    sprite.sprite_sheet_asset_id,
+                    frame,
+                    self.camera.zoom * t.scale_x,
+                    self.camera.zoom * t.scale_y,
+                )
             except Exception:  # noqa: BLE001 - a missing frame is skipped, as below
                 continue
-            t = entity.get(Transform)
             sx, sy = self.camera.world_to_screen(t.x, feet_y(entity, t.y))
             if entity is player:
                 sy -= getattr(self.session, "player_lift", 0.0) * self.camera.zoom

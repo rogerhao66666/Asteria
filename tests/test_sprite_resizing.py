@@ -117,4 +117,18 @@ def test_the_texture_backends_draw_through_the_helper(backend_name):
     image.set_alpha(127)
     wanted.blit(image, (3, 4))
     assert pygame.image.tobytes(backend.screen, "RGBA") == pygame.image.tobytes(wanted, "RGBA")
+
+    # Smooth mode uses smoothscale for smooth anime sprites.
+    backend.screen = pygame.Surface((40, 30), pygame.SRCALPHA)
+    smooth_cmd = SimpleNamespace(**{**command.__dict__, "smooth": True})
+    backend.draw_texture(texture, smooth_cmd)
+    wanted_smooth = pygame.Surface((40, 30), pygame.SRCALPHA)
+    smooth_img = pygame.transform.flip(
+        pygame.transform.smoothscale(picture, (24, 20)), True, False
+    )
+    smooth_img.set_alpha(127)
+    wanted_smooth.blit(smooth_img, (3, 4))
+    assert pygame.image.tobytes(backend.screen, "RGBA") == pygame.image.tobytes(
+        wanted_smooth, "RGBA"
+    )
     assert Path(pygame_backend.__file__).name == "pygame_backend.py"

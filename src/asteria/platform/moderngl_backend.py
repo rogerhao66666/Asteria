@@ -236,7 +236,7 @@ class ModernglRuntimeBackend(RuntimeBackend, TextureBackend):
 
     # ---- TextureBackend ----
 
-    def load_texture(self, asset_id, source_path):
+    def load_texture(self, asset_id, source_path, *, smooth=False):
         from PIL import Image
 
         image = Image.open(source_path).convert("RGBA")
@@ -249,7 +249,8 @@ class ModernglRuntimeBackend(RuntimeBackend, TextureBackend):
         # convention — don't let it suggest a texture-upload flip is needed;
         # confirmed empirically with `tests/test_moderngl_backend.py`.)
         texture = self.ctx.texture(image.size, 4, image.tobytes())
-        texture.filter = (self._gl.NEAREST, self._gl.NEAREST)
+        filt = self._gl.LINEAR if smooth else self._gl.NEAREST
+        texture.filter = (filt, filt)
         texture.repeat_x = False
         texture.repeat_y = False
         return TextureResource(asset_id, image.width, image.height, texture)
@@ -269,6 +270,7 @@ class ModernglRuntimeBackend(RuntimeBackend, TextureBackend):
             draw_command.opacity,
             draw_command.flip_x,
             rotation_deg=getattr(draw_command, "rotation_deg", 0.0),
+            smooth=bool(getattr(draw_command, "smooth", False)),
         )
 
     def draw_text_box(self, text, _now=False):
@@ -308,6 +310,7 @@ class ModernglRuntimeBackend(RuntimeBackend, TextureBackend):
 
     def _reset_batch(self):
         self._batch_texture = None
+        self._batch_smooth = False
         self._batch_vertices = []
         self._batch_indices = []
 
@@ -340,10 +343,12 @@ class ModernglRuntimeBackend(RuntimeBackend, TextureBackend):
         flip_x,
         color=(1.0, 1.0, 1.0),
         rotation_deg=0.0,
+        smooth=False,
     ):
-        if texture is not self._batch_texture:
+        if texture is not self._batch_texture or bool(smooth) != self._batch_smooth:
             self._flush_batch()
             self._batch_texture = texture
+            self._batch_smooth = bool(smooth)
         sx, sy, sw, sh = source
         u0 = (sx + _TEXEL_INSET) / tex_width
         v0 = (sy + _TEXEL_INSET) / tex_height
@@ -381,6 +386,8 @@ class ModernglRuntimeBackend(RuntimeBackend, TextureBackend):
         ibo = self.ctx.buffer(array("I", self._batch_indices).tobytes())
         vao = self.ctx.vertex_array(self._program, [(vbo, _VERTEX_LAYOUT, *_VERTEX_ATTRS)], ibo)
         self._program["u_screen_size"] = tuple(float(v) for v in self.screen_size)
+        filt = self._gl.LINEAR if self._batch_smooth else self._gl.NEAREST
+        self._batch_texture.filter = (filt, filt)
         self._batch_texture.use(0)
         vao.render()
         vao.release()

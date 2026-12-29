@@ -1,0 +1,62 @@
+{
+  "asset_id": "hero_faces",
+  "method": "asteria_sprite_forge_v1",
+  "metrics": {
+    "frame_size": [
+      256,
+      256
+    ],
+    "frames_populated": 8,
+    "frames_total": 8,
+    "grid": [
+      4,
+      2
+    ],
+    "recommended_pivot": [
+      0.5,
+      1.0
+    ],
+    "sheet_size": [
+      1024,
+      512
+    ],
+    "status": "pass",
+    "style": "smooth_anime"
+  },
+  "notProven": [
+    "manual visual art-direction review"
+  ],
+  "outputs": [
+    {
+      "bytes": 361140,
+      "path": "hero_faces_mv_576x288.png",
+      "sha256": "f07f66696d3a6f22a6c913fe9900031a4544874e43892270798d98dc47ba4aa2"
+    },
+    {
+      "bytes": 1057561,
+      "path": "hero_faces_hd_1024x512.png",
+      "sha256": "3df99c99a05418a7792a34c1acafddd0596418d6bf5b68c061dc88bda3748faf"
+    },
+    {
+      "bytes": 1126,
+      "path": "hero_faces_sheet.json",
+      "sha256": "00154885ddc96c3ac8708a061416640348f2835135fe7c55679527c079db95b7"
+    },
+    {
+      "bytes": 1338,
+      "path": "hero_faces_atlas.json",
+      "sha256": "77f19f3a2c0e42bd8863cde2a4eff19375512b460e2d895ad502677ec8a8b6e1"
+    },
+    {
+      "bytes": 705,
+      "path": "hero_faces_canonical_entry.json",
+      "sha256": "3f42e8aca105a3223d51bce43b4e29610dd1332ceb2155e1ac4b54b78d238d4e"
+    }
+  ],
+  "schema": "asteria.sprite_forge.qa.v1",
+  "status": "pass",
+  "tool": {
+    "name": "asteria_sprite_forge",
+    "version": "1.0.0"
+  }
+}
