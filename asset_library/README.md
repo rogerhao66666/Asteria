@@ -10,6 +10,7 @@ own folder name and `LICENSE.txt` / readme; third-party attributions are in `THI
 | `sv_actors/` | Side-view battle actor sheets (9×6 RPG Maker MV layout or action strips) |
 | `enemies/` | Battle & map monster/enemy sprites |
 | `faces/` | Character dialogue portraits & expression sheets (4×2 or single PNG) |
+| `pictures/` | Standing art, CG, cut-ins & event picture overlays |
 | `tilesets/` | Map tilesets |
 | `objects/` | Interactive map objects: chests, doors, traps, props |
 | `animations/` | Skill, slash, spell & hit VFX sheets |
@@ -36,6 +37,7 @@ playable_assets/
 ├── sv_actors/     # Side-view battle heroes (9×6 or strips PNG)
 ├── enemies/       # Battle enemies & bosses
 ├── faces/         # Character portraits & expressions
+├── pictures/      # Standing art, CG, cut-ins & event overlays
 ├── tilesets/      # Map tilesets & tilemap JSON
 ├── objects/       # Chests, doors, map props
 ├── animations/    # Skill & hit VFX sheets
@@ -60,7 +62,8 @@ or click **Browse…** in any editor picture picker to copy a file in automatica
 | `characters/` | 地圖行走圖（主角、NPC，3×4 或 4×4，下／左／右／上） |
 | `sv_actors/` | 側視戰鬥我方角色圖（9×6 RPG Maker MV 或獨立動作條） |
 | `enemies/` | 戰鬥與地圖怪物／頭目圖 |
-| `faces/` | 角色對話頭像與表情立繪（4×2 或單張） |
+| `faces/` | 角色對話頭像與表情（4×2 或單張） |
+| `pictures/` | 角色立繪、過場 CG、事件圖片與圖層 |
 | `tilesets/` | 地圖圖塊（Tileset） |
 | `objects/` | 地圖互動物件（寶箱、門、陷阱、裝飾） |
 | `animations/` | 技能、劍氣、法術與打擊特效（VFX） |

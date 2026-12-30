@@ -46,6 +46,7 @@ def test_folders_name_the_kind_of_a_picture():
     assert folder_category("playable_assets/enemies/slime.png") == "characters"
     assert folder_category("art/Monsters/slime.png") == "characters"  # monsters are characters
     assert folder_category("playable_assets/faces/hero.png") == "faces"
+    assert folder_category("playable_assets/pictures/cg_intro.png") == "pictures"
     assert folder_category("playable_assets/tilesets/town.png") == "tilesets"
     assert folder_category("playable_assets/objects/chest.png") == "objects"
     assert folder_category("playable_assets/items/sword.png") == "items"
