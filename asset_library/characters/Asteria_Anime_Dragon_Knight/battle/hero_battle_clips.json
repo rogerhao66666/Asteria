@@ -1,0 +1,667 @@
+{
+  "clips": {
+    "abnormal": {
+      "keyframes": [
+        {
+          "duration": 0.18,
+          "frame_index": 33
+        },
+        {
+          "duration": 0.18,
+          "frame_index": 34
+        },
+        {
+          "duration": 0.18,
+          "frame_index": 35
+        },
+        {
+          "duration": 0.18,
+          "frame_index": 34
+        }
+      ],
+      "loop": true
+    },
+    "attack": {
+      "keyframes": [
+        {
+          "duration": 0.09,
+          "events": [
+            "tell"
+          ],
+          "frame_index": 12
+        },
+        {
+          "duration": 0.09,
+          "events": [
+            "hit"
+          ],
+          "frame_index": 13
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 14
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "attack2": {
+      "keyframes": [
+        {
+          "duration": 0.1,
+          "frame_index": 3
+        },
+        {
+          "duration": 0.1,
+          "events": [
+            "tell"
+          ],
+          "frame_index": 4
+        },
+        {
+          "duration": 0.1,
+          "events": [
+            "hit"
+          ],
+          "frame_index": 5
+        },
+        {
+          "duration": 0.1,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "attack3": {
+      "keyframes": [
+        {
+          "duration": 0.12,
+          "frame_index": 21
+        },
+        {
+          "duration": 0.12,
+          "events": [
+            "spawn_vfx",
+            "hit"
+          ],
+          "frame_index": 22
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 23
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "cast": {
+      "keyframes": [
+        {
+          "duration": 0.11,
+          "frame_index": 18
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 19
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 20
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 39
+        },
+        {
+          "duration": 0.11,
+          "events": [
+            "spawn_vfx"
+          ],
+          "frame_index": 40
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 41
+        }
+      ],
+      "loop": false
+    },
+    "chant": {
+      "keyframes": [
+        {
+          "duration": 0.14,
+          "frame_index": 18
+        },
+        {
+          "duration": 0.14,
+          "frame_index": 19
+        },
+        {
+          "duration": 0.14,
+          "frame_index": 20
+        },
+        {
+          "duration": 0.14,
+          "frame_index": 19
+        }
+      ],
+      "loop": true
+    },
+    "damage": {
+      "keyframes": [
+        {
+          "duration": 0.09,
+          "frame_index": 36
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 37
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 38
+        }
+      ],
+      "loop": false
+    },
+    "dead": {
+      "keyframes": [
+        {
+          "duration": 0.25,
+          "frame_index": 51
+        },
+        {
+          "duration": 0.25,
+          "frame_index": 52
+        },
+        {
+          "duration": 0.25,
+          "frame_index": 53
+        }
+      ],
+      "loop": true
+    },
+    "dragon_flame_slash": {
+      "keyframes": [
+        {
+          "duration": 0.095,
+          "frame_index": 30
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 31
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 32
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 21
+        },
+        {
+          "duration": 0.095,
+          "events": [
+            "spawn_vfx",
+            "hit"
+          ],
+          "frame_index": 22
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 23
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "dying": {
+      "keyframes": [
+        {
+          "duration": 0.22,
+          "frame_index": 24
+        },
+        {
+          "duration": 0.22,
+          "frame_index": 25
+        },
+        {
+          "duration": 0.22,
+          "frame_index": 26
+        },
+        {
+          "duration": 0.22,
+          "frame_index": 25
+        }
+      ],
+      "loop": true
+    },
+    "escape": {
+      "keyframes": [
+        {
+          "duration": 0.12,
+          "frame_index": 6
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 7
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 8
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 7
+        }
+      ],
+      "loop": true
+    },
+    "evade": {
+      "keyframes": [
+        {
+          "duration": 0.09,
+          "frame_index": 45
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 46
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 47
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "guard": {
+      "keyframes": [
+        {
+          "duration": 0.16,
+          "frame_index": 27
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 28
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 29
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 28
+        }
+      ],
+      "loop": true
+    },
+    "hit": {
+      "keyframes": [
+        {
+          "duration": 0.09,
+          "frame_index": 36
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 37
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 38
+        }
+      ],
+      "loop": false
+    },
+    "idle": {
+      "keyframes": [
+        {
+          "duration": 0.16,
+          "frame_index": 9
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 10
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 11
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 10
+        }
+      ],
+      "loop": true
+    },
+    "item": {
+      "keyframes": [
+        {
+          "duration": 0.12,
+          "frame_index": 48
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 49
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 50
+        }
+      ],
+      "loop": false
+    },
+    "jump_slash": {
+      "keyframes": [
+        {
+          "duration": 0.1,
+          "frame_index": 3
+        },
+        {
+          "duration": 0.1,
+          "events": [
+            "tell"
+          ],
+          "frame_index": 4
+        },
+        {
+          "duration": 0.1,
+          "events": [
+            "hit"
+          ],
+          "frame_index": 5
+        },
+        {
+          "duration": 0.1,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "ko": {
+      "keyframes": [
+        {
+          "duration": 0.12,
+          "frame_index": 24
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 51
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 52
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 53
+        }
+      ],
+      "loop": false
+    },
+    "missile": {
+      "keyframes": [
+        {
+          "duration": 0.095,
+          "frame_index": 21
+        },
+        {
+          "duration": 0.095,
+          "events": [
+            "spawn_vfx"
+          ],
+          "frame_index": 22
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 23
+        }
+      ],
+      "loop": false
+    },
+    "revive": {
+      "keyframes": [
+        {
+          "duration": 0.11,
+          "frame_index": 53
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 51
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 24
+        },
+        {
+          "duration": 0.11,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    },
+    "skill": {
+      "keyframes": [
+        {
+          "duration": 0.1,
+          "frame_index": 30
+        },
+        {
+          "duration": 0.1,
+          "events": [
+            "enchant_blade",
+            "spawn_vfx"
+          ],
+          "frame_index": 31
+        },
+        {
+          "duration": 0.1,
+          "frame_index": 32
+        },
+        {
+          "duration": 0.1,
+          "frame_index": 31
+        }
+      ],
+      "loop": false
+    },
+    "sleep": {
+      "keyframes": [
+        {
+          "duration": 0.28,
+          "frame_index": 42
+        },
+        {
+          "duration": 0.28,
+          "frame_index": 43
+        },
+        {
+          "duration": 0.28,
+          "frame_index": 44
+        },
+        {
+          "duration": 0.28,
+          "frame_index": 43
+        }
+      ],
+      "loop": true
+    },
+    "spell": {
+      "keyframes": [
+        {
+          "duration": 0.1,
+          "frame_index": 39
+        },
+        {
+          "duration": 0.1,
+          "frame_index": 40
+        },
+        {
+          "duration": 0.1,
+          "events": [
+            "spawn_vfx"
+          ],
+          "frame_index": 41
+        }
+      ],
+      "loop": false
+    },
+    "status": {
+      "keyframes": [
+        {
+          "duration": 0.18,
+          "frame_index": 33
+        },
+        {
+          "duration": 0.18,
+          "frame_index": 34
+        },
+        {
+          "duration": 0.18,
+          "frame_index": 35
+        },
+        {
+          "duration": 0.18,
+          "frame_index": 34
+        }
+      ],
+      "loop": true
+    },
+    "swing": {
+      "keyframes": [
+        {
+          "duration": 0.09,
+          "frame_index": 12
+        },
+        {
+          "duration": 0.09,
+          "events": [
+            "hit"
+          ],
+          "frame_index": 13
+        },
+        {
+          "duration": 0.09,
+          "frame_index": 14
+        }
+      ],
+      "loop": false
+    },
+    "transform": {
+      "keyframes": [
+        {
+          "duration": 0.12,
+          "frame_index": 30
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 31
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 32
+        }
+      ],
+      "loop": false
+    },
+    "victory": {
+      "keyframes": [
+        {
+          "duration": 0.16,
+          "frame_index": 15
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 16
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 17
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 16
+        }
+      ],
+      "loop": true
+    },
+    "wait": {
+      "keyframes": [
+        {
+          "duration": 0.16,
+          "frame_index": 9
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 10
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 11
+        },
+        {
+          "duration": 0.16,
+          "frame_index": 10
+        }
+      ],
+      "loop": true
+    },
+    "walk": {
+      "keyframes": [
+        {
+          "duration": 0.13,
+          "frame_index": 0
+        },
+        {
+          "duration": 0.13,
+          "frame_index": 1
+        },
+        {
+          "duration": 0.13,
+          "frame_index": 2
+        },
+        {
+          "duration": 0.13,
+          "frame_index": 1
+        }
+      ],
+      "loop": true
+    },
+    "wave_slash": {
+      "keyframes": [
+        {
+          "duration": 0.12,
+          "frame_index": 21
+        },
+        {
+          "duration": 0.12,
+          "events": [
+            "spawn_vfx"
+          ],
+          "frame_index": 22
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 23
+        },
+        {
+          "duration": 0.12,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
+    }
+  }
+}

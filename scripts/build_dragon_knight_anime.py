@@ -873,6 +873,114 @@ def build_anime_battle(out_root: Path, masters: Path) -> dict[str, Any]:
     bwalk_strip_p, _ = save_strip(bwalk_4, "hero_walk_4f")
     skill_strip_p, _ = save_strip(skill_4, "hero_skill_4f")
 
+    def _composite_wave_slash_frame(swing_cell: Image.Image, phase: int) -> Image.Image:
+        """Composite a bold smooth anime golden-amber crescent sword-wave onto swing poses.
+
+        phase 0 (frame 21): high windup + fiery golden charge aura gathering along the blade.
+        phase 1 (frame 22): slash release + convex-left '(' crescent sword-wave bursting forward.
+        phase 2 (frame 23): follow-through + detached crescent wave surging forward-left.
+        """
+        fw, fh = swing_cell.size
+        shift_x = (12, 10, 6)[phase]
+        hero = _shift_cell(swing_cell, shift_x, 0)
+        fx = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+        px = fx.load()
+
+        if phase == 0:
+            # Golden-crimson flame charge wrapping strictly along the raised sword blade
+            # (above/right of the head so the hero's face stays 100% clear).
+            for y in range(14, 82):
+                for x in range(90, 166):
+                    # Distance to raised blade centerline from (102, 64) to (148, 22)
+                    t = ((x - 102.0) * 46.0 + (y - 64.0) * (-42.0)) / (46.0**2 + 42.0**2)
+                    t_c = max(0.0, min(1.0, t))
+                    bx = 102.0 + 46.0 * t_c
+                    by = 64.0 - 42.0 * t_c
+                    d = math.hypot(x - bx, y - by)
+                    if d < 18.0:
+                        taper = math.sin(math.pi * (0.12 + 0.76 * t_c))
+                        val = (1.0 - d / 18.0) ** 1.35 * taper * 0.92
+                        if val > 0.05:
+                            px[x, y] = _fire_gradient(val)
+            draw = ImageDraw.Draw(fx)
+            for sx, sy, rad in (
+                (148, 22, 5),
+                (134, 34, 4),
+                (118, 46, 4),
+                (144, 42, 3),
+                (124, 24, 3),
+            ):
+                draw.ellipse((sx - rad, sy - rad, sx + rad, sy + rad), fill=(255, 200, 76, 185))
+                r2 = max(2, rad // 2)
+                draw.ellipse((sx - r2, sy - r2, sx + r2, sy + r2), fill=(255, 252, 230, 245))
+            fx = fx.filter(ImageFilter.GaussianBlur(radius=0.9))
+            return Image.alpha_composite(hero, fx)
+
+        if phase == 1:
+            cx, cy = 84.0, 102.0
+            rad = 58.0
+            for y in range(14, fh - 12):
+                for x in range(8, 128):
+                    dx = (x - cx) * 1.12
+                    dy = (y - cy) * 0.88
+                    r = math.hypot(dx, dy)
+                    rel = math.atan2(dy, -dx)
+                    if -1.16 <= rel <= 1.14:
+                        t = (rel + 1.16) / 2.30
+                        taper = math.sin(math.pi * (t**0.82))
+                        signed_d = r - rad
+                        band_out = 10.5 * taper
+                        band_in = 30.0 * taper
+                        if -band_in < signed_d < band_out and taper > 0.05:
+                            if signed_d >= 0:
+                                u = 1.0 - signed_d / max(0.5, band_out)
+                            else:
+                                u = (1.0 - (-signed_d) / max(0.5, band_in)) ** 1.25
+                            val = min(1.0, u * taper * 1.08)
+                            px[x, y] = _fire_gradient(val)
+            draw = ImageDraw.Draw(fx)
+            for sx, sy, rad_s in (
+                (26, 62, 4),
+                (18, 96, 5),
+                (28, 134, 4),
+                (48, 44, 3),
+                (56, 152, 3),
+                (40, 80, 3),
+                (38, 118, 3),
+            ):
+                draw.ellipse(
+                    (sx - rad_s, sy - rad_s, sx + rad_s, sy + rad_s), fill=(255, 240, 185, 235)
+                )
+            fx = fx.filter(ImageFilter.GaussianBlur(radius=0.7))
+            return Image.alpha_composite(hero, fx)
+
+        cx, cy = 62.0, 102.0
+        rad = 52.0
+        for y in range(16, fh - 14):
+            for x in range(6, 108):
+                dx = (x - cx) * 1.18
+                dy = (y - cy) * 0.88
+                r = math.hypot(dx, dy)
+                rel = math.atan2(dy, -dx)
+                if -1.10 <= rel <= 1.10:
+                    taper = math.cos(rel / 1.10 * (math.pi * 0.5)) ** 0.72
+                    signed_d = r - rad
+                    tail = (32.0 + 7.0 * math.sin(y * 0.25)) * taper
+                    if -tail < signed_d < 8.5 * taper and taper > 0.05:
+                        if signed_d >= 0:
+                            u = 1.0 - signed_d / max(0.5, 8.5 * taper)
+                        else:
+                            u = (1.0 - (-signed_d) / max(0.5, tail)) ** 1.45
+                        val = min(1.0, u * taper * 0.96)
+                        px[x, y] = _fire_gradient(val)
+        draw = ImageDraw.Draw(fx)
+        for sx, sy, rad_s in ((14, 72, 4), (12, 104, 4), (18, 136, 3), (38, 86, 3), (42, 118, 3)):
+            draw.ellipse(
+                (sx - rad_s, sy - rad_s, sx + rad_s, sy + rad_s), fill=(255, 224, 140, 220)
+            )
+        fx = fx.filter(ImageFilter.GaussianBlur(radius=0.8))
+        return Image.alpha_composite(hero, fx)
+
     motions_frames: dict[str, tuple[Image.Image, Image.Image, Image.Image]] = {
         "walk": (bwalk_4[0], bwalk_4[1], bwalk_4[2]),
         "wait": (ready, ready_breath, _shift_cell(ready, 0, -2)),
@@ -886,7 +994,11 @@ def build_anime_battle(out_root: Path, masters: Path) -> dict[str, Any]:
         "evade": (evade_4[0], evade_4[1], evade_4[2]),
         "jump_slash": (jump_6[1], jump_6[2], jump_6[4]),
         "swing": (swing_6[1], swing_6[2], swing_6[3]),
-        "wave_slash": (swing_6[1], _smooth_amber_glint(swing_6[2], 1), swing_6[3]),
+        "wave_slash": (
+            _composite_wave_slash_frame(swing_6[1], 0),
+            _composite_wave_slash_frame(swing_6[2], 1),
+            _composite_wave_slash_frame(swing_6[3], 2),
+        ),
         "skill": (skill_4[0], skill_4[2], skill_4[3]),
         "spell": (
             _smooth_amber_glint(chant, 0),
@@ -984,7 +1096,7 @@ def build_anime_battle(out_root: Path, masters: Path) -> dict[str, Any]:
                 idx["wave_slash"][2],
                 idx["wait"][0],
             ],
-            "frame_duration": 0.095,
+            "frame_duration": 0.12,
             "loop": False,
             "events": {"1": ["spawn_vfx", "hit"]},
         },
@@ -995,9 +1107,23 @@ def build_anime_battle(out_root: Path, masters: Path) -> dict[str, Any]:
                 idx["wave_slash"][2],
                 idx["wait"][0],
             ],
-            "frame_duration": 0.095,
+            "frame_duration": 0.12,
             "loop": False,
             "events": {"1": ["spawn_vfx"]},
+        },
+        "dragon_flame_slash": {
+            "frames": [
+                idx["skill"][0],
+                idx["skill"][1],
+                idx["skill"][2],
+                idx["wave_slash"][0],
+                idx["wave_slash"][1],
+                idx["wave_slash"][2],
+                idx["wait"][0],
+            ],
+            "frame_duration": 0.095,
+            "loop": False,
+            "events": {"4": ["spawn_vfx", "hit"]},
         },
         "cast": {
             "frames": idx["chant"] + idx["spell"],
@@ -1037,8 +1163,8 @@ def build_anime_battle(out_root: Path, masters: Path) -> dict[str, Any]:
             "loop": True,
         },
         "transform": {
-            "frames": [idx["skill"][0], idx["skill"][1], idx["skill"][2], idx["victory"][2]],
-            "frame_duration": 0.11,
+            "frames": [idx["skill"][0], idx["skill"][1], idx["skill"][2]],
+            "frame_duration": 0.12,
             "loop": False,
         },
         "victory": {

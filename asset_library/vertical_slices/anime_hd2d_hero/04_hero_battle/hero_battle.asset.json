@@ -196,7 +196,7 @@
           ],
           "timings": [
             {
-              "duration_ms": 95
+              "duration_ms": 120
             }
           ]
         },
@@ -226,7 +226,7 @@
           ],
           "timings": [
             {
-              "duration_ms": 95
+              "duration_ms": 120
             }
           ]
         },
@@ -234,6 +234,39 @@
           "left"
         ],
         "name": "wave_slash"
+      },
+      {
+        "clip": {
+          "frame_size": [
+            192,
+            192
+          ],
+          "frames": [
+            "30",
+            "31",
+            "32",
+            "21",
+            "22",
+            "23",
+            "9"
+          ],
+          "layers": [],
+          "loop": false,
+          "name": "dragon_flame_slash",
+          "pivot": [
+            0.0,
+            0.0
+          ],
+          "timings": [
+            {
+              "duration_ms": 95
+            }
+          ]
+        },
+        "directions": [
+          "left"
+        ],
+        "name": "dragon_flame_slash"
       },
       {
         "clip": {
@@ -455,8 +488,7 @@
           "frames": [
             "30",
             "31",
-            "32",
-            "17"
+            "32"
           ],
           "layers": [],
           "loop": false,
@@ -467,7 +499,7 @@
           ],
           "timings": [
             {
-              "duration_ms": 110
+              "duration_ms": 120
             }
           ]
         },

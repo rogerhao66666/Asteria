@@ -125,11 +125,16 @@ SPECIAL_SWORD_SKILLS = {
     "art_whirlwind": ("attack3", "battle.fx.dragon_slash", None),
     "dragon_breath": ("attack3", "battle.fx.dragon_wave", None),
     "gigaslash": ("attack3", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
-    "dragon_slayer": ("skill", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
-    "hero_finale": ("skill", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
-    "dragon_claw": ("skill", "battle.fx.dragon_slash", None),
-    "holy_blade": ("skill", "battle.fx.dragon_slash", None),
-    "art_dawn_edge": ("skill", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
+    "dragon_slayer": ("dragon_flame_slash", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
+    "hero_finale": ("dragon_flame_slash", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
+    "dragon_claw": ("dragon_flame_slash", "battle.fx.dragon_slash", None),
+    "holy_blade": ("dragon_flame_slash", "battle.fx.dragon_slash", None),
+    "art_dawn_edge": ("dragon_flame_slash", "battle.fx.dragon_slash", "battle.fx.dragon_wave"),
+    "valiant_slash__ember": (
+        "dragon_flame_slash",
+        "battle.fx.dragon_slash",
+        "battle.fx.dragon_wave",
+    ),
     "dragon_form": ("transform", None, None),
 }
 
@@ -350,9 +355,15 @@ def _battle_clips() -> dict[str, dict]:
         },
         "attack3": {
             "frames": [21, 22, 23, 0],
-            "frame_duration": 0.10,
+            "frame_duration": 0.12,
             "loop": False,
             "events": {"1": ["hit"]},
+        },
+        "dragon_flame_slash": {
+            "frames": [30, 31, 32, 21, 22, 23, 0],
+            "frame_duration": 0.095,
+            "loop": False,
+            "events": {"4": ["hit"]},
         },
         "thrust": {
             "frames": [3, 4, 5, 0],
@@ -360,7 +371,7 @@ def _battle_clips() -> dict[str, dict]:
             "loop": False,
             "events": {"1": ["hit"]},
         },
-        "missile": {"frames": [21, 22, 23, 0], "frame_duration": 0.10, "loop": False},
+        "missile": {"frames": [21, 22, 23, 0], "frame_duration": 0.12, "loop": False},
         "skill": {
             "frames": [30, 31, 32, 0],
             "frame_duration": 0.11,
@@ -377,8 +388,8 @@ def _battle_clips() -> dict[str, dict]:
         "ko": {"frames": [51, 52, 53], "frame_duration": 0.14, "loop": False},
         "revive": {"frames": [53, 52, 24, 0], "frame_duration": 0.11, "loop": False},
         "transform": {
-            "frames": [30, 31, 32, 15, 16, 17, 0],
-            "frame_duration": 0.10,
+            "frames": [30, 31, 32],
+            "frame_duration": 0.12,
             "loop": False,
         },
     }
@@ -390,6 +401,7 @@ def _hero_visual_states() -> tuple[BattleVisualStateDefinition, ...]:
         BattleVisualStateDefinition("attack", "attack"),
         BattleVisualStateDefinition("attack2", "attack2"),
         BattleVisualStateDefinition("attack3", "attack3"),
+        BattleVisualStateDefinition("dragon_flame_slash", "dragon_flame_slash"),
         BattleVisualStateDefinition("skill", "skill"),
         BattleVisualStateDefinition("chant", "chant", persistent=True),
         BattleVisualStateDefinition("cast", "cast"),
@@ -793,9 +805,101 @@ def main() -> None:
     reloaded = Project.load_json(project_path, registry)
     assert reloaded.game_start.player_entity_id == player_id
 
-    # 8. Update playable_test_manifest.json
-    _update_manifest()
+    # 8. Update playable_test_manifest.json & publish packs to asset_library/
+    _update_manifest_and_report(metrics, seq_count)
 
+
+def _publish_to_asset_library() -> tuple[Path, Path]:
+    """Publish reusable Dragon Knight character & VFX packs into asset_library/ so any project
+    can import them via File -> Import from Asset Library..."""
+    lib_root = REPO / "asset_library"
+    char_pack = lib_root / "characters" / "Asteria_Anime_Dragon_Knight"
+    fx_pack = lib_root / "effects" / "Asteria_Anime_Dragon_Effects"
+
+    (char_pack / "field").mkdir(parents=True, exist_ok=True)
+    (char_pack / "battle").mkdir(parents=True, exist_ok=True)
+    (char_pack / "portraits").mkdir(parents=True, exist_ok=True)
+    fx_pack.mkdir(parents=True, exist_ok=True)
+
+    license_txt = (
+        "Asteria Anime Dragon Knight Pack\n"
+        "License: CC0 1.0 Universal (Public Domain Dedication) / Project Original for Asteria.\n"
+        "Free for use across all Asteria projects via File -> Import from Asset Library...\n"
+    )
+    (char_pack / "LICENSE.txt").write_text(license_txt, encoding="utf-8")
+    (fx_pack / "LICENSE.txt").write_text(license_txt, encoding="utf-8")
+
+    # Copy field sheets + metadata from Starter Template & vertical slice
+    demo_assets = DEMO / "playable_assets"
+    for fname in (
+        "dragon_knight_field.png",
+        "dragon_knight_field_normal.png",
+        "dragon_knight_field_mv.png",
+        "dragon_knight_field_mv_normal.png",
+        "dragon_knight_field_sheet.json",
+        "dragon_knight_field_clips.json",
+    ):
+        src = demo_assets / "dragon_knight" / fname
+        if src.is_file():
+            shutil.copy2(src, char_pack / "field" / fname)
+
+    # Copy 9x6 battle sheet + standalone strips + JSON metadata
+    for fname in ("dragon_knight_battle.png", "dragon_knight_battle_normal.png"):
+        src = demo_assets / "battle" / fname
+        if src.is_file():
+            shutil.copy2(src, char_pack / "battle" / fname)
+    battle_slice = SRC_SLICE / "04_hero_battle"
+    for fname in (
+        "hero_attack_swing_6f.png",
+        "hero_jump_slash_6f.png",
+        "hero_evade_4f.png",
+        "hero_walk_4f.png",
+        "hero_skill_4f.png",
+        "hero_battle_sheet.json",
+        "hero_battle_clips.json",
+    ):
+        src = battle_slice / fname
+        if src.is_file():
+            shutil.copy2(src, char_pack / "battle" / fname)
+
+    # Copy portraits (HD 4x2, MV 4x2, and 8 individual expressions)
+    shutil.copy2(
+        SRC_SLICE / "02_hero_faces" / "hero_faces_hd_1024x512.png",
+        char_pack / "portraits" / "dragon_knight_faces_hd.png",
+    )
+    shutil.copy2(
+        SRC_SLICE / "02_hero_faces" / "hero_faces_mv_576x288.png",
+        char_pack / "portraits" / "dragon_knight_faces_mv.png",
+    )
+    for expr, _ in FACE_EXPRESSIONS:
+        src = demo_assets / "portraits" / f"dragon_knight_{expr}.png"
+        if src.is_file():
+            shutil.copy2(src, char_pack / "portraits" / f"dragon_knight_{expr}.png")
+
+    # Copy Dragon Slash & Dragon Wave VFX into asset_library/effects/
+    for fname in ("fx_dragon_slash.png", "fx_dragon_wave.png"):
+        src = demo_assets / "battle" / fname
+        if src.is_file():
+            shutil.copy2(src, fx_pack / fname)
+    vfx_slice = SRC_SLICE / "06_vfx_amber_slash"
+    for fname in (
+        "vfx_amber_slash.png",
+        "vfx_amber_slash_sheet.json",
+        "vfx_amber_slash_clips.json",
+        "vfx_dragon_wave.png",
+        "vfx_dragon_wave_sheet.json",
+        "vfx_dragon_wave_clips.json",
+    ):
+        src = vfx_slice / fname
+        if src.is_file():
+            shutil.copy2(src, fx_pack / fname)
+
+    return char_pack, fx_pack
+
+
+def _update_manifest_and_report(metrics: dict[str, float | int], seq_count: int) -> None:
+    _update_manifest()
+    char_pack, fx_pack = _publish_to_asset_library()
     body_h = metrics["battle_body_height"]
     print(
         f"Updated Starter Template:\n"
@@ -803,7 +907,10 @@ def main() -> None:
         f"  battle_pivot_y={metrics['battle_pivot_y']}, body_height={body_h} "
         f"(scale 0.32 -> ~{round(body_h * 0.32, 1)} layout units)\n"
         f"  portraits registered: 1 default + {len(FACE_EXPRESSIONS)} expressions\n"
-        f"  motion_sequences upgraded: {seq_count}"
+        f"  motion_sequences upgraded: {seq_count}\n"
+        f"  asset_library packs published:\n"
+        f"    - {char_pack.relative_to(REPO)}\n"
+        f"    - {fx_pack.relative_to(REPO)}"
     )
 
 

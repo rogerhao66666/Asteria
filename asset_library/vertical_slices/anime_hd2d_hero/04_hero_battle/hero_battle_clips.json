@@ -78,11 +78,11 @@
     "attack3": {
       "keyframes": [
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "frame_index": 21
         },
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "events": [
             "spawn_vfx",
             "hit"
@@ -90,11 +90,11 @@
           "frame_index": 22
         },
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "frame_index": 23
         },
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "frame_index": 9
         }
       ],
@@ -186,6 +186,43 @@
         }
       ],
       "loop": true
+    },
+    "dragon_flame_slash": {
+      "keyframes": [
+        {
+          "duration": 0.095,
+          "frame_index": 30
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 31
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 32
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 21
+        },
+        {
+          "duration": 0.095,
+          "events": [
+            "spawn_vfx",
+            "hit"
+          ],
+          "frame_index": 22
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 23
+        },
+        {
+          "duration": 0.095,
+          "frame_index": 9
+        }
+      ],
+      "loop": false
     },
     "dying": {
       "keyframes": [
@@ -525,20 +562,16 @@
     "transform": {
       "keyframes": [
         {
-          "duration": 0.11,
+          "duration": 0.12,
           "frame_index": 30
         },
         {
-          "duration": 0.11,
+          "duration": 0.12,
           "frame_index": 31
         },
         {
-          "duration": 0.11,
+          "duration": 0.12,
           "frame_index": 32
-        },
-        {
-          "duration": 0.11,
-          "frame_index": 17
         }
       ],
       "loop": false
@@ -609,22 +642,22 @@
     "wave_slash": {
       "keyframes": [
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "frame_index": 21
         },
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "events": [
             "spawn_vfx"
           ],
           "frame_index": 22
         },
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "frame_index": 23
         },
         {
-          "duration": 0.095,
+          "duration": 0.12,
           "frame_index": 9
         }
       ],

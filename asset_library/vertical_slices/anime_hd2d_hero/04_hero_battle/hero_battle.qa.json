@@ -28,14 +28,14 @@
   ],
   "outputs": [
     {
-      "bytes": 1097231,
+      "bytes": 1116166,
       "path": "hero_battle.png",
-      "sha256": "be7be788fab2d654ee376179ff4e5d70599d437b3ec49520d8639ac83375401f"
+      "sha256": "5092a00bcc8334c79e86e49c49ed36f74b2492442cf17eae465ca6afe7b5cd82"
     },
     {
-      "bytes": 835079,
+      "bytes": 845465,
       "path": "hero_battle_normal.png",
-      "sha256": "e9363cea6f8a700b309ac2b69a7d30b5dcc62473a7a84efd84a899b949716157"
+      "sha256": "552a3487275f433a73feb5df21002d72cf5d713ace376bef4d8b976bc84b71d0"
     },
     {
       "bytes": 164147,
@@ -63,9 +63,9 @@
       "sha256": "b39f3eb1fe394933fa00f132f0d90149db02731a3bc81de099cbd38b2fa9afda"
     },
     {
-      "bytes": 16254,
+      "bytes": 16855,
       "path": "hero_battle.asset.json",
-      "sha256": "00225dc756bf378de8c1b40b8ac6d119fa6aa34c59fcdaeb8c88e0370920e005"
+      "sha256": "73e12e778361dad258c24e8144b92f9e541c9cd27ba80ffb99b9eb4aed2bda11"
     },
     {
       "bytes": 7222,
@@ -73,14 +73,14 @@
       "sha256": "373a9111bbeaae4bc90376aea580846dec169bea58a926ad05efdb0dff4395c1"
     },
     {
-      "bytes": 11382,
+      "bytes": 12004,
       "path": "hero_battle_clips.json",
-      "sha256": "1eb1fdb58ff7a251cfe3ba7126f5c7b276de36adf41a9d4abe98d82735ab92da"
+      "sha256": "5446c41c2069eb199fd79f2f52b8bb239510c0b21b7fa226eccc88d9e7739f91"
     },
     {
-      "bytes": 7074,
+      "bytes": 7418,
       "path": "hero_battle_canonical_entry.json",
-      "sha256": "472f01ae2e204a3b14cf50053769a85387745a6ac47ad7d2b75b8a8374a3377a"
+      "sha256": "776c169d584a8205f5815401d9f7416fe7ed8d4ac13c17daa64d41c2682a9d5b"
     }
   ],
   "schema": "asteria.sprite_forge.qa.v1",
