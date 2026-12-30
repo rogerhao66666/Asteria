@@ -12,6 +12,7 @@ from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QInputDialog,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QSpinBox,
+    QStyle,
     QStyledItemDelegate,
     QVBoxLayout,
     QWidget,
@@ -32,7 +34,12 @@ from asteria.editor.records.sidebar import authoring_sidebar
 from asteria.editor.records.vocabulary import words as _words
 from asteria.editor.ui.fit import WordCombo, fill_named, named_id
 from asteria.editor.ui.responsive_form import FlowForm
-from asteria.runtime.input_map import DEVICES, InputActionMap, InputBinding
+from asteria.runtime.input_map import (
+    DEVICES,
+    InputActionMap,
+    InputBinding,
+    normalize_mouse_button,
+)
 from asteria.runtime.input_rebinding import describe_binding
 
 _MAC_KEY_LABELS = {
@@ -76,6 +83,20 @@ _MAC_KEY_LABELS = {
     "right": "→",
 }
 
+_MOUSE_BUTTON_OPTIONS = (
+    (1, "Left Click"),
+    (2, "Middle Click"),
+    (3, "Right Click"),
+)
+_MOUSE_CANCEL_OPTIONS = (
+    (3, "Right Click"),
+    (2, "Middle Click"),
+    (1, "Left Click"),
+    (0, "Off"),
+)
+_MOUSE_BUTTON_NAME_BY_NUM = {1: "left", 2: "middle", 3: "right"}
+_MOUSE_BUTTON_LABEL_BY_NUM = {0: "Off", 1: "Left Click", 2: "Middle Click", 3: "Right Click"}
+
 _BINDING_ROLE = Qt.UserRole + 42
 
 
@@ -117,23 +138,54 @@ def _paint_keycap(
     painter.restore()
 
 
-def _paint_mouse_icon(painter: QPainter, rect: QRectF, *, active: bool = False):
+def _paint_mouse_icon(
+    painter: QPainter,
+    rect: QRectF,
+    *,
+    active: bool = False,
+    parts: set[str] | None = None,
+):
     painter.save()
     painter.setRenderHint(QPainter.Antialiasing)
-    pen = QColor("#8eb0ff") if active else QColor("#9ca3b5")
-    fill = QColor("#2b468f") if active else QColor("#262b38")
+    active_parts = parts or set()
+    on = active or bool(active_parts)
+    pen = QColor("#8eb0ff") if on else QColor("#8b93a8")
+    fill = QColor("#262b38")
+    hi = QColor("#4f7df3")
     cx = rect.center().x()
     cy = rect.center().y()
-    w, h = min(rect.width() * 0.62, 16.0), min(rect.height() * 0.85, 22.0)
+    w, h = min(rect.width() * 0.72, 18.0), min(rect.height() * 0.9, 24.0)
     body = QRectF(cx - w / 2, cy - h / 2, w, h)
+    split_y = body.top() + h * 0.42
     painter.setBrush(fill)
-    painter.setPen(QPen(pen, 1.3))
+    painter.setPen(QPen(pen, 1.2))
     painter.drawRoundedRect(body, w / 2, w / 2)
-    painter.drawLine(body.left(), cy - h * 0.14, body.right(), cy - h * 0.14)
-    painter.drawLine(cx, body.top(), cx, cy - h * 0.14)
-    painter.setBrush(pen)
+    # Highlight individual button regions when specified
+    if "left" in active_parts:
+        painter.setBrush(hi)
+        painter.setPen(Qt.NoPen)
+        painter.drawRoundedRect(
+            QRectF(body.left() + 1.2, body.top() + 1.2, w / 2 - 1.5, split_y - body.top() - 1.5),
+            w / 3,
+            w / 3,
+        )
+    if "right" in active_parts:
+        painter.setBrush(hi)
+        painter.setPen(Qt.NoPen)
+        painter.drawRoundedRect(
+            QRectF(cx + 0.3, body.top() + 1.2, w / 2 - 1.5, split_y - body.top() - 1.5),
+            w / 3,
+            w / 3,
+        )
+    painter.setBrush(Qt.NoBrush)
+    painter.setPen(QPen(pen, 1.2))
+    painter.drawRoundedRect(body, w / 2, w / 2)
+    painter.drawLine(body.left(), split_y, body.right(), split_y)
+    painter.drawLine(cx, body.top(), cx, split_y)
+    wheel_on = bool({"middle", "wheel_up", "wheel_down"} & active_parts)
+    painter.setBrush(QColor("#ffffff") if wheel_on else pen)
     painter.setPen(Qt.NoPen)
-    painter.drawRoundedRect(QRectF(cx - 1.1, body.top() + 3.5, 2.2, 4.5), 1, 1)
+    painter.drawRoundedRect(QRectF(cx - 1.3, body.top() + 2.8, 2.6, 5.2), 1.2, 1.2)
     painter.restore()
 
 
@@ -148,12 +200,10 @@ def _paint_pad_icon(painter: QPainter, rect: QRectF, *, active: bool = False):
     painter.setBrush(fill)
     painter.setPen(QPen(pen, 1.3))
     painter.drawRoundedRect(body, h / 2, h / 2)
-    # D-pad cross on left
     lx = cx - w * 0.24
     painter.setPen(QPen(pen, 1.5))
     painter.drawLine(lx - 2.8, cy, lx + 2.8, cy)
     painter.drawLine(lx, cy - 2.8, lx, cy + 2.8)
-    # Face buttons on right
     painter.setPen(Qt.NoPen)
     painter.setBrush(pen)
     rx = cx + w * 0.24
@@ -179,9 +229,9 @@ class _MacBindingDelegate(QStyledItemDelegate):
         device, code, _direction = data
         text = index.data(Qt.DisplayRole) or ""
         painter.save()
-        if option.state & option.State.State_Selected:
+        if option.state & QStyle.State_Selected:
             painter.fillRect(option.rect, QColor("#2a3759"))
-        elif option.state & option.State.State_MouseOver:
+        elif option.state & QStyle.State_MouseOver:
             painter.fillRect(option.rect, QColor("#232836"))
         rect = option.rect.adjusted(8, 4, -8, -4)
         if device == "key":
@@ -195,6 +245,26 @@ class _MacBindingDelegate(QStyledItemDelegate):
             )
             tx = rect.x() + cw + 10.0
             tag = "Mac Key"
+        elif device == "mouse_button":
+            norm = normalize_mouse_button(code)
+            _paint_mouse_icon(
+                painter,
+                QRectF(rect.x(), rect.y(), 24.0, rect.height()),
+                active=True,
+                parts={norm},
+            )
+            tx = rect.x() + 32.0
+            tag = "Mouse"
+        elif device == "mouse_wheel":
+            part = "wheel_up" if code == "up" else "wheel_down" if code == "down" else "middle"
+            _paint_mouse_icon(
+                painter,
+                QRectF(rect.x(), rect.y(), 24.0, rect.height()),
+                active=True,
+                parts={part},
+            )
+            tx = rect.x() + 32.0
+            tag = "Wheel"
         elif str(device).startswith("gamepad"):
             _paint_pad_icon(painter, QRectF(rect.x(), rect.y(), 28.0, rect.height()), active=True)
             tx = rect.x() + 36.0
@@ -205,16 +275,19 @@ class _MacBindingDelegate(QStyledItemDelegate):
             )
             tx = rect.x() + 32.0
             tag = "Mouse"
+        label_font = QFont(option.font)
+        label_font.setPointSize(10)
+        painter.setFont(label_font)
         painter.setPen(QColor("#e3e7f2"))
         painter.drawText(
             QRectF(tx, rect.y(), max(0.0, rect.right() - tx - 70.0), rect.height()),
             Qt.AlignVCenter | Qt.AlignLeft,
             text,
         )
-        small = QFont()
+        small = QFont(option.font)
         small.setPointSize(9)
         painter.setFont(small)
-        painter.setPen(QColor("#7d859a"))
+        painter.setPen(QColor("#8c96ad"))
         painter.drawText(
             QRectF(rect.right() - 68.0, rect.y(), 68.0, rect.height()),
             Qt.AlignVCenter | Qt.AlignRight,
@@ -224,9 +297,10 @@ class _MacBindingDelegate(QStyledItemDelegate):
 
 
 class _MacKeyboardHint(QWidget):
-    """Compact interactive Apple Mac keyboard + mouse + gamepad visual reference."""
+    """Compact interactive Apple Mac keyboard + clickable mouse buttons + gamepad indicator."""
 
     keyClicked = Signal(str)
+    mouseClicked = Signal(str, str)  # (device, code)
 
     _ROWS = (
         (("escape", "⎋", 1.3), ("1", "1", 1), ("2", "2", 1), ("3", "3", 1), ("4", "4", 1),
@@ -251,16 +325,28 @@ class _MacKeyboardHint(QWidget):
         self._active_keys: set[str] = set()
         self._pad_active = False
         self._mouse_active = False
+        self._active_mouse_parts: set[str] = set()
         self._hitboxes: list[tuple[QRectF, str]] = []
-        self.setMinimumHeight(140)
-        self.setMaximumHeight(168)
-        self.setToolTip("Click a Mac keycap to fill the Code field")
+        self._mouse_hitboxes: list[tuple[QRectF, str, str]] = []
+        self.setMinimumHeight(118)
+        self.setMaximumHeight(134)
+        self.setToolTip(
+            "Click a Mac keycap or mouse button/wheel to fill Device & Code"
+        )
         self.setCursor(Qt.PointingHandCursor)
 
-    def set_state(self, keys: set[str], *, pad_active: bool = False, mouse_active: bool = False):
+    def set_state(
+        self,
+        keys: set[str],
+        *,
+        pad_active: bool = False,
+        mouse_active: bool = False,
+        mouse_parts: set[str] | None = None,
+    ):
         self._active_keys = {_normalize_key_code(k) for k in keys}
         self._pad_active = bool(pad_active)
         self._mouse_active = bool(mouse_active)
+        self._active_mouse_parts = set(mouse_parts or ())
         self.update()
 
     def paintEvent(self, _event):  # noqa: N802 - Qt API
@@ -271,12 +357,12 @@ class _MacKeyboardHint(QWidget):
         painter.setPen(QPen(QColor("#2c3242"), 1.0))
         painter.drawRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), 8, 8)
 
-        # Right side compact Mouse & Gamepad status badges
-        side_w = 64.0
-        pad_x, pad_y, gap = 10.0, 10.0, 3.5
-        kb_w = max(200.0, w - side_w - pad_x * 2 - 6.0)
+        side_w = 104.0
+        pad_x, pad_y, gap = 8.0, 8.0, 3.0
+        kb_w = max(200.0, w - side_w - pad_x * 2 - 8.0)
         row_h = (h - pad_y * 2 - gap * (len(self._ROWS) - 1)) / len(self._ROWS)
         self._hitboxes = []
+        self._mouse_hitboxes = []
 
         for r_idx, row in enumerate(self._ROWS):
             total_units = sum(item[2] for item in row)
@@ -291,34 +377,72 @@ class _MacKeyboardHint(QWidget):
                 self._hitboxes.append((rect, code))
                 x += kw + gap
 
-        # Side panel: Mouse & Gamepad device icons
-        sx = pad_x + kb_w + 10.0
-        m_box = QRectF(sx, pad_y, side_w - 6.0, (h - pad_y * 2 - 6.0) / 2)
-        p_box = QRectF(sx, m_box.bottom() + 6.0, side_w - 6.0, m_box.height())
-        for box, icon_fn, active, caption in (
-            (m_box, _paint_mouse_icon, self._mouse_active, "Mouse"),
-            (p_box, _paint_pad_icon, self._pad_active, "Pad"),
+        # Right panel: Interactive Mouse button diagram + Gamepad status badge
+        sx = pad_x + kb_w + 8.0
+        pw = side_w - 2.0
+        pad_h = 30.0
+        m_h = h - pad_y * 2 - pad_h - 5.0
+        m_box = QRectF(sx, pad_y, pw, m_h)
+        m_on = self._mouse_active or bool(self._active_mouse_parts)
+        painter.setBrush(QColor("#1d263d") if m_on else QColor("#202430"))
+        painter.setPen(QPen(QColor("#4f7df3") if m_on else QColor("#383f52"), 1.0))
+        painter.drawRoundedRect(m_box, 6, 6)
+
+        # Three clickable mouse button caps: L / M / R
+        bx = m_box.x() + 5.0
+        by = m_box.y() + 5.0
+        bgap = 3.0
+        bw = (m_box.width() - 10.0 - bgap * 2) / 3.0
+        bh = max(20.0, m_box.height() * 0.48)
+        for idx, (part, label, code) in enumerate(
+            (("left", "L", "left"), ("middle", "M", "middle"), ("right", "R", "right"))
         ):
-            painter.setBrush(QColor("#22325c") if active else QColor("#202430"))
-            painter.setPen(QPen(QColor("#5f8bff") if active else QColor("#383f52"), 1.0))
-            painter.drawRoundedRect(box, 6, 6)
-            icon_fn(
-                painter,
-                QRectF(box.x(), box.y() + 6, box.width(), box.height() - 22),
-                active=active,
+            r = QRectF(bx + idx * (bw + bgap), by, bw, bh)
+            _paint_keycap(
+                painter, r, label, active=part in self._active_mouse_parts, font_size=8
             )
-            f = QFont()
-            f.setPointSize(8)
-            painter.setFont(f)
-            painter.setPen(QColor("#c8d8ff") if active else QColor("#8b93a8"))
-            painter.drawText(
-                QRectF(box.x(), box.bottom() - 18, box.width(), 15),
-                Qt.AlignCenter,
-                caption,
+            self._mouse_hitboxes.append((r, "mouse_button", code))
+
+        # Two clickable wheel buttons: W↑ / W↓
+        wy = by + bh + 4.0
+        ww = (m_box.width() - 10.0 - bgap) / 2.0
+        wh = max(18.0, m_box.bottom() - wy - 5.0)
+        for idx, (part, label, code) in enumerate(
+            (("wheel_up", "↑ Whl", "up"), ("wheel_down", "↓ Whl", "down"))
+        ):
+            r = QRectF(bx + idx * (ww + bgap), wy, ww, wh)
+            _paint_keycap(
+                painter, r, label, active=part in self._active_mouse_parts, font_size=7
             )
+            self._mouse_hitboxes.append((r, "mouse_wheel", code))
+
+        # Compact Gamepad status bar
+        p_box = QRectF(sx, m_box.bottom() + 5.0, pw, pad_h)
+        painter.setBrush(QColor("#22325c") if self._pad_active else QColor("#202430"))
+        painter.setPen(QPen(QColor("#5f8bff") if self._pad_active else QColor("#383f52"), 1.0))
+        painter.drawRoundedRect(p_box, 6, 6)
+        _paint_pad_icon(
+            painter,
+            QRectF(p_box.x() + 8, p_box.y() + 4, 28, p_box.height() - 8),
+            active=self._pad_active,
+        )
+        f = QFont()
+        f.setPointSize(9)
+        f.setBold(self._pad_active)
+        painter.setFont(f)
+        painter.setPen(QColor("#c8d8ff") if self._pad_active else QColor("#8b93a8"))
+        painter.drawText(
+            QRectF(p_box.x() + 36, p_box.y(), p_box.width() - 42, p_box.height()),
+            Qt.AlignVCenter | Qt.AlignLeft,
+            "Pad",
+        )
 
     def mousePressEvent(self, event):  # noqa: N802 - Qt API
         pos = event.position()
+        for rect, device, code in self._mouse_hitboxes:
+            if rect.contains(pos):
+                self.mouseClicked.emit(device, code)
+                return
         for rect, code in self._hitboxes:
             if rect.contains(pos):
                 self.keyClicked.emit(code)
@@ -374,6 +498,11 @@ class InputMapAuthoring:
                 {a: [InputBinding.from_data(b) for b in bs] for a, bs in data["actions"].items()},
                 mouse=m.mouse,
                 click_move=m.click_move,
+                mouse_confirm_button=m.mouse_confirm_button,
+                mouse_cancel_button=m.mouse_cancel_button,
+                mouse_hover=m.mouse_hover,
+                mouse_wheel=m.mouse_wheel,
+                mouse_click_move_button=m.mouse_click_move_button,
             )
 
         self._commit(change, f"Remove action {action_id}")
@@ -393,6 +522,12 @@ class InputMapAuthoring:
             m.click_move = bool(on)
 
         self._commit(change, "Click to move on" if on else "Click to move off")
+
+    def set_mouse_option(self, field: str, value, label: str):
+        def change(m):
+            setattr(m, field, value)
+
+        self._commit(change, label)
 
     def add_binding(self, action_id, binding, *, exclusive=False):
         self._commit(
@@ -417,10 +552,15 @@ class InputMapWidget(QWidget):
         self.actions = QListWidget()
         self.actions.currentTextChanged.connect(lambda _t: self._load_bindings())
         self.bindings = QListWidget()
+        self.bindings.setMinimumHeight(112)
         self.bindings.setItemDelegate(_MacBindingDelegate(self.bindings))
         self.bindings.setSpacing(2)
+        self.pointer_hint = QLabel("")
+        self.pointer_hint.setWordWrap(True)
+        self.pointer_hint.setStyleSheet("color: #93b4ff; font-size: 11px;")
         self.keyboard_hint = _MacKeyboardHint()
         self.keyboard_hint.keyClicked.connect(self._mac_key_clicked)
+        self.keyboard_hint.mouseClicked.connect(self._mouse_part_clicked)
         add_action, remove_action = QPushButton("Add Action…"), QPushButton("Remove Action")
         add_action.clicked.connect(self._add_action_clicked)
         remove_action.clicked.connect(
@@ -428,8 +568,9 @@ class InputMapWidget(QWidget):
         )
         self.device = WordCombo()  # Gamepad Button, not gamepad_button
         self.device.addItems(list(DEVICES))
+        self.device.currentIndexChanged.connect(self._update_code_placeholder)
         self.code = QLineEdit()
-        self.code.setPlaceholderText("key name (a, left, space…) or pad button / axis number")
+        self._update_code_placeholder()
         self.direction = QSpinBox()
         self.direction.setRange(-1, 1)
         self.direction.setValue(1)
@@ -466,15 +607,52 @@ class InputMapWidget(QWidget):
             "A left click on the map walks the player there around walls and figures. A key "
             "press stops the walk. Needs Mouse control."
         )
+
+        # Configurable mouse pointer actions row
+        self.mouse_confirm_combo = QComboBox()
+        for num, label in _MOUSE_BUTTON_OPTIONS:
+            self.mouse_confirm_combo.addItem(label, num)
+        self.mouse_confirm_combo.currentIndexChanged.connect(self._mouse_confirm_changed)
+
+        self.mouse_cancel_combo = QComboBox()
+        for num, label in _MOUSE_CANCEL_OPTIONS:
+            self.mouse_cancel_combo.addItem(label, num)
+        self.mouse_cancel_combo.currentIndexChanged.connect(self._mouse_cancel_changed)
+
+        self.mouse_move_combo = QComboBox()
+        for num, label in _MOUSE_BUTTON_OPTIONS:
+            self.mouse_move_combo.addItem(label, num)
+        self.mouse_move_combo.currentIndexChanged.connect(self._mouse_move_changed)
+
+        self.mouse_hover_cb = QCheckBox("Hover select")
+        self.mouse_hover_cb.toggled.connect(self._mouse_hover_toggled)
+        self.mouse_wheel_cb = QCheckBox("Wheel scroll")
+        self.mouse_wheel_cb.toggled.connect(self._mouse_wheel_toggled)
+
         mouse_row = QHBoxLayout()
         mouse_row.addWidget(self.mouse)
         mouse_row.addWidget(help_tip(mouse_help))
-        mouse_row.addSpacing(16)
+        mouse_row.addSpacing(14)
         mouse_row.addWidget(self.click_move)
         mouse_row.addWidget(help_tip(move_help))
         mouse_row.addStretch(1)
 
-        form = FlowForm(column_width=180)  # the device, code and direction on one line
+        mouse_cfg_row = QHBoxLayout()
+        mouse_cfg_row.addWidget(QLabel("Confirm:"))
+        mouse_cfg_row.addWidget(self.mouse_confirm_combo)
+        mouse_cfg_row.addSpacing(10)
+        mouse_cfg_row.addWidget(QLabel("Cancel:"))
+        mouse_cfg_row.addWidget(self.mouse_cancel_combo)
+        mouse_cfg_row.addSpacing(10)
+        mouse_cfg_row.addWidget(QLabel("Move Click:"))
+        mouse_cfg_row.addWidget(self.mouse_move_combo)
+        mouse_cfg_row.addSpacing(10)
+        mouse_cfg_row.addWidget(self.mouse_hover_cb)
+        mouse_cfg_row.addSpacing(6)
+        mouse_cfg_row.addWidget(self.mouse_wheel_cb)
+        mouse_cfg_row.addStretch(1)
+
+        form = FlowForm(column_width=170)  # the device, code and direction on one line
         form.addRow("Device", self.device)
         form.addRow("Code", self.code)
         form.addRow("Direction (axes / hats)", self.direction)
@@ -483,11 +661,15 @@ class InputMapWidget(QWidget):
         row.addWidget(remove_action)
         left_panel = authoring_sidebar("Actions", self.actions, footer=row)
         right = QVBoxLayout()
-        right.setContentsMargins(12, 12, 12, 12)
-        right.setSpacing(10)
+        right.setContentsMargins(12, 10, 12, 10)
+        right.setSpacing(6)
+        heading_row = QHBoxLayout()
         heading = QLabel("Bindings")
         heading.setObjectName("AuthoringSidebarTitle")
-        right.addWidget(heading)
+        heading_row.addWidget(heading)
+        heading_row.addSpacing(8)
+        heading_row.addWidget(self.pointer_hint, 1)
+        right.addLayout(heading_row)
         right.addWidget(self.bindings, 1)
         right.addWidget(self.keyboard_hint)
         right.addWidget(form)
@@ -502,7 +684,10 @@ class InputMapWidget(QWidget):
         body.addWidget(left_panel, 1)
         body.addWidget(right_panel, 2)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
         layout.addLayout(mouse_row)
+        layout.addLayout(mouse_cfg_row)
         layout.addLayout(body, 1)
         layout.addWidget(self.status)
         self.refresh()
@@ -511,20 +696,67 @@ class InputMapWidget(QWidget):
     def action_id(self):
         return named_id(self.actions.currentItem())
 
+    def _update_code_placeholder(self):
+        dev = self.device.currentText()
+        if dev == "mouse_button":
+            self.code.setPlaceholderText("left, middle, right, x1, x2 (or click L/M/R above)")
+        elif dev == "mouse_wheel":
+            self.code.setPlaceholderText("up, down, left, right (or click ↑/↓ Whl above)")
+        elif dev == "key":
+            self.code.setPlaceholderText("key name (a, left, space…) or click Mac key above")
+        else:
+            self.code.setPlaceholderText("pad button / axis number (0, 1, x:0, y:0)")
+
     def refresh(self, select=None):
         if self.api.document.project is None:
             return
+        imap = self.api.input_map
         current = select or self.action_id
-        self.mouse.blockSignals(True)
-        self.mouse.setChecked(self.api.input_map.mouse)
-        self.mouse.blockSignals(False)
-        self.click_move.blockSignals(True)
-        self.click_move.setChecked(self.api.input_map.click_move)
-        self.click_move.setEnabled(self.api.input_map.mouse)
-        self.click_move.blockSignals(False)
-        ids = list(self.api.input_map.actions())
-        self.actions.blockSignals(True)
+        for widget in (
+            self.mouse,
+            self.click_move,
+            self.mouse_confirm_combo,
+            self.mouse_cancel_combo,
+            self.mouse_move_combo,
+            self.mouse_hover_cb,
+            self.mouse_wheel_cb,
+        ):
+            widget.blockSignals(True)
+        self.mouse.setChecked(imap.mouse)
+        self.click_move.setChecked(imap.click_move)
+        self.click_move.setEnabled(imap.mouse)
+        self.mouse_confirm_combo.setCurrentIndex(
+            max(0, self.mouse_confirm_combo.findData(imap.mouse_confirm_button))
+        )
+        self.mouse_cancel_combo.setCurrentIndex(
+            max(0, self.mouse_cancel_combo.findData(imap.mouse_cancel_button))
+        )
+        self.mouse_move_combo.setCurrentIndex(
+            max(0, self.mouse_move_combo.findData(imap.mouse_click_move_button))
+        )
+        self.mouse_hover_cb.setChecked(imap.mouse_hover)
+        self.mouse_wheel_cb.setChecked(imap.mouse_wheel)
+        for widget in (
+            self.mouse_confirm_combo,
+            self.mouse_cancel_combo,
+            self.mouse_hover_cb,
+            self.mouse_wheel_cb,
+        ):
+            widget.setEnabled(imap.mouse)
+        self.mouse_move_combo.setEnabled(imap.mouse and imap.click_move)
+        for widget in (
+            self.mouse,
+            self.click_move,
+            self.mouse_confirm_combo,
+            self.mouse_cancel_combo,
+            self.mouse_move_combo,
+            self.mouse_hover_cb,
+            self.mouse_wheel_cb,
+        ):
+            widget.blockSignals(False)
 
+        ids = list(imap.actions())
+        self.actions.blockSignals(True)
         fill_named(self.actions, ids, _words)
         self.actions.blockSignals(False)
         if ids:
@@ -532,16 +764,43 @@ class InputMapWidget(QWidget):
         self._load_bindings()
 
     def _mac_key_clicked(self, code: str):
-        idx = self.device.findText("key")
-        if idx >= 0:
-            self.device.setCurrentIndex(idx)
+        self.device.setCurrentText("key")
         self.code.setText(code)
+
+    def _mouse_part_clicked(self, device: str, code: str):
+        self.device.setCurrentText(device)
+        self.code.setText(code)
+
+    def _pointer_summary(self, action_id: str | None) -> tuple[str, set[str]]:
+        imap = self.api.input_map
+        if not imap.mouse or not action_id:
+            return "", set()
+        parts: set[str] = set()
+        notes: list[str] = []
+        if action_id in ("confirm", "interact"):
+            name = _MOUSE_BUTTON_NAME_BY_NUM.get(imap.mouse_confirm_button, "left")
+            parts.add(name)
+            label = _MOUSE_BUTTON_LABEL_BY_NUM[imap.mouse_confirm_button]
+            notes.append(f"Built-in Mouse: {label}")
+        elif action_id == "cancel" and imap.mouse_cancel_button:
+            name = _MOUSE_BUTTON_NAME_BY_NUM.get(imap.mouse_cancel_button, "right")
+            parts.add(name)
+            label = _MOUSE_BUTTON_LABEL_BY_NUM[imap.mouse_cancel_button]
+            notes.append(f"Built-in Mouse: {label}")
+        elif action_id == "move_up" and imap.mouse_wheel:
+            parts.add("wheel_up")
+            notes.append("Built-in Mouse: Wheel Up")
+        elif action_id == "move_down" and imap.mouse_wheel:
+            parts.add("wheel_down")
+            notes.append("Built-in Mouse: Wheel Down")
+        return " · ".join(notes), parts
 
     def _load_bindings(self):
         self.bindings.clear()
         keys: set[str] = set()
         pad_active = False
         mouse_active = bool(self.api.input_map.mouse)
+        pointer_text, mouse_parts = self._pointer_summary(self.action_id)
         if self.action_id is not None:
             for b in self.api.input_map.bindings(self.action_id):
                 item = QListWidgetItem(describe_binding(b))
@@ -549,11 +808,28 @@ class InputMapWidget(QWidget):
                 self.bindings.addItem(item)
                 if b.device == "key":
                     keys.add(b.code)
+                elif b.device == "mouse_button":
+                    mouse_active = True
+                    mouse_parts.add(normalize_mouse_button(b.code))
+                elif b.device == "mouse_wheel":
+                    mouse_active = True
+                    if b.code == "up":
+                        mouse_parts.add("wheel_up")
+                    elif b.code == "down":
+                        mouse_parts.add("wheel_down")
+                    else:
+                        mouse_parts.add("middle")
                 elif str(b.device).startswith("gamepad"):
                     pad_active = True
                 else:
                     mouse_active = True
-        self.keyboard_hint.set_state(keys, pad_active=pad_active, mouse_active=mouse_active)
+        self.pointer_hint.setText(pointer_text)
+        self.keyboard_hint.set_state(
+            keys,
+            pad_active=pad_active,
+            mouse_active=mouse_active,
+            mouse_parts=mouse_parts,
+        )
 
     def _try(self, action):
         try:
@@ -572,6 +848,49 @@ class InputMapWidget(QWidget):
     def _click_move_toggled(self, on):
         if on != self.api.input_map.click_move:
             self._try(lambda: self.api.set_click_move(on))
+
+    def _mouse_confirm_changed(self):
+        val = self.mouse_confirm_combo.currentData()
+        if val is not None and val != self.api.input_map.mouse_confirm_button:
+            self._try(
+                lambda: self.api.set_mouse_option(
+                    "mouse_confirm_button", int(val), "Mouse confirm button"
+                )
+            )
+
+    def _mouse_cancel_changed(self):
+        val = self.mouse_cancel_combo.currentData()
+        if val is not None and val != self.api.input_map.mouse_cancel_button:
+            self._try(
+                lambda: self.api.set_mouse_option(
+                    "mouse_cancel_button", int(val), "Mouse cancel button"
+                )
+            )
+
+    def _mouse_move_changed(self):
+        val = self.mouse_move_combo.currentData()
+        if val is not None and val != self.api.input_map.mouse_click_move_button:
+            self._try(
+                lambda: self.api.set_mouse_option(
+                    "mouse_click_move_button", int(val), "Click-to-move button"
+                )
+            )
+
+    def _mouse_hover_toggled(self, on):
+        if bool(on) != self.api.input_map.mouse_hover:
+            self._try(
+                lambda: self.api.set_mouse_option(
+                    "mouse_hover", bool(on), "Mouse hover select"
+                )
+            )
+
+    def _mouse_wheel_toggled(self, on):
+        if bool(on) != self.api.input_map.mouse_wheel:
+            self._try(
+                lambda: self.api.set_mouse_option(
+                    "mouse_wheel", bool(on), "Mouse wheel scroll"
+                )
+            )
 
     def remove_selected_binding(self):
         row = self.bindings.currentRow()

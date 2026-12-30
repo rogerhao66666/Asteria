@@ -639,10 +639,15 @@ class PlayableTestRuntime(
         if self.debug_server is not None:
             self.debug_server.poll()
         with self.profiler.section("input"):
+            imap = self.input.input_map
             events = self.pointer.translate(  # clicks and the wheel as keys (D85)
                 events,
-                enabled=self.input.input_map.mouse,
+                enabled=imap.mouse,
                 cancel=self._pointer_cancels(),
+                confirm_button=imap.mouse_confirm_button,
+                cancel_button=imap.mouse_cancel_button,
+                hover=imap.mouse_hover,
+                wheel=imap.mouse_wheel,
             )
             self.input_source.handle_events(events)
             self.input.update(self.input_source.raw_state())

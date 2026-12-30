@@ -588,3 +588,121 @@ def test_the_starter_template_keeps_the_mouse_but_draws_no_hint():
     for locale in ("en", "zh-TW"):
         assert Localizer(tables, default_locale="en", locale=locale).tr("hint.mouse", "x") == ""
     assert data.get("input_map", {}).get("mouse", True) is not False
+
+
+def test_configurable_mouse_settings_drive_pointer_and_persist():
+    pg.init()
+    imap = InputActionMap.from_data(
+        {
+            **InputActionMap.default().to_data(),
+            "mouse_confirm_button": 3,
+            "mouse_cancel_button": 2,
+            "mouse_hover": False,
+            "mouse_wheel": False,
+            "mouse_click_move_button": 2,
+        }
+    )
+    saved = InputActionMap.from_data(imap.to_data())
+    assert saved.mouse_confirm_button == 3
+    assert saved.mouse_cancel_button == 2
+    assert not saved.mouse_hover
+    assert not saved.mouse_wheel
+    assert saved.mouse_click_move_button == 2
+
+    layer = PointerLayer(pg)
+    hovered = []
+    layer.add((10, 10, 100, 20), lambda: hovered.append("hit"))
+    layer.translate(
+        [_move((50, 20))],
+        confirm_button=saved.mouse_confirm_button,
+        cancel_button=saved.mouse_cancel_button,
+        hover=saved.mouse_hover,
+        wheel=saved.mouse_wheel,
+    )
+    assert hovered == []  # hover disabled
+
+    layer.add((10, 10, 100, 20))
+    wheel = pg.event.Event(pg.MOUSEWHEEL, x=0, y=-1)
+    assert layer.translate(
+        [wheel],
+        confirm_button=saved.mouse_confirm_button,
+        cancel_button=saved.mouse_cancel_button,
+        hover=saved.mouse_hover,
+        wheel=saved.mouse_wheel,
+    ) == [wheel]  # wheel disabled
+
+    layer.add((10, 10, 100, 20))
+    ev = layer.translate(
+        [_click((50, 20), button=3)],
+        confirm_button=saved.mouse_confirm_button,
+        cancel_button=saved.mouse_cancel_button,
+        hover=saved.mouse_hover,
+        wheel=saved.mouse_wheel,
+    )
+    assert [(e.type, e.key) for e in ev] == [(pg.KEYDOWN, pg.K_RETURN)]
+    ev = layer.translate(
+        [_click((5, 5), button=2)],
+        confirm_button=saved.mouse_confirm_button,
+        cancel_button=saved.mouse_cancel_button,
+        hover=saved.mouse_hover,
+        wheel=saved.mouse_wheel,
+    )
+    assert any(e.type == pg.KEYDOWN and e.key == pg.K_ESCAPE for e in ev)
+
+
+def test_mouse_button_and_wheel_bindings_evaluate_and_render(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+
+    from asteria.editor import EditorDocument
+    from asteria.editor.rpg.input_map_widget import InputMapWidget
+    from asteria.platform.pygame_input import PygameInputSource
+    from asteria.project import Project
+    from asteria.runtime.input_map import InputBinding
+    from asteria.runtime.input_rebinding import describe_binding
+
+    pg.init()
+    src = PygameInputSource(pg)
+    src.handle_events(
+        [
+            pg.event.Event(pg.MOUSEBUTTONDOWN, pos=(0, 0), button=3),
+            pg.event.Event(pg.MOUSEWHEEL, x=0, y=1),
+        ]
+    )
+    imap = InputActionMap.default()
+    imap.rebind("cancel", None, InputBinding("mouse_button", "3"))  # normalizes to "right"
+    imap.rebind("move_up", None, InputBinding("mouse_wheel", "up"))
+    assert describe_binding(InputBinding("mouse_button", "right")) == "Mouse Right"
+    assert describe_binding(InputBinding("mouse_wheel", "up")) == "Wheel Up"
+    snap = imap.evaluate(src.raw_state())
+    assert snap.actions["cancel"] == 1.0
+    assert snap.actions["move_up"] == 1.0
+
+    src.handle_events([pg.event.Event(pg.MOUSEBUTTONUP, pos=(0, 0), button=3)])
+    snap2 = imap.evaluate(src.raw_state())
+    assert snap2.actions["cancel"] == 0.0
+    assert snap2.actions["move_up"] == 0.0  # wheel cleared on next batch
+
+    QApplication.instance() or QApplication([])
+    ref = DEMO / "project.asteria.json"
+    doc = EditorDocument()
+    doc.set_project(Project.load_json(ref, doc.component_registry), file_path=ref)
+    w = InputMapWidget(doc)
+    w.resize(1040, 440)
+    w.show()
+    w.refresh(select="cancel")
+    assert "Right Click" in w.pointer_hint.text()
+    w._mouse_part_clicked("mouse_button", "right")
+    assert w.device.currentText() == "mouse_button" and w.code.text() == "right"
+    assert w.add_binding_from_form()
+    assert InputBinding("mouse_button", "right") in doc.project.input_map.bindings("cancel")
+    w.mouse_confirm_combo.setCurrentIndex(w.mouse_confirm_combo.findData(3))
+    assert doc.project.input_map.mouse_confirm_button == 3
+    # Ensure custom delegate paints cleanly without raising AttributeError
+    pix = w.bindings.grab()
+    assert not pix.isNull()
+    doc.undo()
+    assert doc.project.input_map.mouse_confirm_button == 1
+

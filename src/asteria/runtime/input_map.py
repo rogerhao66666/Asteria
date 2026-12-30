@@ -14,7 +14,43 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-DEVICES = ("key", "gamepad_button", "gamepad_axis", "gamepad_hat")
+DEVICES = (
+    "key",
+    "gamepad_button",
+    "gamepad_axis",
+    "gamepad_hat",
+    "mouse_button",
+    "mouse_wheel",
+)
+
+MOUSE_BUTTON_ALIASES = {
+    "1": "left",
+    "lmb": "left",
+    "left": "left",
+    "2": "middle",
+    "mmb": "middle",
+    "middle": "middle",
+    "3": "right",
+    "rmb": "right",
+    "right": "right",
+    "4": "x1",
+    "x1": "x1",
+    "5": "x2",
+    "x2": "x2",
+}
+
+MOUSE_BUTTON_NUMBERS = {
+    "left": 1,
+    "middle": 2,
+    "right": 3,
+    "x1": 4,
+    "x2": 5,
+}
+
+
+def normalize_mouse_button(code: str | int) -> str:
+    text = str(code).strip().lower()
+    return MOUSE_BUTTON_ALIASES.get(text, text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +65,10 @@ class InputBinding:
     def __post_init__(self):
         if self.device not in DEVICES:
             raise ValueError(f"unknown input device: {self.device}")
-        object.__setattr__(self, "code", str(self.code).strip().lower())
+        normalized = str(self.code).strip().lower()
+        if self.device == "mouse_button":
+            normalized = normalize_mouse_button(normalized)
+        object.__setattr__(self, "code", normalized)
         if not self.code:
             raise ValueError("binding code is required")
         if self.direction not in (-1, 1):
@@ -40,6 +79,10 @@ class InputBinding:
     def value(self, raw: RawInputState) -> float:
         if self.device == "key":
             return 1.0 if self.code in raw.keys else 0.0
+        if self.device == "mouse_button":
+            return 1.0 if self.code in raw.mouse_buttons else 0.0
+        if self.device == "mouse_wheel":
+            return 1.0 if self.code in raw.mouse_wheel else 0.0
         if self.device == "gamepad_button":
             return 1.0 if self.code in raw.buttons else 0.0
         if self.device == "gamepad_axis":
@@ -73,20 +116,48 @@ class RawInputState:
     buttons: set[str] = field(default_factory=set)
     axes: dict[str, float] = field(default_factory=dict)
     hats: dict[str, int] = field(default_factory=dict)
+    mouse_buttons: set[str] = field(default_factory=set)
+    mouse_wheel: set[str] = field(default_factory=set)
 
 
 class InputActionMap:
     SCHEMA = "asteria.input_action_map"
     VERSION = 1
 
-    def __init__(self, actions=None, *, mouse=True, click_move=False):
+    def __init__(
+        self,
+        actions=None,
+        *,
+        mouse=True,
+        click_move=False,
+        mouse_confirm_button=1,
+        mouse_cancel_button=3,
+        mouse_hover=True,
+        mouse_wheel=True,
+        mouse_click_move_button=1,
+    ):
         self._actions: dict[str, tuple[InputBinding, ...]] = {}
         # menus, dialogue and battles answer the mouse (hover picks, left click confirms,
         # right click cancels, the wheel moves); the author can turn it off (D85)
         self.mouse = bool(mouse)
-        self.click_move = bool(click_move)  # a left click on the map walks the player there
+        self.click_move = bool(click_move)  # a click on the map walks the player there
+        self.mouse_confirm_button = self._validate_mouse_button(mouse_confirm_button)
+        self.mouse_cancel_button = self._validate_mouse_button(
+            mouse_cancel_button, allow_zero=True
+        )
+        self.mouse_hover = bool(mouse_hover)
+        self.mouse_wheel = bool(mouse_wheel)
+        self.mouse_click_move_button = self._validate_mouse_button(mouse_click_move_button)
         for action_id, bindings in dict(actions or {}).items():
             self.set_bindings(action_id, bindings)
+
+    @staticmethod
+    def _validate_mouse_button(button, *, allow_zero=False) -> int:
+        value = int(button)
+        valid = (0, 1, 2, 3) if allow_zero else (1, 2, 3)
+        if value not in valid:
+            raise ValueError(f"invalid mouse button: {button}")
+        return value
 
     def actions(self):
         return tuple(self._actions)
@@ -133,12 +204,26 @@ class InputActionMap:
         )
 
     def to_data(self):
+        extra = {}
+        if not self.mouse:
+            extra["mouse"] = False
+        if self.click_move:
+            extra["click_move"] = True
+        if self.mouse_confirm_button != 1:
+            extra["mouse_confirm_button"] = self.mouse_confirm_button
+        if self.mouse_cancel_button != 3:
+            extra["mouse_cancel_button"] = self.mouse_cancel_button
+        if not self.mouse_hover:
+            extra["mouse_hover"] = False
+        if not self.mouse_wheel:
+            extra["mouse_wheel"] = False
+        if self.mouse_click_move_button != 1:
+            extra["mouse_click_move_button"] = self.mouse_click_move_button
         return {
             "schema": self.SCHEMA,
             "version": self.VERSION,
             "actions": {a: [b.to_data() for b in bs] for a, bs in sorted(self._actions.items())},
-            **({} if self.mouse else {"mouse": False}),
-            **({"click_move": True} if self.click_move else {}),
+            **extra,
         }
 
     @classmethod
@@ -149,6 +234,11 @@ class InputActionMap:
             {a: [InputBinding.from_data(b) for b in bs] for a, bs in data["actions"].items()},
             mouse=data.get("mouse", True),
             click_move=data.get("click_move", False),
+            mouse_confirm_button=data.get("mouse_confirm_button", 1),
+            mouse_cancel_button=data.get("mouse_cancel_button", 3),
+            mouse_hover=data.get("mouse_hover", True),
+            mouse_wheel=data.get("mouse_wheel", True),
+            mouse_click_move_button=data.get("mouse_click_move_button", 1),
         )
 
     @classmethod

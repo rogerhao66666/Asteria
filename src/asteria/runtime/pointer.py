@@ -63,9 +63,19 @@ class PointerLayer:
         key = self.pg.key.key_code(name)
         return self.pg.event.Event(kind, key=key, mod=0, unicode="", scancode=0, pointer=True)
 
-    def translate(self, events, *, enabled=True, cancel=True):
+    def translate(
+        self,
+        events,
+        *,
+        enabled=True,
+        cancel=True,
+        confirm_button=1,
+        cancel_button=3,
+        hover=True,
+        wheel=True,
+    ):
         """``events`` with the mouse turned into key presses (see the module); starts the
-        next frame's hotspot list. ``cancel`` false: a right click is left alone."""
+        next frame's hotspot list. ``cancel`` false: the cancel button is left alone."""
         pg = self.pg
         self.live, self.drawn = self.drawn, []
         out = [self._key_event(pg.KEYUP, name) for name in self._release]
@@ -87,11 +97,17 @@ class PointerLayer:
             elif event.type == pg.KEYDOWN:
                 self.used = False  # back on the keyboard: the mouse hint goes away
             if event.type == pg.MOUSEMOTION:
-                spot = self.at(*event.pos)
-                if spot is not None and spot.pick is not None and spot.rect != self._over:
-                    spot.pick()
-                self._over = spot.rect if spot is not None else None
-            elif event.type == pg.MOUSEBUTTONDOWN and getattr(event, "button", 1) == 1:
+                if hover:
+                    spot = self.at(*event.pos)
+                    if spot is not None and spot.pick is not None and spot.rect != self._over:
+                        spot.pick()
+                    self._over = spot.rect if spot is not None else None
+                else:
+                    self._over = None
+            elif (
+                event.type == pg.MOUSEBUTTONDOWN
+                and getattr(event, "button", 1) == confirm_button
+            ):
                 spot = self.at(*event.pos)
                 if spot is not None:
                     if spot.pick is not None:
@@ -100,9 +116,14 @@ class PointerLayer:
                     pressed = spot.key or None
                     if pressed is None:
                         continue  # the pick was the whole action
-            elif event.type == pg.MOUSEBUTTONDOWN and event.button == 3 and cancel:
+            elif (
+                event.type == pg.MOUSEBUTTONDOWN
+                and cancel_button
+                and getattr(event, "button", 1) == cancel_button
+                and cancel
+            ):
                 pressed = "escape"
-            elif event.type == pg.MOUSEWHEEL and self.live and event.y:
+            elif event.type == pg.MOUSEWHEEL and wheel and self.live and event.y:
                 pressed = "up" if event.y > 0 else "down"
             if pressed is None:
                 out.append(event)

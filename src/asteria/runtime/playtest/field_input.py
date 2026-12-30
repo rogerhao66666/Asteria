@@ -72,12 +72,17 @@ class FieldInputMixin(FishingMixin):
         return 0.0, dy
 
     def _field_input(self, events, dt):
-        for event in events:  # clicking a picture that has an event
-            if event.type == self.pg.MOUSEBUTTONDOWN and getattr(event, "button", 1) == 1:
+        move_btn = getattr(self.input.input_map, "mouse_click_move_button", 1)
+        for event in events:  # clicking a picture, figure, or click-to-move target
+            if event.type != self.pg.MOUSEBUTTONDOWN:
+                continue
+            btn = getattr(event, "button", 1)
+            if btn == 1:
                 if self._click_picture(*event.pos) is not None:
                     return False
                 if self.game.click_entity(*self._field_world_xy(*event.pos)) is not None:
                     return False
+            if btn == move_btn:
                 self._click_move_to(*event.pos)
         if self.game.cutscene_active:
             if self.game.cutscene_skippable and self.input.just_pressed("cancel"):

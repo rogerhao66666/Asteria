@@ -28,6 +28,23 @@ def describe_binding(binding, tr=None):
     tr = tr or english
     if binding.device == "key":
         return binding.code.upper() if len(binding.code) == 1 else binding.code.title()
+    if binding.device == "mouse_button":
+        labels = {
+            "left": tr("controls.mouse_left", "Mouse Left"),
+            "middle": tr("controls.mouse_middle", "Mouse Middle"),
+            "right": tr("controls.mouse_right", "Mouse Right"),
+            "x1": tr("controls.mouse_x1", "Mouse Side 1"),
+            "x2": tr("controls.mouse_x2", "Mouse Side 2"),
+        }
+        return labels.get(binding.code, f"Mouse {binding.code.title()}")
+    if binding.device == "mouse_wheel":
+        labels = {
+            "up": tr("controls.wheel_up", "Wheel Up"),
+            "down": tr("controls.wheel_down", "Wheel Down"),
+            "left": tr("controls.wheel_left", "Wheel Left"),
+            "right": tr("controls.wheel_right", "Wheel Right"),
+        }
+        return labels.get(binding.code, f"Wheel {binding.code.title()}")
     if binding.device == "gamepad_button":
         return tr("controls.pad_button", "Pad {button}", button=binding.code)
     sign = "+" if binding.direction > 0 else "−"
