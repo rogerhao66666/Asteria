@@ -1023,7 +1023,7 @@ def icons(c):
     def save(source, tint, name):
         image = icons_lib._tint(lucifer.first_frame(misc / source), tint)
         image.save(folder / name)
-        return f"playable_assets/lucifer/icons/{name}"
+        return f"playable_assets/icons/lucifer/{name}"
 
     icon = save("Misc/Png/Wizards Sparkle Ring.png", "purple", "w_demon_ring.png")
     db.equipment["w_demon_ring"] = dataclasses.replace(db.equipment["w_demon_ring"], icon_id=icon)

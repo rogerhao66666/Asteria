@@ -44,7 +44,7 @@ def test_icon_sources_atlas_cell_legacy_record_and_plain_path():
         e.icon_id for e in db.equipment.values()
     )
     uri, region = icon_source(project, db.items["ether_leaf"].icon_id)
-    assert uri.startswith("playable_assets/lucifer/icons/") and region is None  # a whole picture
+    assert uri.startswith("playable_assets/icons/lucifer/") and region is None  # a whole picture
     from asteria.assets import AssetSource, CanonicalAsset
 
     project.assets.register(  # one cell of an atlas
@@ -56,8 +56,8 @@ def test_icon_sources_atlas_cell_legacy_record_and_plain_path():
         )
     )
     assert icon_source(project, "icon.cell") == ("playable_assets/atlas.png", (54, 0, 18, 18))
-    assert icon_source(project, "playable_assets/fx_heal.png") == (
-        "playable_assets/fx_heal.png",
+    assert icon_source(project, "playable_assets/animations/fx_heal.png") == (
+        "playable_assets/animations/fx_heal.png",
         None,
     )
     assert icon_source(project, "no_such_icon") is None and icon_source(project, "") is None

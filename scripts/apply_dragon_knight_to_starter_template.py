@@ -15,7 +15,7 @@ by Asteria Editor across Scene, Assets, Database, Battle, Presentation, and Even
      ``stride=24.0``), and ``Transform`` (``scale_x = scale_y = 0.42`` so the 96x96 smooth figure
      stands ~36 world px tall beside 32 px townsfolk).
 2. Battle Combatant (Presentation -> Sprite Animation & Battle -> Combatant Visuals):
-   - Copies smooth 9x6 192x192 battle sheet + normal map into ``playable_assets/battle/``.
+   - Copies smooth 9x6 192x192 battle sheet + normal map into ``playable_assets/sv_actors/``.
    - Updates canonical asset ``battle.combatant.hero_01`` with ``scaling: "smooth"``,
      ``frame_size: [192, 192]``, ``body_height``, ``pivot``, ``material.normal_asset_id``, and
      all 18 RPG Maker MV + JRPG combat clips (including ``attack2`` jump slash, ``attack3`` /
@@ -24,7 +24,7 @@ by Asteria Editor across Scene, Assets, Database, Battle, Presentation, and Even
    - Updates ``combatant_visuals["hero_01"]`` with portrait/small-portrait/icon bindings,
      ``scale_x = scale_y = 0.32`` (~44.5 battle layout units), and full visual state table.
 3. Character Portraits (Database -> Actors, Battle HUD, Events -> Dialogue):
-   - Copies all 8 high-res anime expressions into ``playable_assets/portraits/`` (and updates
+   - Copies all 8 high-res anime expressions into ``playable_assets/faces/`` (and updates
      ``hero_01.png``) and registers canonical ``portrait`` assets (``portrait.hero_01`` +
      ``portrait.hero_01.<expression>``) so every expression appears in Editor portrait pickers.
    - Wires Roger's camp dialogue portrait in ``event_programs["common.camp"]``.
@@ -49,7 +49,10 @@ from pathlib import Path
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-SRC_SLICE = REPO / "asset_library" / "vertical_slices" / "anime_hd2d_hero"
+LIB_CHAR = REPO / "asset_library" / "characters" / "Asteria_Anime_Dragon_Knight"
+LIB_SV = REPO / "asset_library" / "sv_actors" / "Asteria_Anime_Dragon_Knight"
+LIB_FACES = REPO / "asset_library" / "faces" / "Asteria_Anime_Dragon_Knight"
+LIB_ANIM = REPO / "asset_library" / "animations" / "Asteria_Anime_Dragon_Effects"
 DEMO = REPO / "reference_projects" / "starter_template"
 
 sys.path.insert(0, str(REPO / "src"))
@@ -79,18 +82,18 @@ ANIM_FIELD_ID = str(uuid.uuid5(NS, "asteria://full-verification/dragon-knight/fi
 
 PROVENANCE = (
     ("license", "Project Original"),
-    ("source", "asset_library/vertical_slices/anime_hd2d_hero"),
+    ("source", "asset_library/characters/Asteria_Anime_Dragon_Knight"),
 )
 
 FACE_EXPRESSIONS = (
-    ("neutral", "face_0_neutral.png"),
-    ("happy", "face_1_happy.png"),
-    ("battle_shout", "face_2_battle_shout.png"),
-    ("serious", "face_3_serious.png"),
-    ("surprised", "face_4_surprised.png"),
-    ("hurt", "face_5_hurt.png"),
-    ("sad", "face_6_sad.png"),
-    ("awakened_flame", "face_7_awakened_flame.png"),
+    ("neutral", "dragon_knight_neutral.png"),
+    ("happy", "dragon_knight_happy.png"),
+    ("battle_shout", "dragon_knight_battle_shout.png"),
+    ("serious", "dragon_knight_serious.png"),
+    ("surprised", "dragon_knight_surprised.png"),
+    ("hurt", "dragon_knight_hurt.png"),
+    ("sad", "dragon_knight_sad.png"),
+    ("awakened_flame", "dragon_knight_awakened_flame.png"),
 )
 
 # Slash/wave VFX cues stripped from clean physical swing & jump-slash attacks.
@@ -197,22 +200,22 @@ def _measure_body_height(image: Image.Image, frame_w: int, frame_h: int) -> int:
 
 def _copy_assets() -> dict[str, float | int]:
     assets_root = DEMO / "playable_assets"
-    chars_dir = assets_root / "dragon_knight"
-    battle_dir = assets_root / "battle"
-    portraits_dir = assets_root / "portraits"
-    chars_dir.mkdir(parents=True, exist_ok=True)
-    battle_dir.mkdir(parents=True, exist_ok=True)
-    portraits_dir.mkdir(parents=True, exist_ok=True)
+    chars_dir = assets_root / "characters"
+    sv_dir = assets_root / "sv_actors"
+    anim_dir = assets_root / "animations"
+    faces_dir = assets_root / "faces"
+    for d in (chars_dir, sv_dir, anim_dir, faces_dir):
+        d.mkdir(parents=True, exist_ok=True)
 
     # 1. Field walking sheets (4x4 for TileSceneView/Editor + 3x4 MV for manifest fallback)
-    field_src = SRC_SLICE / "01_hero_field"
     field_png = chars_dir / "dragon_knight_field.png"
-    shutil.copy2(field_src / "hero_field.png", field_png)
-    shutil.copy2(field_src / "hero_field_normal.png", chars_dir / "dragon_knight_field_normal.png")
-    shutil.copy2(field_src / "$hero_field_mv.png", chars_dir / "dragon_knight_field_mv.png")
-    shutil.copy2(
-        field_src / "$hero_field_mv_normal.png", chars_dir / "dragon_knight_field_mv_normal.png"
-    )
+    for fname in (
+        "dragon_knight_field.png",
+        "dragon_knight_field_normal.png",
+        "dragon_knight_field_mv.png",
+        "dragon_knight_field_mv_normal.png",
+    ):
+        shutil.copy2(LIB_CHAR / fname, chars_dir / fname)
 
     with Image.open(field_png) as field_img:
         field_img = field_img.convert("RGBA")
@@ -267,53 +270,29 @@ def _copy_assets() -> dict[str, float | int]:
         json.dumps(field_clips, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
 
-    # 2. Battle sheet (9x6 192x192 smooth anime, all 18 MV motions) + normal map
-    battle_src = SRC_SLICE / "04_hero_battle"
-    battle_png = battle_dir / "dragon_knight_battle.png"
-    shutil.copy2(battle_src / "hero_battle.png", battle_png)
+    # 2. Side-view battle sheet (9x6 192x192 smooth anime, all 18 MV motions) + normal map
+    battle_png = sv_dir / "dragon_knight_battle.png"
+    shutil.copy2(LIB_SV / "dragon_knight_battle.png", battle_png)
     shutil.copy2(
-        battle_src / "hero_battle_normal.png", battle_dir / "dragon_knight_battle_normal.png"
+        LIB_SV / "dragon_knight_battle_normal.png", sv_dir / "dragon_knight_battle_normal.png"
     )
     with Image.open(battle_png) as battle_img:
         battle_img = battle_img.convert("RGBA")
-        # Measure feet pivot from the standing idle row (frames 0..2) so jumping/ko frames
-        # do not distort ground alignment.
         stand_frames = [(c * 192, 0, 192, 192) for c in range(3)]
         battle_pivot_y = round(float(feet_pivot_y(battle_img, stand_frames)), 4)
         battle_body_height = _measure_body_height(battle_img, 192, 192)
 
-    # 3. Battle VFX (smooth forward amber slash + dragon wave)
-    # Asteria's battle renderer treats `face_attacker: True` sheets as travelling RIGHT and
-    # flips them horizontally when striking an enemy on the left (battle/frame.py:353).
-    # Our source strips travel LEFT, so flip each 192x192 frame horizontally on export.
-    vfx_src = SRC_SLICE / "06_vfx_amber_slash"
-    for src_name, dst_name in (
-        ("vfx_amber_slash.png", "fx_dragon_slash.png"),
-        ("vfx_dragon_wave.png", "fx_dragon_wave.png"),
-    ):
-        with Image.open(vfx_src / src_name) as vfx_im:
-            vfx_im = vfx_im.convert("RGBA")
-            cell_w = vfx_im.height
-            n_frames = max(1, vfx_im.width // cell_w)
-            flipped = Image.new("RGBA", vfx_im.size, (0, 0, 0, 0))
-            for i in range(n_frames):
-                fr = vfx_im.crop((i * cell_w, 0, (i + 1) * cell_w, cell_w))
-                flipped.paste(fr.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (i * cell_w, 0))
-            flipped.save(battle_dir / dst_name)
+    # 3. Battle VFX (smooth forward amber slash + dragon wave, oriented for face_attacker: True)
+    for fname in ("fx_dragon_slash.png", "fx_dragon_wave.png"):
+        shutil.copy2(LIB_ANIM / fname, anim_dir / fname)
 
-    # 4. Portraits (8 anime expressions + default hero_01.png + 4x2 HD facesheet)
-    faces_src = SRC_SLICE / "02_hero_faces"
+    # 4. Faces & portraits (8 anime expressions + default hero_01.png + 4x2 HD facesheet)
+    shutil.copy2(LIB_FACES / "dragon_knight_neutral.png", faces_dir / "hero_01.png")
     shutil.copy2(
-        faces_src / "individual_256" / "face_0_neutral.png", portraits_dir / "hero_01.png"
-    )
-    shutil.copy2(
-        faces_src / "hero_faces_hd_1024x512.png", portraits_dir / "dragon_knight_faces_hd.png"
+        LIB_FACES / "dragon_knight_faces_hd.png", faces_dir / "dragon_knight_faces_hd.png"
     )
     for expr, filename in FACE_EXPRESSIONS:
-        shutil.copy2(
-            faces_src / "individual_256" / filename,
-            portraits_dir / f"dragon_knight_{expr}.png",
-        )
+        shutil.copy2(LIB_FACES / filename, faces_dir / f"dragon_knight_{expr}.png")
 
     return {
         "field_pivot_y": field_pivot_y,
@@ -522,15 +501,15 @@ def _update_manifest() -> None:
     path = DEMO / "playable_test_manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
     manifest["title"] = "Starter Template"
-    manifest["field"]["player_sheet"] = "playable_assets/dragon_knight/dragon_knight_field_mv.png"
+    manifest["field"]["player_sheet"] = "playable_assets/characters/dragon_knight_field_mv.png"
     manifest["field"]["player_frame_size"] = [96, 96]
     manifest["field"]["player_scaling"] = "smooth"
     manifest["field"]["player_render_width"] = 112
     heroes = list(manifest["battle"].get("heroes", []))
     if heroes:
-        heroes[0] = "playable_assets/battle/dragon_knight_battle.png"
+        heroes[0] = "playable_assets/sv_actors/dragon_knight_battle.png"
     else:
-        heroes = ["playable_assets/battle/dragon_knight_battle.png"]
+        heroes = ["playable_assets/sv_actors/dragon_knight_battle.png"]
     manifest["battle"]["heroes"] = heroes
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -548,7 +527,7 @@ def main() -> None:
         AssetRecord(
             id=TEX_FIELD_ID,
             kind="texture",
-            source_path="playable_assets/dragon_knight/dragon_knight_field.png",
+            source_path="playable_assets/characters/dragon_knight_field.png",
             name="Dragon Knight",
             importer="sprite_forge",
             metadata={"category": "characters", "style": "anime_smooth"},
@@ -559,7 +538,7 @@ def main() -> None:
         AssetRecord(
             id=TEX_FIELD_NORMAL_ID,
             kind="texture",
-            source_path="playable_assets/dragon_knight/dragon_knight_field_normal.png",
+            source_path="playable_assets/characters/dragon_knight_field_normal.png",
             name="Dragon Knight Normal",
             importer="sprite_forge",
             metadata={"category": "characters", "normal_space": "opengl_y_up"},
@@ -570,7 +549,7 @@ def main() -> None:
         AssetRecord(
             id=SHEET_FIELD_ID,
             kind="sprite_sheet",
-            source_path="playable_assets/dragon_knight/dragon_knight_field_sheet.json",
+            source_path="playable_assets/characters/dragon_knight_field_sheet.json",
             name="Dragon Knight Sheet",
             importer="sprite_forge",
             metadata={"category": "characters", "scaling": "smooth"},
@@ -581,7 +560,7 @@ def main() -> None:
         AssetRecord(
             id=ANIM_FIELD_ID,
             kind="animation",
-            source_path="playable_assets/dragon_knight/dragon_knight_field_clips.json",
+            source_path="playable_assets/characters/dragon_knight_field_clips.json",
             name="Dragon Knight Animations",
             importer="sprite_forge",
             metadata={"category": "characters"},
@@ -619,7 +598,7 @@ def main() -> None:
             "field.hero_01.normal",
             "texture",
             AssetSource(
-                "playable_assets/dragon_knight/dragon_knight_field_mv_normal.png",
+                "playable_assets/characters/dragon_knight_field_mv_normal.png",
                 "project",
                 PROVENANCE,
             ),
@@ -632,7 +611,7 @@ def main() -> None:
             "field.hero_01",
             "texture",
             AssetSource(
-                "playable_assets/dragon_knight/dragon_knight_field_mv.png",
+                "playable_assets/characters/dragon_knight_field_mv.png",
                 "project",
                 PROVENANCE,
             ),
@@ -653,7 +632,7 @@ def main() -> None:
             "battle.normal.hero_01",
             "texture",
             AssetSource(
-                "playable_assets/battle/dragon_knight_battle_normal.png",
+                "playable_assets/sv_actors/dragon_knight_battle_normal.png",
                 "project",
                 PROVENANCE,
             ),
@@ -666,7 +645,7 @@ def main() -> None:
             "battle.combatant.hero_01",
             "sprite_sheet",
             AssetSource(
-                "playable_assets/battle/dragon_knight_battle.png",
+                "playable_assets/sv_actors/dragon_knight_battle.png",
                 "project",
                 PROVENANCE,
             ),
@@ -689,7 +668,7 @@ def main() -> None:
         CanonicalAsset(
             "portrait.hero_01",
             "portrait",
-            AssetSource("playable_assets/portraits/hero_01.png", "project", PROVENANCE),
+            AssetSource("playable_assets/faces/hero_01.png", "project", PROVENANCE),
             tags=frozenset({"portrait", "hero", "expression:neutral"}),
             metadata=(("scaling", "smooth"),),
         ),
@@ -701,7 +680,7 @@ def main() -> None:
                 f"portrait.hero_01.{expr}",
                 "portrait",
                 AssetSource(
-                    f"playable_assets/portraits/dragon_knight_{expr}.png",
+                    f"playable_assets/faces/dragon_knight_{expr}.png",
                     "project",
                     PROVENANCE,
                 ),
@@ -716,7 +695,7 @@ def main() -> None:
         CanonicalAsset(
             "battle.fx.dragon_slash",
             "sprite_sheet",
-            AssetSource("playable_assets/battle/fx_dragon_slash.png", "project", PROVENANCE),
+            AssetSource("playable_assets/animations/fx_dragon_slash.png", "project", PROVENANCE),
             tags=frozenset({"battle", "vfx"}),
             metadata=(
                 (
@@ -742,7 +721,7 @@ def main() -> None:
         CanonicalAsset(
             "battle.fx.dragon_wave",
             "sprite_sheet",
-            AssetSource("playable_assets/battle/fx_dragon_wave.png", "project", PROVENANCE),
+            AssetSource("playable_assets/animations/fx_dragon_wave.png", "project", PROVENANCE),
             tags=frozenset({"battle", "vfx"}),
             metadata=(
                 (
@@ -809,97 +788,8 @@ def main() -> None:
     _update_manifest_and_report(metrics, seq_count)
 
 
-def _publish_to_asset_library() -> tuple[Path, Path]:
-    """Publish reusable Dragon Knight character & VFX packs into asset_library/ so any project
-    can import them via File -> Import from Asset Library..."""
-    lib_root = REPO / "asset_library"
-    char_pack = lib_root / "characters" / "Asteria_Anime_Dragon_Knight"
-    fx_pack = lib_root / "effects" / "Asteria_Anime_Dragon_Effects"
-
-    (char_pack / "field").mkdir(parents=True, exist_ok=True)
-    (char_pack / "battle").mkdir(parents=True, exist_ok=True)
-    (char_pack / "portraits").mkdir(parents=True, exist_ok=True)
-    fx_pack.mkdir(parents=True, exist_ok=True)
-
-    license_txt = (
-        "Asteria Anime Dragon Knight Pack\n"
-        "License: CC0 1.0 Universal (Public Domain Dedication) / Project Original for Asteria.\n"
-        "Free for use across all Asteria projects via File -> Import from Asset Library...\n"
-    )
-    (char_pack / "LICENSE.txt").write_text(license_txt, encoding="utf-8")
-    (fx_pack / "LICENSE.txt").write_text(license_txt, encoding="utf-8")
-
-    # Copy field sheets + metadata from Starter Template & vertical slice
-    demo_assets = DEMO / "playable_assets"
-    for fname in (
-        "dragon_knight_field.png",
-        "dragon_knight_field_normal.png",
-        "dragon_knight_field_mv.png",
-        "dragon_knight_field_mv_normal.png",
-        "dragon_knight_field_sheet.json",
-        "dragon_knight_field_clips.json",
-    ):
-        src = demo_assets / "dragon_knight" / fname
-        if src.is_file():
-            shutil.copy2(src, char_pack / "field" / fname)
-
-    # Copy 9x6 battle sheet + standalone strips + JSON metadata
-    for fname in ("dragon_knight_battle.png", "dragon_knight_battle_normal.png"):
-        src = demo_assets / "battle" / fname
-        if src.is_file():
-            shutil.copy2(src, char_pack / "battle" / fname)
-    battle_slice = SRC_SLICE / "04_hero_battle"
-    for fname in (
-        "hero_attack_swing_6f.png",
-        "hero_jump_slash_6f.png",
-        "hero_evade_4f.png",
-        "hero_walk_4f.png",
-        "hero_skill_4f.png",
-        "hero_battle_sheet.json",
-        "hero_battle_clips.json",
-    ):
-        src = battle_slice / fname
-        if src.is_file():
-            shutil.copy2(src, char_pack / "battle" / fname)
-
-    # Copy portraits (HD 4x2, MV 4x2, and 8 individual expressions)
-    shutil.copy2(
-        SRC_SLICE / "02_hero_faces" / "hero_faces_hd_1024x512.png",
-        char_pack / "portraits" / "dragon_knight_faces_hd.png",
-    )
-    shutil.copy2(
-        SRC_SLICE / "02_hero_faces" / "hero_faces_mv_576x288.png",
-        char_pack / "portraits" / "dragon_knight_faces_mv.png",
-    )
-    for expr, _ in FACE_EXPRESSIONS:
-        src = demo_assets / "portraits" / f"dragon_knight_{expr}.png"
-        if src.is_file():
-            shutil.copy2(src, char_pack / "portraits" / f"dragon_knight_{expr}.png")
-
-    # Copy Dragon Slash & Dragon Wave VFX into asset_library/effects/
-    for fname in ("fx_dragon_slash.png", "fx_dragon_wave.png"):
-        src = demo_assets / "battle" / fname
-        if src.is_file():
-            shutil.copy2(src, fx_pack / fname)
-    vfx_slice = SRC_SLICE / "06_vfx_amber_slash"
-    for fname in (
-        "vfx_amber_slash.png",
-        "vfx_amber_slash_sheet.json",
-        "vfx_amber_slash_clips.json",
-        "vfx_dragon_wave.png",
-        "vfx_dragon_wave_sheet.json",
-        "vfx_dragon_wave_clips.json",
-    ):
-        src = vfx_slice / fname
-        if src.is_file():
-            shutil.copy2(src, fx_pack / fname)
-
-    return char_pack, fx_pack
-
-
 def _update_manifest_and_report(metrics: dict[str, float | int], seq_count: int) -> None:
     _update_manifest()
-    char_pack, fx_pack = _publish_to_asset_library()
     body_h = metrics["battle_body_height"]
     print(
         f"Updated Starter Template:\n"
@@ -907,10 +797,7 @@ def _update_manifest_and_report(metrics: dict[str, float | int], seq_count: int)
         f"  battle_pivot_y={metrics['battle_pivot_y']}, body_height={body_h} "
         f"(scale 0.32 -> ~{round(body_h * 0.32, 1)} layout units)\n"
         f"  portraits registered: 1 default + {len(FACE_EXPRESSIONS)} expressions\n"
-        f"  motion_sequences upgraded: {seq_count}\n"
-        f"  asset_library packs published:\n"
-        f"    - {char_pack.relative_to(REPO)}\n"
-        f"    - {fx_pack.relative_to(REPO)}"
+        f"  motion_sequences upgraded: {seq_count}"
     )
 
 

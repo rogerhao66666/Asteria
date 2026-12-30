@@ -103,8 +103,8 @@ PLACES = (
 )
 CANDIDATES = (48, 440, 376, 172)
 # the carried places' picture: one green field of the doll picture (Lucifer UI, CC0)
-DOLL = HERE / "playable_assets/lucifer/ui/inventory_doll.png"
-CELL = "playable_assets/lucifer/ui/slot_cell.png"
+DOLL = HERE / "playable_assets/system/inventory_doll.png"
+CELL = "playable_assets/system/slot_cell.png"
 CELL_BOX = (67, 44, 85, 62)
 
 

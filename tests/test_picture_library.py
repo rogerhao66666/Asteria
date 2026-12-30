@@ -42,9 +42,16 @@ def test_folders_name_the_kind_of_a_picture():
     from asteria.editor.assets.picture_categories import folder_category
 
     assert folder_category("playable_assets/characters/hero.png") == "characters"
+    assert folder_category("playable_assets/sv_actors/hero.png") == "characters"
+    assert folder_category("playable_assets/enemies/slime.png") == "characters"
     assert folder_category("art/Monsters/slime.png") == "characters"  # monsters are characters
+    assert folder_category("playable_assets/faces/hero.png") == "faces"
     assert folder_category("playable_assets/tilesets/town.png") == "tilesets"
+    assert folder_category("playable_assets/objects/chest.png") == "objects"
     assert folder_category("playable_assets/items/sword.png") == "items"
+    assert folder_category("playable_assets/animations/slash.png") == "effects"
+    assert folder_category("playable_assets/battlebacks/crypt.png") == "backgrounds"
+    assert folder_category("playable_assets/system/panel.png") == "ui"
     assert folder_category("characters/fx/slash.png") == "effects"  # the innermost folder
     assert folder_category("playable_assets/hero.png") is None
 
@@ -122,9 +129,9 @@ def test_the_leader_wears_the_players_look_and_a_new_picture_walks(monkeypatch, 
         assert look.sprite_sheet_asset_id == before[0]
         # a picture dropped in the project's characters folder is offered before it is used
         folder = project_dir / "playable_assets" / "characters"
-        folder.mkdir(parents=True)
+        folder.mkdir(parents=True, exist_ok=True)
         _walking_sheet(folder / "dropped.png")
-        assert folder_pictures(document) == ("playable_assets/characters/dropped.png",)
+        assert "playable_assets/characters/dropped.png" in folder_pictures(document)
         sheet_id = import_walking_picture(document, _walking_sheet(tmp_path / "My Hero.png"))
         resolve_pictures(document, window)
         assert (folder / "my_hero.png").is_file()  # copied in: the project stays whole
@@ -165,7 +172,7 @@ def test_an_icon_is_chosen_from_its_kind_as_a_picture(monkeypatch):
     try:
         document = window.document
         library = IconLibrary(document)
-        current = "playable_assets/lucifer/icons/I_Clock.png"
+        current = "playable_assets/icons/lucifer/I_Clock.png"
         dialog = IconPickerDialog(library, window, current=current)
         assert dialog.listing.count() == len(library.choices())  # icons only, no other kind
         assert dialog.picked() is None and not dialog.ok_button.isEnabled()

@@ -82,18 +82,15 @@ def resource_root(tmp_path):
         path = tmp_path / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         Image.new("RGBA", (512, 512), (90, 120, 200, 255)).save(path)
-    # Canonical battle presentation sheets (CC0) are real project assets; copy them as-is.
-    shutil.copytree(
-        REFERENCE_PROJECT / "playable_assets" / "battle", tmp_path / "playable_assets" / "battle"
-    )
-    shutil.copytree(  # the Lucifer icons and UI skin the reference project names
-        REFERENCE_PROJECT / "playable_assets" / "lucifer",
-        tmp_path / "playable_assets" / "lucifer",
-    )
-    for name in ("fx_heal.png",):
-        shutil.copy(
-            REFERENCE_PROJECT / "playable_assets" / name, tmp_path / "playable_assets" / name
-        )
+    # Canonical battle presentation sheets, icons, and UI skin are real project assets; copy as-is.
+    for folder_name in ("sv_actors", "enemies", "animations", "icons", "system"):
+        src_dir = REFERENCE_PROJECT / "playable_assets" / folder_name
+        if src_dir.is_dir():
+            shutil.copytree(
+                src_dir,
+                tmp_path / "playable_assets" / folder_name,
+                dirs_exist_ok=True,
+            )
     return tmp_path
 
 

@@ -362,7 +362,7 @@ def test_the_skill_tree_form_shows_each_nodes_icon_field():
     _document, category = _category(_project(), "rpg_categories", "graphs")
     nodes = category.encode(category.get("mage_tree"))["nodes"]
     assert all("icon_id" in node for node in nodes)
-    nodes[0]["icon_id"] = "playable_assets/lucifer/icons/skill_m_bolt.png"
+    nodes[0]["icon_id"] = "playable_assets/icons/lucifer/skill_m_bolt.png"
     graph = category.decode({**category.encode(category.get("mage_tree")), "nodes": nodes})
     assert graph.nodes[0].icon_id.endswith("skill_m_bolt.png")
 

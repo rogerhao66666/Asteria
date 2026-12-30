@@ -26,7 +26,7 @@ def test_every_weapon_has_a_whole_picture_and_a_rarity():
         if weapon.equipment_id in ("w_demon_ring", "w_bow", "w_longbow"):
             continue  # a ring and two drawn bows
         # Lucifer weapons are 32 x 16 pictures; the arsenal's (D61) are 7Soul's 34 x 34 icons
-        size = (34, 34) if "icons_7soul/" in weapon.icon_id else (32, 16)
+        size = (34, 34) if "icons/7soul/" in weapon.icon_id else (32, 16)
         assert Image.open(DEMO / weapon.icon_id).size == size, weapon.equipment_id
     sunbrand = db.equipment["w_sunbrand"]
     # The picture Roger's sword wears, from the Lucifer pack in the engine's asset library

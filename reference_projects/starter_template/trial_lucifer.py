@@ -473,7 +473,7 @@ def apply_icons(context):
 
     def copy(source, name):
         shutil.copyfile(source, folder / name)
-        return f"playable_assets/lucifer/icons/{name}"
+        return f"playable_assets/icons/lucifer/{name}"
 
     for equipment_id, rel in EQUIPMENT_ICONS.items():
         if equipment_id in db.equipment:
@@ -484,7 +484,7 @@ def apply_icons(context):
     for item_id, rel in ITEM_ICONS.items():
         if item_id in db.items:  # the pickups are animation strips: their first frame
             first_frame(PICKUPS / rel).save(folder / f"{item_id}.png")
-            icon = f"playable_assets/lucifer/icons/{item_id}.png"
+            icon = f"playable_assets/icons/lucifer/{item_id}.png"
             db.items[item_id] = dataclasses.replace(db.items[item_id], icon_id=icon)
     pools = {g: _skill_pool(g) for g in SKILL_ICON_GROUPS}
     cursor = dict.fromkeys(pools, 0)
@@ -539,7 +539,7 @@ def apply_ui(context):
     }
     for name, source in files.items():
         shutil.copyfile(source, folder / name)
-    path = lambda name: f"playable_assets/lucifer/ui/{name}"  # noqa: E731
+    path = lambda name: f"playable_assets/system/{name}"  # noqa: E731
     library = context.project.battle_presentation_library
     for key in library.ids("ui_theme"):
         theme = library.require("ui_theme", key)

@@ -3,7 +3,7 @@
 D91 drew each job from the demo's gear (a sword for the Brave, a helmet for the Knight), so a
 job looked like an item. Now every job shows a figure or an emblem from the 7Soul icons (CC0,
 ``asset_library/icons/7Soul_496_RPG_Icons``), copied unchanged into
-``playable_assets/icons_7soul/`` like the demo's other 7Soul icons: fighters are figures in their
+``playable_assets/icons/7soul/`` like the demo's other 7Soul icons: fighters are figures in their
 colour, the holy jobs crosses and angels, the dark jobs shadows. No two jobs share a picture and
 no other record uses these ones. The D91 pictures (``lucifer/icons/job_*.png``) are removed.
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "asset_library" / "icons" / "7Soul_496_RPG_Icons"
-FOLDER = "playable_assets/icons_7soul"
+FOLDER = "playable_assets/icons/7soul"
 # job: the 7Soul picture
 JOB_ICONS = {
     "brave": "S_Buff08",  # a hero, arms raised
@@ -55,7 +55,7 @@ def main():
         shutil.copyfile(SOURCE / f"{name}.png", HERE / FOLDER / f"{name}.png")
         old = job.get("icon_id") or ""
         job["icon_id"] = f"{FOLDER}/{name}.png"
-        if old.startswith("playable_assets/lucifer/icons/job_"):
+        if old.startswith("playable_assets/icons/lucifer/job_"):
             (HERE / old).unlink(missing_ok=True)
     text = json.dumps(data, indent=2) + "\n"
     assert "lucifer/icons/job_" not in text

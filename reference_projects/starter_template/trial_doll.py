@@ -6,10 +6,10 @@
 * **Gear** (14): helmets, leggings and boots, Common to Legendary, in four styles - chain, plate
   (more defence), wizard (magic defence and magic) and explorer (speed and evasion). Rare and
   better have a gem socket; the armour refine rules take them (tag ``armor``). Pictures:
-  Foozle's Lucifer Equipment icons (CC0), copied into ``playable_assets/lucifer/icons``.
+  Foozle's Lucifer Equipment icons (CC0), copied into ``playable_assets/icons/lucifer``.
   Hilde's Armoury sells them.
 * **Layouts** (``menu_layout``): the equipment screen draws Lucifer UI's Inventory picture
-  (CC0, ``playable_assets/lucifer/ui/inventory_doll.png``) four times its size with every slot
+  (CC0, ``playable_assets/system/inventory_doll.png``) four times its size with every slot
   placed on it, what fits on its lower half, the stone panels for the piece and the stats; the
   enhance screen uses the stone panels; both stand on the doll picture's brown.
 
@@ -24,12 +24,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 EQUIPMENT_ART = REPO / "asset_library/items/Foozle_2DS0005_Lucifer_Equipment_Pixel_Art/Equipment"
 DOLL_ART = REPO / (
-    "asset_library/ui/Foozle_UI_0002_Lucifer_RPG_UI_Pixel_Art/HUD/Inventory/Png/"
+    "asset_library/system/Foozle_UI_0002_Lucifer_RPG_UI_Pixel_Art/HUD/Inventory/Png/"
     "InventoryEmptyFields.png"
 )
-ICON_DIR = "playable_assets/lucifer/icons"
-DOLL = "playable_assets/lucifer/ui/inventory_doll.png"
-STONE = "playable_assets/lucifer/ui/panel_stone.png"
+ICON_DIR = "playable_assets/icons/lucifer"
+DOLL = "playable_assets/system/inventory_doll.png"
+STONE = "playable_assets/system/panel_stone.png"
 SLOTS = ("head", "legs", "feet")
 # rarity: (defence, magic defence, style bonus, gem socket)
 TIERS = {

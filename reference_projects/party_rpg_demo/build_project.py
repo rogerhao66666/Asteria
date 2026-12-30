@@ -1035,7 +1035,7 @@ def main():
     manifest["battle"]["victory_aftermath"] = True
     sprites = manifest["field"]["entity_sprites"]
     sprites["Grimgarde"] = sprites.pop(
-        "Astral Tyrant", {"sprite": "playable_assets/boss_field.png", "size": [96, 96]}
+        "Astral Tyrant", {"sprite": "playable_assets/characters/boss_field.png", "size": [96, 96]}
     )
     for name, (_enemy, _encounter, _xy, _behaviour) in FIELD_FOES.items():
         wide = MONSTERS[_enemy][1] == "skeleton_ancient"

@@ -25,15 +25,22 @@ class PictureCategory:
 
 CATEGORIES = (
     PictureCategory(
-        "characters", "Characters", ("characters", "character", "monsters", "enemies")
+        "characters",
+        "Characters",
+        ("characters", "character", "sv_actors", "enemies", "sv_enemies", "monsters", "battle"),
     ),
+    PictureCategory("faces", "Faces & Portraits", ("faces", "portraits", "portrait")),
     PictureCategory("tilesets", "Map Tiles", ("tilesets", "tileset", "tiles")),
-    PictureCategory("objects", "Map Objects", ("objects", "props", "doodads")),
+    PictureCategory("objects", "Map Objects", ("objects", "props", "doodads", "chests")),
     PictureCategory("items", "Items & Gear", ("items", "equipment", "gear", "pickups")),
     PictureCategory("icons", "Icons", ("icons",)),
-    PictureCategory("effects", "Effects", ("effects", "vfx", "fx")),
-    PictureCategory("ui", "UI & Numbers", ("ui", "hud", "numbers", "fonts")),
-    PictureCategory("backgrounds", "Backgrounds", ("backgrounds", "battlebacks", "parallax")),
+    PictureCategory("effects", "Animations & Effects", ("animations", "effects", "vfx", "fx")),
+    PictureCategory("ui", "System & UI", ("system", "ui", "hud", "numbers", "fonts")),
+    PictureCategory(
+        "backgrounds",
+        "Battlebacks & Backgrounds",
+        ("battlebacks", "battlebacks1", "battlebacks2", "parallaxes", "parallax", "backgrounds"),
+    ),
 )
 OTHER = PictureCategory("other", "Other", ())
 _BY_ID = {c.category_id: c for c in (*CATEGORIES, OTHER)}
@@ -41,9 +48,13 @@ _BY_FOLDER = {folder: c.category_id for c in CATEGORIES for folder in c.folders}
 _TAGS = {
     "character": "characters",
     "combatant": "characters",
+    "portrait": "faces",
+    "face": "faces",
     "vfx": "effects",
+    "animation": "effects",
     "icon": "icons",
     "ui": "ui",
+    "system": "ui",
 }
 
 
@@ -122,7 +133,7 @@ def sheet_category(document, sheet_id, *, _tiles=None):
     try:
         asset = project.assets.resolve(sheet_id)
     except (KeyError, AttributeError):
-        return OTHER.category_id
+        return folder_category(sheet_id) or OTHER.category_id
     meta = asset.meta() if hasattr(asset, "meta") else {}
     if meta.get("category") in _BY_ID:
         return meta["category"]

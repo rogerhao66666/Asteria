@@ -430,7 +430,7 @@ def sample_dialogue(game, screen_id, root=None):
         return ChoiceRequest(tr("dialogue.choose", "Choose"), choices)
 
     portrait = ""
-    for folder in ("portraits", "playable_assets/portraits"):
+    for folder in ("faces", "playable_assets/faces", "portraits", "playable_assets/portraits"):
         found = sorted(Path(root or ".").joinpath(folder).glob("*.png"))
         if found:
             portrait = f"{folder}/{found[0].name}"

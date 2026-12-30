@@ -38,7 +38,10 @@ def add_editable_field(folder, source):
     project = json.loads(path.read_text())
     donor = json.loads((source / "project.asteria.json").read_text())
     shutil.copytree(source / "playable_assets", folder / "editable_map_assets")
-    remove_rocks(folder / "editable_map_assets" / "field_map.json")
+    field_map = folder / "editable_map_assets" / "tilesets" / "field_map.json"
+    if not field_map.is_file():
+        field_map = folder / "editable_map_assets" / "field_map.json"
+    remove_rocks(field_map)
     for asset in donor["assets"]["assets"]:
         asset["source_path"] = asset["source_path"].replace(
             "playable_assets/", "editable_map_assets/", 1

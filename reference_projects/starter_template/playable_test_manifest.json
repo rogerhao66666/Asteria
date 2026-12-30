@@ -3,8 +3,8 @@
   "version": 1,
   "title": "Starter Template",
   "field": {
-    "background": "playable_assets/field_map.png",
-    "player_sheet": "playable_assets/dragon_knight/dragon_knight_field_mv.png",
+    "background": "playable_assets/tilesets/field_map.png",
+    "player_sheet": "playable_assets/characters/dragon_knight_field_mv.png",
     "player_frame_size": [
       96,
       96
@@ -20,133 +20,133 @@
     ],
     "entity_sprites": {
       "Vaelor": {
-        "sprite": "playable_assets/boss_field.png",
+        "sprite": "playable_assets/characters/boss_field.png",
         "size": [
           96,
           96
         ]
       },
       "Smith": {
-        "sprite": "playable_assets/npc_smith.png",
+        "sprite": "playable_assets/characters/npc_smith.png",
         "size": [
           40,
           40
         ]
       },
       "Awakener": {
-        "sprite": "playable_assets/npc_awakener.png",
+        "sprite": "playable_assets/characters/npc_awakener.png",
         "size": [
           40,
           40
         ]
       },
       "Jeweler": {
-        "sprite": "playable_assets/npc_jeweler.png",
+        "sprite": "playable_assets/characters/npc_jeweler.png",
         "size": [
           40,
           40
         ]
       },
       "Card Dealer": {
-        "sprite": "playable_assets/npc_card_dealer.png",
+        "sprite": "playable_assets/characters/npc_card_dealer.png",
         "size": [
           40,
           40
         ]
       },
       "Mystic Teacher": {
-        "sprite": "playable_assets/npc_mystic_teacher.png",
+        "sprite": "playable_assets/characters/npc_mystic_teacher.png",
         "size": [
           40,
           40
         ]
       },
       "Duelist Teacher": {
-        "sprite": "playable_assets/npc_duelist_teacher.png",
+        "sprite": "playable_assets/characters/npc_duelist_teacher.png",
         "size": [
           40,
           40
         ]
       },
       "Weapon Master Dojo": {
-        "sprite": "playable_assets/npc_weapon_master_dojo.png",
+        "sprite": "playable_assets/characters/npc_weapon_master_dojo.png",
         "size": [
           40,
           40
         ]
       },
       "Sage's Tower": {
-        "sprite": "playable_assets/npc_sage_s_tower.png",
+        "sprite": "playable_assets/characters/npc_sage_s_tower.png",
         "size": [
           40,
           40
         ]
       },
       "Hero's Shrine": {
-        "sprite": "playable_assets/npc_hero_s_shrine.png",
+        "sprite": "playable_assets/characters/npc_hero_s_shrine.png",
         "size": [
           40,
           40
         ]
       },
       "Forgemaster's Smithy": {
-        "sprite": "playable_assets/npc_forgemaster_s_smithy.png",
+        "sprite": "playable_assets/characters/npc_forgemaster_s_smithy.png",
         "size": [
           40,
           40
         ]
       },
       "Rogue Guild": {
-        "sprite": "playable_assets/npc_rogue_guild.png",
+        "sprite": "playable_assets/characters/npc_rogue_guild.png",
         "size": [
           40,
           40
         ]
       },
       "Guardian Post": {
-        "sprite": "playable_assets/npc_guardian_post.png",
+        "sprite": "playable_assets/characters/npc_guardian_post.png",
         "size": [
           40,
           40
         ]
       },
       "Alchemist": {
-        "sprite": "playable_assets/npc_alchemist.png",
+        "sprite": "playable_assets/characters/npc_alchemist.png",
         "size": [
           40,
           40
         ]
       },
       "Merchant": {
-        "sprite": "playable_assets/npc_merchant.png",
+        "sprite": "playable_assets/characters/npc_merchant.png",
         "size": [
           40,
           40
         ]
       },
       "Breaker": {
-        "sprite": "playable_assets/npc_breaker.png",
+        "sprite": "playable_assets/characters/npc_breaker.png",
         "size": [
           40,
           40
         ]
       },
       "Armory (Bow)": {
-        "sprite": "playable_assets/npc_armory__bow.png",
+        "sprite": "playable_assets/characters/npc_armory__bow.png",
         "size": [
           40,
           40
         ]
       },
       "Armory (Dagger)": {
-        "sprite": "playable_assets/npc_armory__dagger.png",
+        "sprite": "playable_assets/characters/npc_armory__dagger.png",
         "size": [
           40,
           40
         ]
       },
       "Shrine": {
-        "sprite": "playable_assets/npc_shrine.png",
+        "sprite": "playable_assets/characters/npc_shrine.png",
         "size": [
           40,
           40
@@ -159,10 +159,10 @@
     "player_scaling": "smooth"
   },
   "battle": {
-    "background": "playable_assets/battle_background.png",
+    "background": "playable_assets/battlebacks/battle_background.png",
     "heroes": [
-      "playable_assets/battle/dragon_knight_battle.png",
-      "playable_assets/hero_01_battle.png"
+      "playable_assets/sv_actors/dragon_knight_battle.png",
+      "playable_assets/sv_actors/hero_01_battle.png"
     ],
     "enemy_sprites": {},
     "skills": {

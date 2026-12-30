@@ -2276,7 +2276,7 @@ def write_manifest(c):
     manifest.setdefault("render", {})["menu_size"] = [1280, 720]
     sprites = manifest["field"]["entity_sprites"]
     sprites["Vaelor"] = sprites.pop(
-        "Astral Tyrant", {"sprite": "playable_assets/boss_field.png", "size": [96, 96]}
+        "Astral Tyrant", {"sprite": "playable_assets/characters/boss_field.png", "size": [96, 96]}
     )
     for name in SERVICES:
         slug = "".join(ch.lower() if ch.isalnum() else "_" for ch in name).strip("_")
@@ -2284,7 +2284,7 @@ def write_manifest(c):
     order = [k for k in c.skill_names]
     manifest["battle"]["skills"] = {a: {"label": c.skill_names[a]} for a in order}
     battle = manifest["battle"]
-    battle["heroes"] = ["playable_assets/hero_01_battle.png"] * 2
+    battle["heroes"] = ["playable_assets/sv_actors/hero_01_battle.png"] * 2
     battle["enemy_sprites"] = {}
     battle["enemy_layouts"] = {}
     manifest["battle"]["command_style"] = "root"

@@ -142,7 +142,7 @@ def test_a_doll_place_picture_is_chosen_not_typed(document):
     field = SlotsField(document)
     field._add()
     picture = REPO / "reference_projects" / "starter_template" / "playable_assets"
-    picture = picture / "lucifer" / "ui" / "slot_cell.png"
+    picture = picture / "system" / "slot_cell.png"
     field.choose_picture(0, 10, str(picture))
     assert field.places()[0].backdrop.endswith("slot_cell.png")
     assert not Path(field.places()[0].backdrop).is_absolute()  # a path in the project

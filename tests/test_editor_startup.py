@@ -97,7 +97,7 @@ def test_the_starter_map_has_no_stray_rock_fragments(tmp_path):
 
     folder = tmp_path / "Starter"
     create_from_template("basic_rpg", "Basic RPG", folder)
-    data = json.loads((folder / "editable_map_assets" / "field_map.json").read_text())
+    data = json.loads((folder / "editable_map_assets" / "tilesets" / "field_map.json").read_text())
     used = {t for layer in data["layers"] for c in layer["chunks"] for t in c["tiles"]}
     assert not used & ROCK_TILES
 

@@ -91,7 +91,11 @@ def build(folder):
         CanonicalAsset(
             "battle.fx.heal",
             "sprite_sheet",
-            AssetSource("playable_assets/fx_heal.png", "project", (("license", "repository"),)),
+            AssetSource(
+                "playable_assets/animations/fx_heal.png",
+                "project",
+                (("license", "repository"),),
+            ),
             tags=frozenset({"battle", "vfx"}),
             metadata=(
                 (

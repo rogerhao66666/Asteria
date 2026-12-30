@@ -228,14 +228,15 @@ _SKIPPED_FOLDERS = {
 
 
 def _icon_files(
-    root, limit=600, depth=4, folder_budget=1500, *, folders=("icons",), suffixes=(".png",)
+    root, limit=2000, depth=5, folder_budget=1500, *, folders=("icons",), suffixes=(".png",)
 ):
-    """Picture files in folders named in ``folders`` (``icons``) under ``root`` (a bounded walk:
-    hidden and build folders are skipped, so a project opened from a big folder still lists
-    quickly)."""
+    """Picture files inside folders named in ``folders`` (``icons``) or their subfolders under
+    ``root`` (a bounded walk: hidden and build folders are skipped, so a project opened from a
+    big folder still lists quickly)."""
 
     found = []
-    base_depth = len(Path(root).parts)
+    root_path = Path(root)
+    base_depth = len(root_path.parts)
     for visited, (folder, names, files) in enumerate(os.walk(root)):
         if visited >= folder_budget:  # a very big folder: stop looking
             break
@@ -246,7 +247,8 @@ def _icon_files(
             and n not in _SKIPPED_FOLDERS
             and len(Path(folder, n).parts) - base_depth <= depth
         )
-        if Path(folder).name.lower() in folders:
+        rel_parts = Path(folder).relative_to(root_path).parts
+        if any(part.lower() in folders for part in rel_parts):
             found.extend(Path(folder, f) for f in sorted(files) if f.lower().endswith(suffixes))
         if len(found) >= limit:
             break

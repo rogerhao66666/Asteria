@@ -96,9 +96,11 @@ def create_from_template(template_id, name, folder):
         raise ValueError(f"{target} is not empty")
     if template_id == "empty":
         from asteria.core import Scene
+        from asteria.editor.assets.picture_import import scaffold_playable_asset_folders
         from asteria.project import Project
 
         target.mkdir(parents=True, exist_ok=True)
+        scaffold_playable_asset_folders(target)
         project_file = target / "project.asteria.json"
         project = Project(name=name)
         project.add_scene(Scene("Scene"))
@@ -128,4 +130,7 @@ def create_from_template(template_id, name, folder):
         simplify_basic_rpg(target)
         map_source = next(t for t in TEMPLATES if t.template_id == "action_rpg").source
         add_editable_field(target, map_source)
+    from asteria.editor.assets.picture_import import scaffold_playable_asset_folders
+
+    scaffold_playable_asset_folders(target)
     return project_file

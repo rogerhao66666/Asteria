@@ -65,7 +65,7 @@ def main(argv=None):
     backdrop_path = project_dir / "playable_assets" / "battle_background.png"
     backdrop = (
         pygame.transform.scale(
-            load_image("playable_assets/battle_background.png"), (WIDTH, HEIGHT)
+            load_image("playable_assets/battlebacks/battle_background.png"), (WIDTH, HEIGHT)
         )
         if backdrop_path.is_file()
         else None

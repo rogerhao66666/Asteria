@@ -179,13 +179,24 @@ def _art_source(root):
     )
 
 
+def _clips_json(root, name):
+    import json
+
+    for sub in ("characters", "enemies", ""):
+        candidate = (
+            root / "playable_assets" / sub / f"{name}_clips.json"
+            if sub
+            else root / "playable_assets" / f"{name}_clips.json"
+        )
+        if candidate.is_file():
+            return json.loads(candidate.read_text("utf-8"))
+    raise FileNotFoundError(f"{name}_clips.json not found under {root / 'playable_assets'}")
+
+
 @pytest.mark.parametrize("root", ACTION_ROOTS, ids=lambda r: r.name)
 @pytest.mark.parametrize("name", ("hero", "smith", "trainer_warrior"))
 def test_the_warrior_cuts_from_above_whichever_way_it_faces(root, name):
-    import json
-
-    clips = json.loads((root / "playable_assets" / f"{name}_clips.json").read_text("utf-8"))
-    clips = clips["clips"]
+    clips = _clips_json(root, name)["clips"]
     cells = {
         facing: [key["frame_index"] for key in clips[f"attack_{facing}"]["keyframes"]]
         for facing in ("left", "down", "right", "up")
@@ -255,9 +266,7 @@ def test_only_the_swings_drawn_from_below_are_played_the_other_way(root):
     ),
 )
 def test_the_monsters_cut_from_above_too(root, name, facing, role, steps):
-    import json
-
-    clips = json.loads((root / "playable_assets" / f"{name}_clips.json").read_text("utf-8"))
+    clips = _clips_json(root, name)
     cells = [k["frame_index"] for k in clips["clips"][f"{role}_{facing}"]["keyframes"]]
     assert cells == [cells[0] - steps[0] + step for step in steps]
 
@@ -275,7 +284,7 @@ def test_a_monsters_blow_lands_with_its_slash(root, timeline_id, look, strike):
         timelines = timelines.values()
     cues = next(t["cues"] for t in timelines if t["timeline_id"] == timeline_id)
     at = next(c["time"] for c in cues if c["kind"] == "hitbox")
-    clips = json.loads((root / "playable_assets" / f"{look}_clips.json").read_text("utf-8"))
+    clips = _clips_json(root, look)
     frames = clips["clips"]["attack_right"]["keyframes"]
     start = sum(k["duration"] for k in frames[:strike])
     assert start <= at <= start + frames[strike]["duration"]
@@ -474,15 +483,12 @@ def test_every_monsters_blow_lands_on_what_its_strip_draws(root, timeline_id, ke
 
 
 def test_the_bat_strikes_at_the_same_moment_whichever_way_it_faces():
-    import json
     import sys
 
     sys.path.insert(0, str(ROOT))
     import trial_lucifer as lucifer
 
-    clips = json.loads(
-        (ROOT.parent / "arpg_demo" / "playable_assets" / "bat_clips.json").read_text("utf-8")
-    )["clips"]
+    clips = _clips_json(ROOT.parent / "arpg_demo", "bat")["clips"]
     moments = set()
     for direction, facing in (
         ("right", "Right"),
@@ -563,7 +569,7 @@ def test_a_sword_blow_lands_with_the_slash(root):
     if isinstance(timelines, dict):
         timelines = timelines.values()
     by_id = {timeline["timeline_id"]: timeline for timeline in timelines}
-    clips = json.loads((root / "playable_assets" / "hero_clips.json").read_text("utf-8"))
+    clips = _clips_json(root, "hero")
     frames = clips["clips"]["attack_right"]["keyframes"]
     slash_at = sum(key["duration"] for key in frames[:2])
     for timeline_id in ("w_slash1", "w_slash2", "w_slash3", "w_rend", "punch"):

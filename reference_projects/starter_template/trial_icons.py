@@ -227,7 +227,7 @@ def apply_all(context):
 
     def save(image, name):
         image.save(folder / name)
-        return f"playable_assets/lucifer/icons/{name}"
+        return f"playable_assets/icons/lucifer/{name}"
 
     def open_png(path):
         if path.is_relative_to(EQ):  # equipment pictures are whole (a weapon is 32 x 16)
@@ -297,7 +297,7 @@ def _skill_pictures(context, folder):
                 break
         used.add(source.read_bytes())
         shutil.copyfile(source, folder / name)
-        return f"playable_assets/lucifer/icons/{name}"
+        return f"playable_assets/icons/lucifer/{name}"
 
     magic = {"mystic", "sage", "cleric", "priest", "bishop"}
     dark = {"necromancer", "lich", "death_lord", "cultist", "zealot", "heretic"}

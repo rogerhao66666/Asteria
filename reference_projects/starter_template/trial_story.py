@@ -775,7 +775,7 @@ def showman(builders, looks, places):
                 world(
                     "SET_ENTITY_ICON",
                     entity=pip,
-                    icon_id="playable_assets/lucifer/icons/w_sunbrand.png",
+                    icon_id="playable_assets/icons/lucifer/w_sunbrand.png",
                 )
             ],
         ),

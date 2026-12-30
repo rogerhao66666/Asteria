@@ -11,7 +11,7 @@ from asteria.runtime.game_session import GameSessionRuntime
 from asteria.runtime.session.world_commands import WORLD_COMMAND_ARGUMENTS, WorldCommandError
 
 ROOT = Path(__file__).resolve().parents[1] / "reference_projects" / "party_rpg_demo"
-IMAGE = "playable_assets/battle_background.png"
+IMAGE = "playable_assets/battlebacks/battle_background.png"
 
 
 def _project():

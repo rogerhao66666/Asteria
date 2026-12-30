@@ -12,7 +12,7 @@ sockets - Magic one gem socket, Rare and above two gem sockets and a card socket
 carries the ``weapon`` tag, so the workshop refines it (``RefineRules`` "plus").
 
 The pictures are 7Soul's "496 pixel art icons" (CC0, ``asset_library/icons/
-7Soul_496_RPG_Icons``), copied into ``playable_assets/icons_7soul``. ``apply(project, root)``
+7Soul_496_RPG_Icons``), copied into ``playable_assets/icons/7soul``. ``apply(project, root)``
 adds what is missing and can run again on a built project; ``build_project.py`` runs it.
 """
 
@@ -25,7 +25,7 @@ from pathlib import Path
 
 LIBRARY = Path(__file__).resolve().parents[2] / "asset_library" / "icons"
 ICONS = LIBRARY / "7Soul_496_RPG_Icons"
-ICON_DIR = "playable_assets/icons_7soul"
+ICON_DIR = "playable_assets/icons/7soul"
 
 # rarity: (main stat, element, crit, light weapons' speed, sockets: gems, card)
 TIERS = {

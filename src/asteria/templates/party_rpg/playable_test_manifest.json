@@ -3,8 +3,8 @@
   "version": 1,
   "title": "Party RPG Battle Demo",
   "field": {
-    "background": "playable_assets/field_map.png",
-    "player_sheet": "playable_assets/player_field_sheet.png",
+    "background": "playable_assets/tilesets/field_map.png",
+    "player_sheet": "playable_assets/characters/player_field_sheet.png",
     "player_frame_size": [
       64,
       64
@@ -20,35 +20,35 @@
     ],
     "entity_sprites": {
       "Grimgarde": {
-        "sprite": "playable_assets/boss_field.png",
+        "sprite": "playable_assets/characters/boss_field.png",
         "size": [
           96,
           96
         ]
       },
       "Gel Slime": {
-        "sprite": "playable_assets/field_gel_slime.png",
+        "sprite": "playable_assets/characters/field_gel_slime.png",
         "size": [
           48,
           48
         ]
       },
       "Bone Wraith": {
-        "sprite": "playable_assets/field_bone_wraith.png",
+        "sprite": "playable_assets/characters/field_bone_wraith.png",
         "size": [
           48,
           48
         ]
       },
       "Mirror Gazer": {
-        "sprite": "playable_assets/field_mirror_gazer.png",
+        "sprite": "playable_assets/characters/field_mirror_gazer.png",
         "size": [
           48,
           48
         ]
       },
       "Iron Samurai": {
-        "sprite": "playable_assets/field_iron_samurai.png",
+        "sprite": "playable_assets/characters/field_iron_samurai.png",
         "size": [
           64,
           32
@@ -59,18 +59,18 @@
     "bgm": "field_theme"
   },
   "battle": {
-    "background": "playable_assets/battle_background.png",
+    "background": "playable_assets/battlebacks/battle_background.png",
     "heroes": [
-      "playable_assets/hero_01_battle.png",
-      "playable_assets/hero_02_battle.png",
-      "playable_assets/hero_03_battle.png",
-      "playable_assets/hero_04_battle.png",
-      "playable_assets/hero_05_battle.png",
-      "playable_assets/hero_06_battle.png"
+      "playable_assets/sv_actors/hero_01_battle.png",
+      "playable_assets/sv_actors/hero_02_battle.png",
+      "playable_assets/sv_actors/hero_03_battle.png",
+      "playable_assets/sv_actors/hero_04_battle.png",
+      "playable_assets/sv_actors/hero_05_battle.png",
+      "playable_assets/sv_actors/hero_06_battle.png"
     ],
     "enemy_sprites": {
-      "astral_tyrant": "playable_assets/astral_tyrant_battle.png",
-      "mender_wisp": "playable_assets/mender_wisp_battle.png"
+      "astral_tyrant": "playable_assets/enemies/astral_tyrant_battle.png",
+      "mender_wisp": "playable_assets/sv_actors/mender_wisp_battle.png"
     },
     "skills": {
       "attack_sword": {

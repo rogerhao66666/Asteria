@@ -244,7 +244,7 @@ def test_a_slot_place_keeps_its_icon_settings():
 
 
 def test_a_fitted_icon_fills_its_box_by_whole_pixels(runtime):
-    icon = "playable_assets/icons_7soul/W_Staff02.png"
+    icon = "playable_assets/icons/7soul/W_Staff02.png"
     small = runtime.fitted_icon(icon, (32, 32))
     trimmed = runtime.fitted_icon(icon, (96, 40), trim=True)
     stretched = runtime.fitted_icon(icon, (96, 40), trim=True, fit="stretch")

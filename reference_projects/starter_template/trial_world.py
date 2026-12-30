@@ -26,11 +26,11 @@ from asteria.rpg.world.map_rules import AreaRule, MapRuleSet
 from asteria.rpg.world.new_game_plus import NewGamePlusRules
 
 BACKDROPS = {  # area -> battle backdrop (painted from the area's own tileset)
-    "bog": "playable_assets/battle_bog.png",
-    "crypt": "playable_assets/battle_crypt.png",
-    "throne": "playable_assets/battle_throne.png",
+    "bog": "playable_assets/battlebacks/battle_bog.png",
+    "crypt": "playable_assets/battlebacks/battle_crypt.png",
+    "throne": "playable_assets/battlebacks/battle_throne.png",
 }
-ICONS = "playable_assets/lucifer/icons"
+ICONS = "playable_assets/icons/lucifer"
 TEXT = {  # key: (English, 繁體中文)
     "language.name": ("English", "繁體中文"),
     "scholar.ask": ("Which tongue shall I tell the tales in?", "要用哪種語言講述故事？"),

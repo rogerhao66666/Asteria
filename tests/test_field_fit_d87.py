@@ -150,7 +150,7 @@ def test_the_demo_house_and_props_block_and_people_are_body_wide():
 
 def test_the_demo_warrior_stands_on_its_feet_and_the_settings_are_set():
     sheet = json.loads(
-        (DEMO / "playable_assets/lucifer/world/look_hero_warrior_sheet.json").read_text()
+        (DEMO / "playable_assets/characters/look_hero_warrior_sheet.json").read_text()
     )
     pivots = {f["pivot_y"] for f in sheet["frames"]}
     assert pivots == {0.8542}

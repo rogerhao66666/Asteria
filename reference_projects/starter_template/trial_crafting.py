@@ -60,7 +60,7 @@ FORGE = {
     "forge_ice_orb": ("Forge Ice Orb", ("sapphire_item",), ("mithril_ingot",),
                       ("ice_orb_item", 1), {"tags": ("orb",), "requires_discovery": True}),
 }  # fmt: skip
-ICONS = "playable_assets/icons_7soul"
+ICONS = "playable_assets/icons/7soul"
 # station: (object name, (x, y) in Hearthfold, Ninja Adventure picture)
 OBJECTS = {
     "alchemy": ("Alchemy Table", (440.0, 200.0), ("item", "Items/Potion/LifePot.png")),
@@ -87,7 +87,7 @@ def stations():
             disassembly=True,
             craft_sound="heal",
             fail_sound="hit",
-            success_image="playable_assets/fx_heal.png",
+            success_image="playable_assets/animations/fx_heal.png",
         ),
         "forge": WorkstationDefinition(
             "forge",
@@ -101,7 +101,7 @@ def stations():
             max_quantity=10,
             craft_sound="heal",
             fail_sound="hit",
-            success_image="playable_assets/fx_heal.png",
+            success_image="playable_assets/animations/fx_heal.png",
         ),
     }
 

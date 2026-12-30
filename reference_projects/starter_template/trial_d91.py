@@ -969,7 +969,7 @@ def job_icons(db):
         canvas.save(ICONS / f"job_{job}.png")
         for record in db["classes"]:
             if record["class_id"] == job:
-                record["icon_id"] = f"playable_assets/lucifer/icons/job_{job}.png"
+                record["icon_id"] = f"playable_assets/icons/lucifer/job_{job}.png"
 
 
 def patch_menu(db):

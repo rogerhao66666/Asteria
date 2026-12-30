@@ -36,7 +36,7 @@ def test_every_record_is_in_the_demo_with_its_picture(project):
     db = project.rpg_database
     for eid in supplies.all_equipment_ids():
         record = db.equipment[eid]
-        assert record.icon_id.startswith("playable_assets/icons_7soul/")
+        assert record.icon_id.startswith("playable_assets/icons/7soul/")
         assert (DEMO / record.icon_id).is_file()
     for item_id in supplies.all_item_ids():
         assert (DEMO / db.items[item_id].icon_id).is_file(), item_id

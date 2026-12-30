@@ -15,7 +15,7 @@
 * **Cards** (4) more, for card sockets (destroyed when taken out, like the foes' cards).
 
 Pictures: 7Soul's CC0 icons (``asset_library/icons/7Soul_496_RPG_Icons``), copied into
-``playable_assets/icons_7soul``. ``apply(project, root)`` adds what is missing and can run again;
+``playable_assets/icons/7soul``. ``apply(project, root)`` adds what is missing and can run again;
 ``build_project.py`` runs it.
 """
 

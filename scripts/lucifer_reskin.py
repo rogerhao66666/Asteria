@@ -70,7 +70,7 @@ SLOT_FOLDERS = {
 
 
 class Reskin:
-    def __init__(self, project, root, *, icon_dir="playable_assets/lucifer/icons"):
+    def __init__(self, project, root, *, icon_dir="playable_assets/icons/lucifer"):
         self.project, self.root = project, Path(root)
         self.db = project.rpg_database
         self.library = project.battle_presentation_library

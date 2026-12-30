@@ -11,7 +11,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Wanderer",
-        "source_path": "playable_assets/hero.png"
+        "source_path": "playable_assets/characters/hero.png"
       },
       {
         "id": "6e0355af-351b-5fba-a226-0ecd5d2a96d5",
@@ -23,7 +23,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Wanderer Sheet",
-        "source_path": "playable_assets/hero_sheet.json"
+        "source_path": "playable_assets/characters/hero_sheet.json"
       },
       {
         "id": "49b9b03a-2861-58c5-86d5-029320e5f3c3",
@@ -35,7 +35,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Wanderer Animations",
-        "source_path": "playable_assets/hero_clips.json"
+        "source_path": "playable_assets/characters/hero_clips.json"
       },
       {
         "id": "bfb10386-3dc4-5cd1-8d2e-0c8887878e86",
@@ -47,7 +47,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Merchant",
-        "source_path": "playable_assets/merchant.png"
+        "source_path": "playable_assets/characters/merchant.png"
       },
       {
         "id": "5b403add-9853-5bb5-aceb-dc48fc46ab46",
@@ -59,7 +59,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Merchant Sheet",
-        "source_path": "playable_assets/merchant_sheet.json"
+        "source_path": "playable_assets/characters/merchant_sheet.json"
       },
       {
         "id": "ce246768-58f8-51f6-9f7b-e938cb1e7c2e",
@@ -71,7 +71,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Merchant Animations",
-        "source_path": "playable_assets/merchant_clips.json"
+        "source_path": "playable_assets/characters/merchant_clips.json"
       },
       {
         "id": "adbb8742-f5e4-59c6-8539-f85537c75cbb",
@@ -83,7 +83,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Smith",
-        "source_path": "playable_assets/smith.png"
+        "source_path": "playable_assets/characters/smith.png"
       },
       {
         "id": "1e66a636-f21a-5481-9da3-02dec87e3967",
@@ -95,7 +95,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Smith Sheet",
-        "source_path": "playable_assets/smith_sheet.json"
+        "source_path": "playable_assets/characters/smith_sheet.json"
       },
       {
         "id": "9fd9b7c7-09f9-5e0e-b566-905f20438d3a",
@@ -107,7 +107,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Smith Animations",
-        "source_path": "playable_assets/smith_clips.json"
+        "source_path": "playable_assets/characters/smith_clips.json"
       },
       {
         "id": "78acb90a-b592-53be-8afa-6445186eba78",
@@ -119,7 +119,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Elder",
-        "source_path": "playable_assets/elder.png"
+        "source_path": "playable_assets/characters/elder.png"
       },
       {
         "id": "5868793f-d5d9-5ecd-b0a2-8f1296027f15",
@@ -131,7 +131,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Elder Sheet",
-        "source_path": "playable_assets/elder_sheet.json"
+        "source_path": "playable_assets/characters/elder_sheet.json"
       },
       {
         "id": "3b62c068-1d1b-5057-bdce-111981478314",
@@ -143,7 +143,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Elder Animations",
-        "source_path": "playable_assets/elder_clips.json"
+        "source_path": "playable_assets/characters/elder_clips.json"
       },
       {
         "id": "b9c6e918-8831-528c-ad58-1043ae683fcf",
@@ -155,7 +155,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Villager",
-        "source_path": "playable_assets/villager.png"
+        "source_path": "playable_assets/characters/villager.png"
       },
       {
         "id": "39aa9f61-22d1-54b4-bc4d-8878eeeb12bd",
@@ -167,7 +167,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Villager Sheet",
-        "source_path": "playable_assets/villager_sheet.json"
+        "source_path": "playable_assets/characters/villager_sheet.json"
       },
       {
         "id": "7e2d35b9-5f98-558d-9e63-8492adb2f856",
@@ -179,7 +179,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Villager Animations",
-        "source_path": "playable_assets/villager_clips.json"
+        "source_path": "playable_assets/characters/villager_clips.json"
       },
       {
         "id": "45c6bf93-cd77-5a13-80c8-666e6a469ac8",
@@ -191,7 +191,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Warrior",
-        "source_path": "playable_assets/trainer_warrior.png"
+        "source_path": "playable_assets/characters/trainer_warrior.png"
       },
       {
         "id": "618d1f60-1f03-5c1b-bfdc-2791141c1b71",
@@ -203,7 +203,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Warrior Sheet",
-        "source_path": "playable_assets/trainer_warrior_sheet.json"
+        "source_path": "playable_assets/characters/trainer_warrior_sheet.json"
       },
       {
         "id": "52d54082-1248-55e9-8df4-7fad5919bb05",
@@ -215,7 +215,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Warrior Animations",
-        "source_path": "playable_assets/trainer_warrior_clips.json"
+        "source_path": "playable_assets/characters/trainer_warrior_clips.json"
       },
       {
         "id": "690c9fbd-b3e3-5488-b369-975854167bf9",
@@ -227,7 +227,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Ranger",
-        "source_path": "playable_assets/trainer_ranger.png"
+        "source_path": "playable_assets/characters/trainer_ranger.png"
       },
       {
         "id": "d224418e-7989-57de-acee-fe5edd292941",
@@ -239,7 +239,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Ranger Sheet",
-        "source_path": "playable_assets/trainer_ranger_sheet.json"
+        "source_path": "playable_assets/characters/trainer_ranger_sheet.json"
       },
       {
         "id": "4d439532-223c-5c6a-80ab-ea59d11f6d0d",
@@ -251,7 +251,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Ranger Animations",
-        "source_path": "playable_assets/trainer_ranger_clips.json"
+        "source_path": "playable_assets/characters/trainer_ranger_clips.json"
       },
       {
         "id": "58b9ddb2-ebb2-5d8a-b252-3a70428e28af",
@@ -263,7 +263,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mage",
-        "source_path": "playable_assets/trainer_mage.png"
+        "source_path": "playable_assets/characters/trainer_mage.png"
       },
       {
         "id": "628ada4f-ece3-5753-a572-09bd5bbbe996",
@@ -275,7 +275,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mage Sheet",
-        "source_path": "playable_assets/trainer_mage_sheet.json"
+        "source_path": "playable_assets/characters/trainer_mage_sheet.json"
       },
       {
         "id": "83b5c24a-9571-532e-9ac4-351b047d97a1",
@@ -287,7 +287,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mage Animations",
-        "source_path": "playable_assets/trainer_mage_clips.json"
+        "source_path": "playable_assets/characters/trainer_mage_clips.json"
       },
       {
         "id": "eff9ff1b-1a96-5b0d-8512-53c2bd27e48c",
@@ -299,7 +299,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Goblin",
-        "source_path": "playable_assets/slime.png"
+        "source_path": "playable_assets/enemies/slime.png"
       },
       {
         "id": "3b8818ac-3f26-55ac-8bb1-c5aa902cd09c",
@@ -311,7 +311,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Goblin Sheet",
-        "source_path": "playable_assets/slime_sheet.json"
+        "source_path": "playable_assets/enemies/slime_sheet.json"
       },
       {
         "id": "33d90c6a-2b52-5bd5-8f35-4625761052ff",
@@ -323,7 +323,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Goblin Animations",
-        "source_path": "playable_assets/slime_clips.json"
+        "source_path": "playable_assets/enemies/slime_clips.json"
       },
       {
         "id": "c5b3ac80-0146-54f0-b550-9306d90fc072",
@@ -335,7 +335,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Watcher",
-        "source_path": "playable_assets/eye.png"
+        "source_path": "playable_assets/enemies/eye.png"
       },
       {
         "id": "05aefae2-2ed0-53e7-bd0b-db20c6fc3bab",
@@ -347,7 +347,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Watcher Sheet",
-        "source_path": "playable_assets/eye_sheet.json"
+        "source_path": "playable_assets/enemies/eye_sheet.json"
       },
       {
         "id": "17328d4d-791a-52c7-9076-8c30f88bfde9",
@@ -359,7 +359,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Watcher Animations",
-        "source_path": "playable_assets/eye_clips.json"
+        "source_path": "playable_assets/enemies/eye_clips.json"
       },
       {
         "id": "e0b244e8-94e7-5170-8831-e38ff310bac3",
@@ -371,7 +371,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Skeleton",
-        "source_path": "playable_assets/skull.png"
+        "source_path": "playable_assets/enemies/skull.png"
       },
       {
         "id": "ce86f22d-7232-53a8-9135-68b4c6498944",
@@ -383,7 +383,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Skeleton Sheet",
-        "source_path": "playable_assets/skull_sheet.json"
+        "source_path": "playable_assets/enemies/skull_sheet.json"
       },
       {
         "id": "daff4455-d216-55f4-be1c-e8239be13e92",
@@ -395,7 +395,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Skeleton Animations",
-        "source_path": "playable_assets/skull_clips.json"
+        "source_path": "playable_assets/enemies/skull_clips.json"
       },
       {
         "id": "2c464a9c-b4f7-568c-9f1c-2157069e1542",
@@ -407,7 +407,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Bone Champion",
-        "source_path": "playable_assets/skull_elite.png"
+        "source_path": "playable_assets/enemies/skull_elite.png"
       },
       {
         "id": "32a32c01-f400-5408-b833-01b6d84bc4c0",
@@ -419,7 +419,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Bone Champion Sheet",
-        "source_path": "playable_assets/skull_elite_sheet.json"
+        "source_path": "playable_assets/enemies/skull_elite_sheet.json"
       },
       {
         "id": "5bb1f7fe-68d1-540b-91a0-bc4ba48769a5",
@@ -431,7 +431,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Bone Champion Animations",
-        "source_path": "playable_assets/skull_elite_clips.json"
+        "source_path": "playable_assets/enemies/skull_elite_clips.json"
       },
       {
         "id": "96c2f954-c55b-5b0c-8238-d65ca1bd311f",
@@ -443,7 +443,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Skeleton King",
-        "source_path": "playable_assets/cyclops.png"
+        "source_path": "playable_assets/enemies/cyclops.png"
       },
       {
         "id": "7d516055-1ea9-585d-a115-14cc9bee092a",
@@ -455,7 +455,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Skeleton King Sheet",
-        "source_path": "playable_assets/cyclops_sheet.json"
+        "source_path": "playable_assets/enemies/cyclops_sheet.json"
       },
       {
         "id": "6fe84ee1-7f8c-5246-b361-f0103817829e",
@@ -467,7 +467,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Skeleton King Animations",
-        "source_path": "playable_assets/cyclops_clips.json"
+        "source_path": "playable_assets/enemies/cyclops_clips.json"
       },
       {
         "id": "cd14ea73-6927-591e-9041-4d3e4b37e101",
@@ -479,7 +479,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Crawler",
-        "source_path": "playable_assets/walker.png"
+        "source_path": "playable_assets/characters/walker.png"
       },
       {
         "id": "aac3ef36-2a21-5d78-aa3d-02e579ad9a17",
@@ -491,7 +491,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Crawler Sheet",
-        "source_path": "playable_assets/walker_sheet.json"
+        "source_path": "playable_assets/characters/walker_sheet.json"
       },
       {
         "id": "68f038cf-53c8-5f28-bf9c-dbf9759664e5",
@@ -503,7 +503,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Crawler Animations",
-        "source_path": "playable_assets/walker_clips.json"
+        "source_path": "playable_assets/characters/walker_clips.json"
       },
       {
         "id": "bdc01704-a645-5e4e-8224-ac37dc1155dd",
@@ -515,7 +515,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Cave Bat",
-        "source_path": "playable_assets/bat.png"
+        "source_path": "playable_assets/enemies/bat.png"
       },
       {
         "id": "682787e1-f929-5fd1-b29e-11c70acef227",
@@ -527,7 +527,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Cave Bat Sheet",
-        "source_path": "playable_assets/bat_sheet.json"
+        "source_path": "playable_assets/enemies/bat_sheet.json"
       },
       {
         "id": "3d81f616-81ac-5749-99f1-dd5a8d94a1a6",
@@ -539,7 +539,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Cave Bat Animations",
-        "source_path": "playable_assets/bat_clips.json"
+        "source_path": "playable_assets/enemies/bat_clips.json"
       },
       {
         "id": "64041def-74a7-5b95-abc9-762a68d36a0e",
@@ -551,7 +551,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Ancient Drone",
-        "source_path": "playable_assets/drill.png"
+        "source_path": "playable_assets/enemies/drill.png"
       },
       {
         "id": "4357c423-f624-5cbe-a232-9588056dd1e3",
@@ -563,7 +563,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Ancient Drone Sheet",
-        "source_path": "playable_assets/drill_sheet.json"
+        "source_path": "playable_assets/enemies/drill_sheet.json"
       },
       {
         "id": "caa2d807-2049-5725-8964-7feee34efd17",
@@ -575,7 +575,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Ancient Drone Animations",
-        "source_path": "playable_assets/drill_clips.json"
+        "source_path": "playable_assets/enemies/drill_clips.json"
       },
       {
         "id": "f162f787-9c2b-5869-b183-e2b275cb20bc",
@@ -587,7 +587,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Beast Golem",
-        "source_path": "playable_assets/golem.png"
+        "source_path": "playable_assets/enemies/golem.png"
       },
       {
         "id": "d18db00a-4441-5663-86e1-146a41573f99",
@@ -599,7 +599,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Beast Golem Sheet",
-        "source_path": "playable_assets/golem_sheet.json"
+        "source_path": "playable_assets/enemies/golem_sheet.json"
       },
       {
         "id": "48fa654c-13dd-5702-864f-17cdd6a1abe7",
@@ -611,7 +611,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Beast Golem Animations",
-        "source_path": "playable_assets/golem_clips.json"
+        "source_path": "playable_assets/enemies/golem_clips.json"
       },
       {
         "id": "fce88643-f053-57bc-bd7e-21150dafc24c",
@@ -623,7 +623,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "fire_ball",
-        "source_path": "playable_assets/fx_fire_ball.png"
+        "source_path": "playable_assets/animations/fx_fire_ball.png"
       },
       {
         "id": "d4b56e20-0322-5f05-85c2-317f4a7f8e87",
@@ -635,7 +635,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "fire_ball Sheet",
-        "source_path": "playable_assets/fx_fire_ball_sheet.json"
+        "source_path": "playable_assets/animations/fx_fire_ball_sheet.json"
       },
       {
         "id": "c27d8a91-0d71-5683-ab72-db4cda968162",
@@ -647,7 +647,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "explosion",
-        "source_path": "playable_assets/fx_explosion.png"
+        "source_path": "playable_assets/animations/fx_explosion.png"
       },
       {
         "id": "f89d6315-f0af-5852-abc1-f06def68ea06",
@@ -659,7 +659,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "explosion Sheet",
-        "source_path": "playable_assets/fx_explosion_sheet.json"
+        "source_path": "playable_assets/animations/fx_explosion_sheet.json"
       },
       {
         "id": "17208374-974d-5b96-bb30-e97417c788d4",
@@ -671,7 +671,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "spear",
-        "source_path": "playable_assets/fx_spear.png"
+        "source_path": "playable_assets/animations/fx_spear.png"
       },
       {
         "id": "65b554ef-9bc1-5b11-a51f-8d8e175c1b1a",
@@ -683,7 +683,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "spear Sheet",
-        "source_path": "playable_assets/fx_spear_sheet.json"
+        "source_path": "playable_assets/animations/fx_spear_sheet.json"
       },
       {
         "id": "b48112a3-b61b-551c-b289-049e0beeb965",
@@ -695,7 +695,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "water",
-        "source_path": "playable_assets/fx_water.png"
+        "source_path": "playable_assets/animations/fx_water.png"
       },
       {
         "id": "bd05d9de-b0b1-5b2a-9194-30c06cbf88af",
@@ -707,7 +707,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "water Sheet",
-        "source_path": "playable_assets/fx_water_sheet.json"
+        "source_path": "playable_assets/animations/fx_water_sheet.json"
       },
       {
         "id": "ca65e9a6-441f-5c30-98d2-76b7f87edc1d",
@@ -719,7 +719,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "geyser",
-        "source_path": "playable_assets/fx_geyser.png"
+        "source_path": "playable_assets/animations/fx_geyser.png"
       },
       {
         "id": "1fcf4310-a241-5053-82cb-716542727a7b",
@@ -731,7 +731,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "geyser Sheet",
-        "source_path": "playable_assets/fx_geyser_sheet.json"
+        "source_path": "playable_assets/animations/fx_geyser_sheet.json"
       },
       {
         "id": "bda4767d-2c7a-5219-807a-317119ea033f",
@@ -743,7 +743,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "wind",
-        "source_path": "playable_assets/fx_wind.png"
+        "source_path": "playable_assets/animations/fx_wind.png"
       },
       {
         "id": "cda0e46b-9037-5ebd-b2dc-2d192fcd9672",
@@ -755,7 +755,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "wind Sheet",
-        "source_path": "playable_assets/fx_wind_sheet.json"
+        "source_path": "playable_assets/animations/fx_wind_sheet.json"
       },
       {
         "id": "08198c80-3586-549e-a7a1-08de03729fbb",
@@ -767,7 +767,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "tornado",
-        "source_path": "playable_assets/fx_tornado.png"
+        "source_path": "playable_assets/animations/fx_tornado.png"
       },
       {
         "id": "f9ab0671-56f8-5458-b369-13fa2e7e342d",
@@ -779,7 +779,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "tornado Sheet",
-        "source_path": "playable_assets/fx_tornado_sheet.json"
+        "source_path": "playable_assets/animations/fx_tornado_sheet.json"
       },
       {
         "id": "d70729b6-a894-52b0-b3e1-211bcb30ba39",
@@ -791,7 +791,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "spike",
-        "source_path": "playable_assets/fx_spike.png"
+        "source_path": "playable_assets/animations/fx_spike.png"
       },
       {
         "id": "869812bd-bf9f-5815-b480-52b9cf4cb286",
@@ -803,7 +803,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "spike Sheet",
-        "source_path": "playable_assets/fx_spike_sheet.json"
+        "source_path": "playable_assets/animations/fx_spike_sheet.json"
       },
       {
         "id": "e5c4321b-fac1-51bc-b336-69938aef9d98",
@@ -815,7 +815,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "rocks",
-        "source_path": "playable_assets/fx_rocks.png"
+        "source_path": "playable_assets/animations/fx_rocks.png"
       },
       {
         "id": "1d04be6e-81eb-5b6d-89fc-d1b1c7674e92",
@@ -827,7 +827,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "rocks Sheet",
-        "source_path": "playable_assets/fx_rocks_sheet.json"
+        "source_path": "playable_assets/animations/fx_rocks_sheet.json"
       },
       {
         "id": "40792b28-e78f-55c8-b9a9-6f54d3a9b9a2",
@@ -839,7 +839,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "portal",
-        "source_path": "playable_assets/fx_portal.png"
+        "source_path": "playable_assets/animations/fx_portal.png"
       },
       {
         "id": "8d8d18a4-2a0c-53f1-94d1-502157dd8e36",
@@ -851,7 +851,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "portal Sheet",
-        "source_path": "playable_assets/fx_portal_sheet.json"
+        "source_path": "playable_assets/animations/fx_portal_sheet.json"
       },
       {
         "id": "d5f657cb-3200-5d3b-bfe0-80ea12309fd3",
@@ -863,7 +863,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "ice_bolt",
-        "source_path": "playable_assets/fx_ice_bolt.png"
+        "source_path": "playable_assets/animations/fx_ice_bolt.png"
       },
       {
         "id": "c9764146-76d4-58ff-ab1a-b35dea10ac82",
@@ -875,7 +875,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "ice_bolt Sheet",
-        "source_path": "playable_assets/fx_ice_bolt_sheet.json"
+        "source_path": "playable_assets/animations/fx_ice_bolt_sheet.json"
       },
       {
         "id": "24a5e0bd-e3f1-54a3-b0d4-41341359c742",
@@ -887,7 +887,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "ice_burst",
-        "source_path": "playable_assets/fx_ice_burst.png"
+        "source_path": "playable_assets/animations/fx_ice_burst.png"
       },
       {
         "id": "fc159e61-4ab6-5923-be3e-3fbf5abbfda0",
@@ -899,7 +899,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "ice_burst Sheet",
-        "source_path": "playable_assets/fx_ice_burst_sheet.json"
+        "source_path": "playable_assets/animations/fx_ice_burst_sheet.json"
       },
       {
         "id": "b5f1ab49-9bc9-5a8d-8aa1-a02c800829a1",
@@ -911,7 +911,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "bolt_ball",
-        "source_path": "playable_assets/fx_bolt_ball.png"
+        "source_path": "playable_assets/animations/fx_bolt_ball.png"
       },
       {
         "id": "f11b2ac9-f610-56e9-b24f-d543647b7c6c",
@@ -923,7 +923,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "bolt_ball Sheet",
-        "source_path": "playable_assets/fx_bolt_ball_sheet.json"
+        "source_path": "playable_assets/animations/fx_bolt_ball_sheet.json"
       },
       {
         "id": "46c2fa85-ade8-589d-ae0a-1e2f62de8e52",
@@ -935,7 +935,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "bolt_strike",
-        "source_path": "playable_assets/fx_bolt_strike.png"
+        "source_path": "playable_assets/animations/fx_bolt_strike.png"
       },
       {
         "id": "174f9c0f-cffa-542c-b255-b092114c94bc",
@@ -947,7 +947,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "bolt_strike Sheet",
-        "source_path": "playable_assets/fx_bolt_strike_sheet.json"
+        "source_path": "playable_assets/animations/fx_bolt_strike_sheet.json"
       },
       {
         "id": "c81f8bcd-de35-5a07-b2bf-8940f776a690",
@@ -959,7 +959,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "bolt_burst",
-        "source_path": "playable_assets/fx_bolt_burst.png"
+        "source_path": "playable_assets/animations/fx_bolt_burst.png"
       },
       {
         "id": "aad78212-e3f6-5be5-8c40-f7de903c42ed",
@@ -971,7 +971,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "bolt_burst Sheet",
-        "source_path": "playable_assets/fx_bolt_burst_sheet.json"
+        "source_path": "playable_assets/animations/fx_bolt_burst_sheet.json"
       },
       {
         "id": "0aaa30b2-854d-56df-9cf2-fdf0fc1b3d17",
@@ -983,7 +983,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "spark_arc",
-        "source_path": "playable_assets/fx_spark_arc.png"
+        "source_path": "playable_assets/animations/fx_spark_arc.png"
       },
       {
         "id": "dbbe5a78-ea96-532f-a6fc-74df01ff7f18",
@@ -995,7 +995,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "spark_arc Sheet",
-        "source_path": "playable_assets/fx_spark_arc_sheet.json"
+        "source_path": "playable_assets/animations/fx_spark_arc_sheet.json"
       },
       {
         "id": "80a7fa1b-4069-5221-89f9-66ad8feec8d9",
@@ -1007,7 +1007,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "ember_arc",
-        "source_path": "playable_assets/fx_ember_arc.png"
+        "source_path": "playable_assets/animations/fx_ember_arc.png"
       },
       {
         "id": "505ee81d-9408-540e-8c11-b1e9cd0c6c40",
@@ -1019,7 +1019,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "ember_arc Sheet",
-        "source_path": "playable_assets/fx_ember_arc_sheet.json"
+        "source_path": "playable_assets/animations/fx_ember_arc_sheet.json"
       },
       {
         "id": "d5619553-1e6e-5ada-bafb-9d5da17ce1d6",
@@ -1031,7 +1031,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "poison_cloud",
-        "source_path": "playable_assets/fx_poison_cloud.png"
+        "source_path": "playable_assets/animations/fx_poison_cloud.png"
       },
       {
         "id": "a58a8059-bf7a-50bd-a5db-87d9975f9684",
@@ -1043,7 +1043,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "poison_cloud Sheet",
-        "source_path": "playable_assets/fx_poison_cloud_sheet.json"
+        "source_path": "playable_assets/animations/fx_poison_cloud_sheet.json"
       },
       {
         "id": "979274e4-140c-51bb-9f23-f0b5f03088dd",
@@ -1055,7 +1055,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "poison_burst",
-        "source_path": "playable_assets/fx_poison_burst.png"
+        "source_path": "playable_assets/animations/fx_poison_burst.png"
       },
       {
         "id": "abb310b9-1c6c-5546-b25d-ded3ef7f54c9",
@@ -1067,7 +1067,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "poison_burst Sheet",
-        "source_path": "playable_assets/fx_poison_burst_sheet.json"
+        "source_path": "playable_assets/animations/fx_poison_burst_sheet.json"
       },
       {
         "id": "7a8aaf47-e388-54f6-8dce-ba29d16053f2",
@@ -1079,7 +1079,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "gold_burst",
-        "source_path": "playable_assets/fx_gold_burst.png"
+        "source_path": "playable_assets/animations/fx_gold_burst.png"
       },
       {
         "id": "b45649f1-20b5-5379-8d9d-4e4f7a59bea3",
@@ -1091,7 +1091,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "gold_burst Sheet",
-        "source_path": "playable_assets/fx_gold_burst_sheet.json"
+        "source_path": "playable_assets/animations/fx_gold_burst_sheet.json"
       },
       {
         "id": "0d5f57a7-5964-50bb-bbb9-6c3f6bb134d3",
@@ -1103,7 +1103,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "blood_arc",
-        "source_path": "playable_assets/fx_blood_arc.png"
+        "source_path": "playable_assets/animations/fx_blood_arc.png"
       },
       {
         "id": "42da1255-316d-5511-be7c-6c7036e1b869",
@@ -1115,7 +1115,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "blood_arc Sheet",
-        "source_path": "playable_assets/fx_blood_arc_sheet.json"
+        "source_path": "playable_assets/animations/fx_blood_arc_sheet.json"
       },
       {
         "id": "32f50c8c-fda0-50c0-bfad-d3f96f9f2997",
@@ -1127,7 +1127,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "shadow_portal",
-        "source_path": "playable_assets/fx_shadow_portal.png"
+        "source_path": "playable_assets/animations/fx_shadow_portal.png"
       },
       {
         "id": "0f43a2fb-88e1-5afc-9ce1-99e8f246e8ca",
@@ -1139,7 +1139,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "shadow_portal Sheet",
-        "source_path": "playable_assets/fx_shadow_portal_sheet.json"
+        "source_path": "playable_assets/animations/fx_shadow_portal_sheet.json"
       },
       {
         "id": "fcc0d235-356b-5a3d-946c-1d23e6328c1c",
@@ -1151,7 +1151,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Arrow",
-        "source_path": "playable_assets/arrow.png"
+        "source_path": "playable_assets/animations/arrow.png"
       },
       {
         "id": "8ee7ba15-5539-53c0-9b01-b1cacb00ee2d",
@@ -1163,7 +1163,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Arrow Sheet",
-        "source_path": "playable_assets/arrow_sheet.json"
+        "source_path": "playable_assets/animations/arrow_sheet.json"
       },
       {
         "id": "46f940da-d284-5fe4-be8b-26f58462ea40",
@@ -1175,7 +1175,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Overworld",
-        "source_path": "playable_assets/overworld.png"
+        "source_path": "playable_assets/tilesets/overworld.png"
       },
       {
         "id": "af230c00-e855-5992-b645-fa0c18e1ebcf",
@@ -1187,7 +1187,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Overworld Sheet",
-        "source_path": "playable_assets/overworld_sheet.json"
+        "source_path": "playable_assets/tilesets/overworld_sheet.json"
       },
       {
         "id": "c0784815-0580-51dc-a2dd-a098f365673b",
@@ -1199,7 +1199,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Overworld Tileset",
-        "source_path": "playable_assets/overworld_tileset.json"
+        "source_path": "playable_assets/tilesets/overworld_tileset.json"
       },
       {
         "id": "bffa8e3a-0c36-5864-9668-e1cd41e0da05",
@@ -1211,7 +1211,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mine",
-        "source_path": "playable_assets/mine.png"
+        "source_path": "playable_assets/tilesets/mine.png"
       },
       {
         "id": "09efe86b-0138-5c4a-9786-0e0c8dc156e5",
@@ -1223,7 +1223,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mine Sheet",
-        "source_path": "playable_assets/mine_sheet.json"
+        "source_path": "playable_assets/tilesets/mine_sheet.json"
       },
       {
         "id": "4fad0e8e-08e9-5052-a469-f81d8efc91ad",
@@ -1235,7 +1235,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mine Tileset",
-        "source_path": "playable_assets/mine_tileset.json"
+        "source_path": "playable_assets/tilesets/mine_tileset.json"
       },
       {
         "id": "951af2b6-16a9-59f4-9ada-23111a16f850",
@@ -1247,7 +1247,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Town Map",
-        "source_path": "playable_assets/town_map.json"
+        "source_path": "playable_assets/tilesets/town_map.json"
       },
       {
         "id": "2a295d51-3682-588c-af08-4e8e7916f5f2",
@@ -1259,7 +1259,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Field Map",
-        "source_path": "playable_assets/field_map.json"
+        "source_path": "playable_assets/tilesets/field_map.json"
       },
       {
         "id": "699dae43-93dc-5b5f-a482-cc942da9bd37",
@@ -1271,7 +1271,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Dungeon Map",
-        "source_path": "playable_assets/dungeon_map.json"
+        "source_path": "playable_assets/tilesets/dungeon_map.json"
       },
       {
         "id": "4f32dc99-2f6e-5c75-9163-d57aaa2d857a",
@@ -1283,7 +1283,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mine Far",
-        "source_path": "playable_assets/mine_far.png"
+        "source_path": "playable_assets/battlebacks/mine_far.png"
       },
       {
         "id": "ff58e4a2-f466-53c8-9bf5-443d4bb0c502",
@@ -1295,7 +1295,7 @@
           "source": "reference_projects/arpg_demo/build_project.py"
         },
         "name": "Mine Near",
-        "source_path": "playable_assets/mine_near.png"
+        "source_path": "playable_assets/battlebacks/mine_near.png"
       }
     ],
     "canonical_assets": [
@@ -1315,7 +1315,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_battle_axe.png"
+          "uri": "playable_assets/icons/lucifer/equip_battle_axe.png"
         },
         "tags": [
           "icon"
@@ -1338,7 +1338,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_bloodreaver.png"
+          "uri": "playable_assets/icons/lucifer/equip_bloodreaver.png"
         },
         "tags": [
           "icon"
@@ -1361,7 +1361,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_bone_amulet.png"
+          "uri": "playable_assets/icons/lucifer/equip_bone_amulet.png"
         },
         "tags": [
           "icon"
@@ -1384,7 +1384,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_chain_mail.png"
+          "uri": "playable_assets/icons/lucifer/equip_chain_mail.png"
         },
         "tags": [
           "icon"
@@ -1407,7 +1407,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_cloth_robe.png"
+          "uri": "playable_assets/icons/lucifer/equip_cloth_robe.png"
         },
         "tags": [
           "icon"
@@ -1430,7 +1430,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_copper_ring.png"
+          "uri": "playable_assets/icons/lucifer/equip_copper_ring.png"
         },
         "tags": [
           "icon"
@@ -1453,7 +1453,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_crystal_wand.png"
+          "uri": "playable_assets/icons/lucifer/equip_crystal_wand.png"
         },
         "tags": [
           "icon"
@@ -1476,7 +1476,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_cyclops_eye.png"
+          "uri": "playable_assets/icons/lucifer/equip_cyclops_eye.png"
         },
         "tags": [
           "icon"
@@ -1499,7 +1499,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_gauntlets.png"
+          "uri": "playable_assets/icons/lucifer/equip_gauntlets.png"
         },
         "tags": [
           "icon"
@@ -1522,7 +1522,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_gelatin_aegis.png"
+          "uri": "playable_assets/icons/lucifer/equip_gelatin_aegis.png"
         },
         "tags": [
           "icon"
@@ -1545,7 +1545,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_glacier_ring.png"
+          "uri": "playable_assets/icons/lucifer/equip_glacier_ring.png"
         },
         "tags": [
           "icon"
@@ -1568,7 +1568,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_golem_heart.png"
+          "uri": "playable_assets/icons/lucifer/equip_golem_heart.png"
         },
         "tags": [
           "icon"
@@ -1591,7 +1591,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_great_helm.png"
+          "uri": "playable_assets/icons/lucifer/equip_great_helm.png"
         },
         "tags": [
           "icon"
@@ -1614,7 +1614,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_hand_crossbow.png"
+          "uri": "playable_assets/icons/lucifer/equip_hand_crossbow.png"
         },
         "tags": [
           "icon"
@@ -1637,7 +1637,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_hunting_bow.png"
+          "uri": "playable_assets/icons/lucifer/equip_hunting_bow.png"
         },
         "tags": [
           "icon"
@@ -1660,7 +1660,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_iron_boots.png"
+          "uri": "playable_assets/icons/lucifer/equip_iron_boots.png"
         },
         "tags": [
           "icon"
@@ -1683,7 +1683,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_iron_helm.png"
+          "uri": "playable_assets/icons/lucifer/equip_iron_helm.png"
         },
         "tags": [
           "icon"
@@ -1706,7 +1706,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_iron_mace.png"
+          "uri": "playable_assets/icons/lucifer/equip_iron_mace.png"
         },
         "tags": [
           "icon"
@@ -1729,7 +1729,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_ironbound_boots.png"
+          "uri": "playable_assets/icons/lucifer/equip_ironbound_boots.png"
         },
         "tags": [
           "icon"
@@ -1752,7 +1752,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_ironbound_helm.png"
+          "uri": "playable_assets/icons/lucifer/equip_ironbound_helm.png"
         },
         "tags": [
           "icon"
@@ -1775,7 +1775,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_ironbound_plate.png"
+          "uri": "playable_assets/icons/lucifer/equip_ironbound_plate.png"
         },
         "tags": [
           "icon"
@@ -1798,7 +1798,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_leather_boots.png"
+          "uri": "playable_assets/icons/lucifer/equip_leather_boots.png"
         },
         "tags": [
           "icon"
@@ -1821,7 +1821,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_leather_cap.png"
+          "uri": "playable_assets/icons/lucifer/equip_leather_cap.png"
         },
         "tags": [
           "icon"
@@ -1844,7 +1844,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_leather_gloves.png"
+          "uri": "playable_assets/icons/lucifer/equip_leather_gloves.png"
         },
         "tags": [
           "icon"
@@ -1867,7 +1867,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_leather_vest.png"
+          "uri": "playable_assets/icons/lucifer/equip_leather_vest.png"
         },
         "tags": [
           "icon"
@@ -1890,7 +1890,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_long_bow.png"
+          "uri": "playable_assets/icons/lucifer/equip_long_bow.png"
         },
         "tags": [
           "icon"
@@ -1913,7 +1913,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_long_sword.png"
+          "uri": "playable_assets/icons/lucifer/equip_long_sword.png"
         },
         "tags": [
           "icon"
@@ -1936,7 +1936,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_mage_robe.png"
+          "uri": "playable_assets/icons/lucifer/equip_mage_robe.png"
         },
         "tags": [
           "icon"
@@ -1959,7 +1959,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_oak_staff.png"
+          "uri": "playable_assets/icons/lucifer/equip_oak_staff.png"
         },
         "tags": [
           "icon"
@@ -1982,7 +1982,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_phoenix_circlet.png"
+          "uri": "playable_assets/icons/lucifer/equip_phoenix_circlet.png"
         },
         "tags": [
           "icon"
@@ -2005,7 +2005,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_plate_armor.png"
+          "uri": "playable_assets/icons/lucifer/equip_plate_armor.png"
         },
         "tags": [
           "icon"
@@ -2028,7 +2028,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_short_sword.png"
+          "uri": "playable_assets/icons/lucifer/equip_short_sword.png"
         },
         "tags": [
           "icon"
@@ -2051,7 +2051,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_silk_gloves.png"
+          "uri": "playable_assets/icons/lucifer/equip_silk_gloves.png"
         },
         "tags": [
           "icon"
@@ -2074,7 +2074,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_silk_shoes.png"
+          "uri": "playable_assets/icons/lucifer/equip_silk_shoes.png"
         },
         "tags": [
           "icon"
@@ -2097,7 +2097,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_silver_amulet.png"
+          "uri": "playable_assets/icons/lucifer/equip_silver_amulet.png"
         },
         "tags": [
           "icon"
@@ -2120,7 +2120,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_silver_ring.png"
+          "uri": "playable_assets/icons/lucifer/equip_silver_ring.png"
         },
         "tags": [
           "icon"
@@ -2143,7 +2143,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_spiked_maul.png"
+          "uri": "playable_assets/icons/lucifer/equip_spiked_maul.png"
         },
         "tags": [
           "icon"
@@ -2166,7 +2166,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_storm_cowl.png"
+          "uri": "playable_assets/icons/lucifer/equip_storm_cowl.png"
         },
         "tags": [
           "icon"
@@ -2189,7 +2189,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_storm_gloves.png"
+          "uri": "playable_assets/icons/lucifer/equip_storm_gloves.png"
         },
         "tags": [
           "icon"
@@ -2212,7 +2212,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_storm_robe.png"
+          "uri": "playable_assets/icons/lucifer/equip_storm_robe.png"
         },
         "tags": [
           "icon"
@@ -2235,7 +2235,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_studded_leather.png"
+          "uri": "playable_assets/icons/lucifer/equip_studded_leather.png"
         },
         "tags": [
           "icon"
@@ -2258,7 +2258,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_tempest_staff.png"
+          "uri": "playable_assets/icons/lucifer/equip_tempest_staff.png"
         },
         "tags": [
           "icon"
@@ -2281,7 +2281,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_viper_fang.png"
+          "uri": "playable_assets/icons/lucifer/equip_viper_fang.png"
         },
         "tags": [
           "icon"
@@ -2304,7 +2304,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_wanderer_band.png"
+          "uri": "playable_assets/icons/lucifer/equip_wanderer_band.png"
         },
         "tags": [
           "icon"
@@ -2327,7 +2327,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_wanderer_coat.png"
+          "uri": "playable_assets/icons/lucifer/equip_wanderer_coat.png"
         },
         "tags": [
           "icon"
@@ -2350,7 +2350,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_wanderer_hood.png"
+          "uri": "playable_assets/icons/lucifer/equip_wanderer_hood.png"
         },
         "tags": [
           "icon"
@@ -2373,7 +2373,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_war_axe.png"
+          "uri": "playable_assets/icons/lucifer/equip_war_axe.png"
         },
         "tags": [
           "icon"
@@ -2396,7 +2396,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_windrunner_boots.png"
+          "uri": "playable_assets/icons/lucifer/equip_windrunner_boots.png"
         },
         "tags": [
           "icon"
@@ -2419,7 +2419,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_wizard_hat.png"
+          "uri": "playable_assets/icons/lucifer/equip_wizard_hat.png"
         },
         "tags": [
           "icon"
@@ -2442,7 +2442,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_wyrm_amulet.png"
+          "uri": "playable_assets/icons/lucifer/equip_wyrm_amulet.png"
         },
         "tags": [
           "icon"
@@ -2465,7 +2465,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_yew_staff.png"
+          "uri": "playable_assets/icons/lucifer/equip_yew_staff.png"
         },
         "tags": [
           "icon"
@@ -2488,7 +2488,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_bone_shard.png"
+          "uri": "playable_assets/icons/lucifer/item_bone_shard.png"
         },
         "tags": [
           "icon"
@@ -2511,7 +2511,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_eye_lens.png"
+          "uri": "playable_assets/icons/lucifer/item_eye_lens.png"
         },
         "tags": [
           "icon"
@@ -2534,7 +2534,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_gear_scrap.png"
+          "uri": "playable_assets/icons/lucifer/item_gear_scrap.png"
         },
         "tags": [
           "icon"
@@ -2557,7 +2557,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_potion.png"
+          "uri": "playable_assets/icons/lucifer/item_potion.png"
         },
         "tags": [
           "icon"
@@ -2580,7 +2580,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_slime_gel.png"
+          "uri": "playable_assets/icons/lucifer/item_slime_gel.png"
         },
         "tags": [
           "icon"
@@ -2618,7 +2618,7 @@
             105,
             255
           ],
-          "font_asset_id": "playable_assets/lucifer/ui/font.ttf",
+          "font_asset_id": "playable_assets/system/font.ttf",
           "font_scale": 0.5,
           "font_size": 10,
           "gauge_fill": [
@@ -2687,7 +2687,7 @@
             [
               "result",
               {
-                "asset_id": "playable_assets/lucifer/ui/panel_wood.png",
+                "asset_id": "playable_assets/system/panel_wood.png",
                 "bottom": 3,
                 "left": 3,
                 "right": 3,
@@ -2697,7 +2697,7 @@
             [
               "host:panel",
               {
-                "asset_id": "playable_assets/lucifer/ui/panel_gothic.png",
+                "asset_id": "playable_assets/system/panel_gothic.png",
                 "bottom": 22,
                 "left": 22,
                 "right": 22,
@@ -2708,7 +2708,7 @@
             [
               "hud:*",
               {
-                "asset_id": "playable_assets/lucifer/ui/panel_gothic.png",
+                "asset_id": "playable_assets/system/panel_gothic.png",
                 "bottom": 22,
                 "left": 22,
                 "right": 22,
@@ -3308,7 +3308,7 @@
         "cooldown_seconds": 3.0,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_cyclops_smash.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_cyclops_smash.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3331,7 +3331,7 @@
         "cooldown_seconds": 2.5,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_cyclops_throw.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_cyclops_throw.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3354,7 +3354,7 @@
         "cooldown_seconds": 1.6,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_drone_shot.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_drone_shot.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3377,7 +3377,7 @@
         "cooldown_seconds": 1.8,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_eye_shot.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_eye_shot.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3400,7 +3400,7 @@
         "cooldown_seconds": 3.0,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_golem_slam.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_golem_slam.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3423,7 +3423,7 @@
         "cooldown_seconds": 3.5,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_golem_volley.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_golem_volley.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3465,7 +3465,7 @@
         ],
         "display_name": "Blink",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_blink.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_blink.png",
         "interrupts_actions": true,
         "schema": "asteria.ability_definition",
         "tags": [],
@@ -3508,7 +3508,7 @@
         ],
         "display_name": "Blizzard",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_blizzard.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_blizzard.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3552,7 +3552,7 @@
         ],
         "display_name": "Firebolt",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_bolt.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_bolt.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -3594,7 +3594,7 @@
         ],
         "display_name": "Chain Lightning",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_chain_lightning.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_chain_lightning.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3638,7 +3638,7 @@
         ],
         "display_name": "Fireball",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_fireball.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_fireball.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3682,7 +3682,7 @@
         ],
         "display_name": "Firestorm",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_firestorm.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_firestorm.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3726,7 +3726,7 @@
         ],
         "display_name": "Flame Wave",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_flame_wave.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_flame_wave.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3770,7 +3770,7 @@
         ],
         "display_name": "Frost Bolt",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_frost_bolt.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_frost_bolt.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3814,7 +3814,7 @@
         ],
         "display_name": "Frozen Orb",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_frozen_orb.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_frozen_orb.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3858,7 +3858,7 @@
         ],
         "display_name": "Ice Spikes",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_ice_spike.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_ice_spike.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3902,7 +3902,7 @@
         ],
         "display_name": "Inferno",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_inferno.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_inferno.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3946,7 +3946,7 @@
         ],
         "display_name": "Lightning Strike",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_lightning_strike.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_lightning_strike.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -3990,7 +3990,7 @@
         ],
         "display_name": "Meteor",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_meteor.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_meteor.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4032,7 +4032,7 @@
         ],
         "display_name": "Nova",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_nova.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_nova.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4074,7 +4074,7 @@
         ],
         "display_name": "Overload",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_overload.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_overload.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4116,7 +4116,7 @@
         ],
         "display_name": "Thunderstorm",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_m_thunderstorm.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_m_thunderstorm.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -4160,7 +4160,7 @@
         ],
         "display_name": "Potion",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_potion.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_potion.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4183,7 +4183,7 @@
         "costs": [],
         "display_name": "Punch",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_punch.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_punch.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4225,7 +4225,7 @@
         ],
         "display_name": "Aimed Shot",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_aimed.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_aimed.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4267,7 +4267,7 @@
         ],
         "display_name": "Caltrops",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_caltrops.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_caltrops.png",
         "interrupts_actions": true,
         "schema": "asteria.ability_definition",
         "tags": [
@@ -4312,7 +4312,7 @@
         ],
         "display_name": "Deadeye",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_deadeye.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_deadeye.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4354,7 +4354,7 @@
         ],
         "display_name": "Fan of Arrows",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_fan.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_fan.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4396,7 +4396,7 @@
         ],
         "display_name": "Pierce",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_pierce.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_pierce.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4438,7 +4438,7 @@
         ],
         "display_name": "Plague",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_plague.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_plague.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "damage.dark"
@@ -4482,7 +4482,7 @@
         ],
         "display_name": "Poison Arrow",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_poison_arrow.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_poison_arrow.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "damage.dark"
@@ -4526,7 +4526,7 @@
         ],
         "display_name": "Rail Shot",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_railshot.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_railshot.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4568,7 +4568,7 @@
         ],
         "display_name": "Rapid Fire",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_rapid_fire.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_rapid_fire.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4610,7 +4610,7 @@
         ],
         "display_name": "Shadow Step",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_shadow_step.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_shadow_step.png",
         "interrupts_actions": true,
         "schema": "asteria.ability_definition",
         "tags": [],
@@ -4634,7 +4634,7 @@
         "costs": [],
         "display_name": "Shoot",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_shot.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_shot.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4676,7 +4676,7 @@
         ],
         "display_name": "Snipe",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_snipe.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_snipe.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4718,7 +4718,7 @@
         ],
         "display_name": "Toxic Cloud",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_toxic_cloud.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_toxic_cloud.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "damage.dark"
@@ -4762,7 +4762,7 @@
         ],
         "display_name": "Tumble",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_tumble.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_tumble.png",
         "interrupts_actions": true,
         "schema": "asteria.ability_definition",
         "tags": [],
@@ -4805,7 +4805,7 @@
         ],
         "display_name": "Venom Rain",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_venom_rain.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_venom_rain.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "damage.dark"
@@ -4849,7 +4849,7 @@
         ],
         "display_name": "Volley",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_r_volley.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_r_volley.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4873,7 +4873,7 @@
         "costs": [],
         "display_name": "Roll",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_roll.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_roll.png",
         "interrupts_actions": true,
         "schema": "asteria.ability_definition",
         "tags": [],
@@ -4897,7 +4897,7 @@
         "cooldown_seconds": 1.2,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_skull_slash.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_skull_slash.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4920,7 +4920,7 @@
         "cooldown_seconds": 1.0,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_slime_bite.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_slime_bite.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -4962,7 +4962,7 @@
         ],
         "display_name": "Bulwark",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_bulwark.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_bulwark.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5004,7 +5004,7 @@
         ],
         "display_name": "Cleave",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_cleave.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_cleave.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5046,7 +5046,7 @@
         ],
         "display_name": "Earthquake",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_earthquake.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_earthquake.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5088,7 +5088,7 @@
         ],
         "display_name": "Execute",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_execute.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_execute.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5130,7 +5130,7 @@
         ],
         "display_name": "Fortify",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_fortify.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_fortify.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5172,7 +5172,7 @@
         ],
         "display_name": "Frenzy",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_frenzy.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_frenzy.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5214,7 +5214,7 @@
         ],
         "display_name": "Ground Slam",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_ground_slam.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_ground_slam.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5256,7 +5256,7 @@
         ],
         "display_name": "Leap",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_leap.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_leap.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5298,7 +5298,7 @@
         ],
         "display_name": "Rampage",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_rampage.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_rampage.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5340,7 +5340,7 @@
         ],
         "display_name": "Rend",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_rend.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_rend.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5382,7 +5382,7 @@
         ],
         "display_name": "Retribution",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_retribution.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_retribution.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5424,7 +5424,7 @@
         ],
         "display_name": "Shield Bash",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_shield_bash.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_shield_bash.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5466,7 +5466,7 @@
         ],
         "display_name": "War Cry",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_shout.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_shout.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5489,7 +5489,7 @@
         "costs": [],
         "display_name": "Slash",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_slash.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_slash.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5531,7 +5531,7 @@
         ],
         "display_name": "Thunderclap",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_thunderclap.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_thunderclap.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "magic"
@@ -5575,7 +5575,7 @@
         ],
         "display_name": "Whirl",
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_w_whirl.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_w_whirl.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -5598,7 +5598,7 @@
         "cooldown_seconds": 1.4,
         "costs": [],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_walker_bump.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_walker_bump.png",
         "schema": "asteria.ability_definition",
         "tags": [],
         "targeting": {
@@ -8650,7 +8650,7 @@
         ],
         "display_name": "Bleeding",
         "duration": 4.0,
-        "icon_id": "playable_assets/lucifer/icons/state_bleeding.png",
+        "icon_id": "playable_assets/icons/lucifer/state_bleeding.png",
         "max_stacks": 1,
         "modifiers": [],
         "on_apply": [],
@@ -8686,7 +8686,7 @@
         ],
         "display_name": "Bulwark",
         "duration": 6.0,
-        "icon_id": "playable_assets/lucifer/icons/state_bulwark.png",
+        "icon_id": "playable_assets/icons/lucifer/state_bulwark.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -8732,7 +8732,7 @@
         ],
         "display_name": "Burning",
         "duration": 3.0,
-        "icon_id": "playable_assets/lucifer/icons/state_burning.png",
+        "icon_id": "playable_assets/icons/lucifer/state_burning.png",
         "max_stacks": 1,
         "modifiers": [],
         "on_apply": [],
@@ -8768,7 +8768,7 @@
         ],
         "display_name": "Chilled",
         "duration": 3.0,
-        "icon_id": "playable_assets/lucifer/icons/state_chilled.png",
+        "icon_id": "playable_assets/icons/lucifer/state_chilled.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -8796,7 +8796,7 @@
         ],
         "display_name": "Deadeye",
         "duration": 8.0,
-        "icon_id": "playable_assets/lucifer/icons/state_deadeye.png",
+        "icon_id": "playable_assets/icons/lucifer/state_deadeye.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -8833,7 +8833,7 @@
         ],
         "display_name": "Fortify",
         "duration": 8.0,
-        "icon_id": "playable_assets/lucifer/icons/state_fortify.png",
+        "icon_id": "playable_assets/icons/lucifer/state_fortify.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -8861,7 +8861,7 @@
         ],
         "display_name": "Frenzy",
         "duration": 8.0,
-        "icon_id": "playable_assets/lucifer/icons/state_frenzy.png",
+        "icon_id": "playable_assets/icons/lucifer/state_frenzy.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -8898,7 +8898,7 @@
         ],
         "display_name": "Healing",
         "duration": 3.0,
-        "icon_id": "playable_assets/lucifer/icons/state_healing.png",
+        "icon_id": "playable_assets/icons/lucifer/state_healing.png",
         "max_stacks": 1,
         "modifiers": [],
         "on_apply": [],
@@ -8934,7 +8934,7 @@
         ],
         "display_name": "Overload",
         "duration": 10.0,
-        "icon_id": "playable_assets/lucifer/icons/state_overload.png",
+        "icon_id": "playable_assets/icons/lucifer/state_overload.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -8971,7 +8971,7 @@
         ],
         "display_name": "Poisoned",
         "duration": 5.0,
-        "icon_id": "playable_assets/lucifer/icons/state_poisoned.png",
+        "icon_id": "playable_assets/icons/lucifer/state_poisoned.png",
         "max_stacks": 1,
         "modifiers": [],
         "on_apply": [],
@@ -9007,7 +9007,7 @@
         ],
         "display_name": "Shocked",
         "duration": 4.0,
-        "icon_id": "playable_assets/lucifer/icons/state_shocked.png",
+        "icon_id": "playable_assets/icons/lucifer/state_shocked.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -9035,7 +9035,7 @@
         ],
         "display_name": "War Cry",
         "duration": 8.0,
-        "icon_id": "playable_assets/lucifer/icons/state_war_cry.png",
+        "icon_id": "playable_assets/icons/lucifer/state_war_cry.png",
         "max_stacks": 1,
         "modifiers": [
           {
@@ -19297,7 +19297,7 @@
       },
       {
         "display_name": "Gear Scrap",
-        "icon_id": "playable_assets/lucifer/ui/icon_bag.png",
+        "icon_id": "playable_assets/system/icon_bag.png",
         "item_id": "gear_scrap",
         "schema": "asteria.rpg.item",
         "stack_limit": 99,
@@ -19317,7 +19317,7 @@
       },
       {
         "display_name": "Slime Gel",
-        "icon_id": "playable_assets/lucifer/ui/icon_coins.png",
+        "icon_id": "playable_assets/system/icon_coins.png",
         "item_id": "slime_gel",
         "schema": "asteria.rpg.item",
         "stack_limit": 99,
@@ -19362,7 +19362,7 @@
             "any_prerequisites": [],
             "display_name": "Strength",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_a_str.png",
+            "icon_id": "playable_assets/icons/lucifer/node_a_str.png",
             "max_rank": 10,
             "node_id": "a_str",
             "prerequisites": [],
@@ -19508,7 +19508,7 @@
             "any_prerequisites": [],
             "display_name": "Dexterity",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_a_dex.png",
+            "icon_id": "playable_assets/icons/lucifer/node_a_dex.png",
             "max_rank": 10,
             "node_id": "a_dex",
             "prerequisites": [],
@@ -19654,7 +19654,7 @@
             "any_prerequisites": [],
             "display_name": "Intellect",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_a_int.png",
+            "icon_id": "playable_assets/icons/lucifer/node_a_int.png",
             "max_rank": 10,
             "node_id": "a_int",
             "prerequisites": [],
@@ -19800,7 +19800,7 @@
             "any_prerequisites": [],
             "display_name": "Vitality",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_a_vit.png",
+            "icon_id": "playable_assets/icons/lucifer/node_a_vit.png",
             "max_rank": 10,
             "node_id": "a_vit",
             "prerequisites": [],
@@ -19946,7 +19946,7 @@
             "any_prerequisites": [],
             "display_name": "Spirit",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_a_spi.png",
+            "icon_id": "playable_assets/icons/lucifer/node_a_spi.png",
             "max_rank": 10,
             "node_id": "a_spi",
             "prerequisites": [],
@@ -20386,7 +20386,7 @@
             "any_prerequisites": [],
             "display_name": "Focus",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_focus.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_focus.png",
             "max_rank": 5,
             "node_id": "m_focus",
             "prerequisites": [],
@@ -20467,7 +20467,7 @@
             "any_prerequisites": [],
             "display_name": "Ignite",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_ignite.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_ignite.png",
             "max_rank": 5,
             "node_id": "m_ignite",
             "prerequisites": [
@@ -20553,7 +20553,7 @@
             "any_prerequisites": [],
             "display_name": "Embers",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_ember.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_ember.png",
             "max_rank": 3,
             "node_id": "m_ember",
             "prerequisites": [
@@ -20616,7 +20616,7 @@
             "any_prerequisites": [],
             "display_name": "Phoenix Heart",
             "exclusive_group": "mage_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_m_phoenix.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_phoenix.png",
             "max_rank": 1,
             "node_id": "m_phoenix",
             "prerequisites": [
@@ -20827,7 +20827,7 @@
             "any_prerequisites": [],
             "display_name": "Deep Mana",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_mana.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_mana.png",
             "max_rank": 5,
             "node_id": "m_mana",
             "prerequisites": [],
@@ -20908,7 +20908,7 @@
             "any_prerequisites": [],
             "display_name": "Chill",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_chill.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_chill.png",
             "max_rank": 5,
             "node_id": "m_chill",
             "prerequisites": [
@@ -20994,7 +20994,7 @@
             "any_prerequisites": [],
             "display_name": "Shatter",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_shatter.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_shatter.png",
             "max_rank": 3,
             "node_id": "m_shatter",
             "prerequisites": [
@@ -21057,7 +21057,7 @@
             "any_prerequisites": [],
             "display_name": "Winter's Grasp",
             "exclusive_group": "mage_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_m_winter.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_winter.png",
             "max_rank": 1,
             "node_id": "m_winter",
             "prerequisites": [
@@ -21270,7 +21270,7 @@
             "any_prerequisites": [],
             "display_name": "Archmage",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_power.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_power.png",
             "max_rank": 3,
             "node_id": "m_power",
             "prerequisites": [],
@@ -21325,7 +21325,7 @@
             "any_prerequisites": [],
             "display_name": "Static",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_static.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_static.png",
             "max_rank": 5,
             "node_id": "m_static",
             "prerequisites": [
@@ -21411,7 +21411,7 @@
             "any_prerequisites": [],
             "display_name": "Mana Shield",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_m_ward.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_ward.png",
             "max_rank": 3,
             "node_id": "m_ward",
             "prerequisites": [
@@ -21477,7 +21477,7 @@
             "any_prerequisites": [],
             "display_name": "Tempest Core",
             "exclusive_group": "mage_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_m_tempest.png",
+            "icon_id": "playable_assets/icons/lucifer/node_m_tempest.png",
             "max_rank": 1,
             "node_id": "m_tempest",
             "prerequisites": [
@@ -21812,7 +21812,7 @@
             "any_prerequisites": [],
             "display_name": "Eagle Eye",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_eye.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_eye.png",
             "max_rank": 5,
             "node_id": "r_eye",
             "prerequisites": [],
@@ -21893,7 +21893,7 @@
             "any_prerequisites": [],
             "display_name": "Focus",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_focus.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_focus.png",
             "max_rank": 5,
             "node_id": "r_focus",
             "prerequisites": [
@@ -21979,7 +21979,7 @@
             "any_prerequisites": [],
             "display_name": "Steady Hands",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_steady.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_steady.png",
             "max_rank": 3,
             "node_id": "r_steady",
             "prerequisites": [
@@ -22042,7 +22042,7 @@
             "any_prerequisites": [],
             "display_name": "Dead Aim",
             "exclusive_group": "ranger_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_r_dead_aim.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_dead_aim.png",
             "max_rank": 1,
             "node_id": "r_dead_aim",
             "prerequisites": [
@@ -22253,7 +22253,7 @@
             "any_prerequisites": [],
             "display_name": "Toxins",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_toxins.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_toxins.png",
             "max_rank": 5,
             "node_id": "r_toxins",
             "prerequisites": [],
@@ -22334,7 +22334,7 @@
             "any_prerequisites": [],
             "display_name": "Potency",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_potency.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_potency.png",
             "max_rank": 3,
             "node_id": "r_potency",
             "prerequisites": [
@@ -22397,7 +22397,7 @@
             "any_prerequisites": [],
             "display_name": "Antivenom",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_resist.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_resist.png",
             "max_rank": 3,
             "node_id": "r_resist",
             "prerequisites": [
@@ -22463,7 +22463,7 @@
             "any_prerequisites": [],
             "display_name": "Plaguebearer",
             "exclusive_group": "ranger_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_r_plaguebearer.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_plaguebearer.png",
             "max_rank": 1,
             "node_id": "r_plaguebearer",
             "prerequisites": [
@@ -22673,7 +22673,7 @@
             "any_prerequisites": [],
             "display_name": "Multishot",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_multi.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_multi.png",
             "max_rank": 2,
             "node_id": "r_multi",
             "prerequisites": [],
@@ -22715,7 +22715,7 @@
             "any_prerequisites": [],
             "display_name": "Hunter",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_hunt.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_hunt.png",
             "max_rank": 3,
             "node_id": "r_hunt",
             "prerequisites": [
@@ -22778,7 +22778,7 @@
             "any_prerequisites": [],
             "display_name": "Second Wind",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_r_wind.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_wind.png",
             "max_rank": 3,
             "node_id": "r_wind",
             "prerequisites": [
@@ -22838,7 +22838,7 @@
             "any_prerequisites": [],
             "display_name": "Windrunner",
             "exclusive_group": "ranger_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_r_windrunner.png",
+            "icon_id": "playable_assets/icons/lucifer/node_r_windrunner.png",
             "max_rank": 1,
             "node_id": "r_windrunner",
             "prerequisites": [
@@ -23171,7 +23171,7 @@
             "any_prerequisites": [],
             "display_name": "Might",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_might.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_might.png",
             "max_rank": 5,
             "node_id": "w_might",
             "prerequisites": [],
@@ -23252,7 +23252,7 @@
             "any_prerequisites": [],
             "display_name": "Bloodlust",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_rage.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_rage.png",
             "max_rank": 3,
             "node_id": "w_rage",
             "prerequisites": [
@@ -23315,7 +23315,7 @@
             "any_prerequisites": [],
             "display_name": "Savagery",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_savage.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_savage.png",
             "max_rank": 5,
             "node_id": "w_savage",
             "prerequisites": [
@@ -23401,7 +23401,7 @@
             "any_prerequisites": [],
             "display_name": "Blood Pact",
             "exclusive_group": "warrior_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_w_pact.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_pact.png",
             "max_rank": 1,
             "node_id": "w_pact",
             "prerequisites": [
@@ -23612,7 +23612,7 @@
             "any_prerequisites": [],
             "display_name": "Iron Skin",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_skin.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_skin.png",
             "max_rank": 5,
             "node_id": "w_skin",
             "prerequisites": [],
@@ -23693,7 +23693,7 @@
             "any_prerequisites": [],
             "display_name": "Vigor",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_vigor.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_vigor.png",
             "max_rank": 3,
             "node_id": "w_vigor",
             "prerequisites": [
@@ -23753,7 +23753,7 @@
             "any_prerequisites": [],
             "display_name": "Bastion",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_bastion.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_bastion.png",
             "max_rank": 3,
             "node_id": "w_bastion",
             "prerequisites": [
@@ -23819,7 +23819,7 @@
             "any_prerequisites": [],
             "display_name": "Unbreakable",
             "exclusive_group": "warrior_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_w_unbreakable.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_unbreakable.png",
             "max_rank": 1,
             "node_id": "w_unbreakable",
             "prerequisites": [
@@ -24031,7 +24031,7 @@
             "any_prerequisites": [],
             "display_name": "Command",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_command.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_command.png",
             "max_rank": 5,
             "node_id": "w_command",
             "prerequisites": [],
@@ -24117,7 +24117,7 @@
             "any_prerequisites": [],
             "display_name": "Mettle",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_mettle.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_mettle.png",
             "max_rank": 3,
             "node_id": "w_mettle",
             "prerequisites": [
@@ -24183,7 +24183,7 @@
             "any_prerequisites": [],
             "display_name": "Stormcalling",
             "exclusive_group": null,
-            "icon_id": "playable_assets/lucifer/icons/node_w_storm.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_storm.png",
             "max_rank": 5,
             "node_id": "w_storm",
             "prerequisites": [
@@ -24269,7 +24269,7 @@
             "any_prerequisites": [],
             "display_name": "Warlord's Mantle",
             "exclusive_group": "warrior_keystone",
-            "icon_id": "playable_assets/lucifer/icons/node_w_mantle.png",
+            "icon_id": "playable_assets/icons/lucifer/node_w_mantle.png",
             "max_rank": 1,
             "node_id": "w_mantle",
             "prerequisites": [

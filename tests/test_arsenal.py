@@ -80,7 +80,7 @@ def test_the_pictures_are_the_libraries_cc0_icons_copied_into_the_demo(project):
     for weapons in arsenal.WEAPONS.values():
         for weapon_id, _name, _rarity, _element, picture in weapons:
             icon = project.rpg_database.equipment[weapon_id].icon_id
-            assert icon == f"playable_assets/icons_7soul/{picture}"
+            assert icon == f"playable_assets/icons/7soul/{picture}"
             assert (DEMO / icon).read_bytes() == (library / picture).read_bytes()
     credits = (DEMO / "playable_assets" / "CREDITS.md").read_text(encoding="utf-8")
     assert "7Soul1" in credits and "icons_7soul" in credits

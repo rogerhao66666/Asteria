@@ -4,8 +4,8 @@
   "title": "Asteria ARPG Multiplayer Demo",
   "subtitle": "Hollowbrook - an ARPG demo",
   "field": {
-    "background": "playable_assets/title.png",
-    "player_sheet": "playable_assets/hero.png",
+    "background": "playable_assets/battlebacks/title.png",
+    "player_sheet": "playable_assets/characters/hero.png",
     "player_frame_size": [
       16,
       16

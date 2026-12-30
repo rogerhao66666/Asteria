@@ -579,7 +579,7 @@ def test_a_huge_map_costs_only_what_the_camera_sees(monkeypatch, tmp_path):
 
     root = tmp_path / "game"
     shutil.copytree(ROOT, root)
-    path = root / "playable_assets" / "field_map.json"
+    path = root / "playable_assets" / "tilesets" / "field_map.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     ground = data["layers"][0]
     template = ground["chunks"][0]

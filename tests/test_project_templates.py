@@ -128,3 +128,16 @@ def test_the_packaged_templates_match_the_reference_projects_and_carry_a_guide(t
     from asteria.editor.project.templates import PACKAGE
 
     assert (PACKAGE / "party_rpg" / "START_HERE.md").is_file()
+
+
+def test_new_projects_scaffold_rpg_maker_asset_folders(tmp_path):
+    from asteria.editor.assets.picture_import import STANDARD_ASSET_FOLDERS
+
+    for template_id in ("empty", "starter_template"):
+        project_file = create_from_template(
+            template_id, f"Test {template_id}", tmp_path / template_id
+        )
+        assets = project_file.parent / "playable_assets"
+        for folder in STANDARD_ASSET_FOLDERS:
+            assert (assets / folder).is_dir(), (template_id, folder)
+        assert (assets / "README.md").is_file()

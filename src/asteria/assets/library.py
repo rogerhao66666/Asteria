@@ -1,11 +1,12 @@
 """The asset library: art packs kept beside the engine that any project can take pictures from.
 
-The library is a folder of packs sorted by what they hold (``asset_library/<kind>/<pack>/...``:
-``characters`` - heroes and monsters alike - ``tilesets``, ``objects``, ``items``, ``icons``,
-``effects``, ``ui``, ``models_3d``, ``fonts``), CC0 art with each pack's readme. It is never
-loaded by a game: importing a picture copies it into the project
-(``playable_assets/library/<pack>/...``) and registers it as a project asset, so the project
-stays self-contained. ``ASTERIA_ASSET_LIBRARY`` points at another library folder.
+The library is a folder of packs sorted by RPG Maker-style asset kind
+(``asset_library/<kind>/<pack>/...``: ``characters``, ``sv_actors``, ``enemies``, ``faces``,
+``tilesets``, ``objects``, ``animations``, ``battlebacks``, ``icons``, ``items``, ``system``,
+``models_3d``, ``fonts``), CC0 art with each pack's readme. It is never loaded by a game:
+importing a picture copies it into the project (``playable_assets/library/<pack>/...``) and
+registers it as a project asset, so the project stays self-contained. ``ASTERIA_ASSET_LIBRARY``
+points at another library folder.
 """
 
 from __future__ import annotations

@@ -20,9 +20,9 @@ after ``trial_crafting``.
 
 from __future__ import annotations
 
-ICONS = "playable_assets/icons_7soul"
-CHESTS = "playable_assets/chests"
-PORTRAITS = "playable_assets/portraits"
+ICONS = "playable_assets/icons/7soul"
+CHESTS = "playable_assets/objects"
+PORTRAITS = "playable_assets/faces"
 STAR = "star_stones"
 START_STARS = 300.0
 

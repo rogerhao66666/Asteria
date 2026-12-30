@@ -185,7 +185,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_01.png"
+          "uri": "playable_assets/sv_actors/hero_01.png"
         },
         "tags": [
           "battle",
@@ -389,7 +389,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_02.png"
+          "uri": "playable_assets/sv_actors/hero_02.png"
         },
         "tags": [
           "battle",
@@ -583,7 +583,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_03.png"
+          "uri": "playable_assets/sv_actors/hero_03.png"
         },
         "tags": [
           "battle",
@@ -790,7 +790,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_04.png"
+          "uri": "playable_assets/sv_actors/hero_04.png"
         },
         "tags": [
           "battle",
@@ -982,7 +982,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_05.png"
+          "uri": "playable_assets/sv_actors/hero_05.png"
         },
         "tags": [
           "battle",
@@ -1186,7 +1186,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_06.png"
+          "uri": "playable_assets/sv_actors/hero_06.png"
         },
         "tags": [
           "battle",
@@ -1380,7 +1380,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_07.png"
+          "uri": "playable_assets/sv_actors/hero_07.png"
         },
         "tags": [
           "battle",
@@ -1587,7 +1587,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_08.png"
+          "uri": "playable_assets/sv_actors/hero_08.png"
         },
         "tags": [
           "battle",
@@ -1779,7 +1779,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_09.png"
+          "uri": "playable_assets/sv_actors/hero_09.png"
         },
         "tags": [
           "battle",
@@ -1983,7 +1983,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_10.png"
+          "uri": "playable_assets/sv_actors/hero_10.png"
         },
         "tags": [
           "battle",
@@ -2177,7 +2177,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_11.png"
+          "uri": "playable_assets/sv_actors/hero_11.png"
         },
         "tags": [
           "battle",
@@ -2384,7 +2384,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/hero_12.png"
+          "uri": "playable_assets/sv_actors/hero_12.png"
         },
         "tags": [
           "battle",
@@ -2574,7 +2574,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/mender_wisp.png"
+          "uri": "playable_assets/sv_actors/mender_wisp.png"
         },
         "tags": [
           "battle",
@@ -2770,7 +2770,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/ember_hound.png"
+          "uri": "playable_assets/enemies/ember_hound.png"
         },
         "tags": [
           "battle",
@@ -2961,7 +2961,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/iron_guard.png"
+          "uri": "playable_assets/enemies/iron_guard.png"
         },
         "tags": [
           "battle",
@@ -3166,7 +3166,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/astral_tyrant.png"
+          "uri": "playable_assets/enemies/astral_tyrant.png"
         },
         "tags": [
           "battle",
@@ -3235,7 +3235,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/slash.png"
+          "uri": "playable_assets/enemies/slash.png"
         },
         "tags": [
           "battle",
@@ -3296,7 +3296,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/flame.png"
+          "uri": "playable_assets/enemies/flame.png"
         },
         "tags": [
           "battle",
@@ -3357,7 +3357,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/battle/explosion.png"
+          "uri": "playable_assets/enemies/explosion.png"
         },
         "tags": [
           "battle",
@@ -3419,7 +3419,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/fx_heal.png"
+          "uri": "playable_assets/animations/fx_heal.png"
         },
         "tags": [
           "battle",
@@ -3443,7 +3443,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_01.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_01.png"
         },
         "tags": [
           "icon"
@@ -3466,7 +3466,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_02.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_02.png"
         },
         "tags": [
           "icon"
@@ -3489,7 +3489,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_03.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_03.png"
         },
         "tags": [
           "icon"
@@ -3512,7 +3512,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_04.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_04.png"
         },
         "tags": [
           "icon"
@@ -3535,7 +3535,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_05.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_05.png"
         },
         "tags": [
           "icon"
@@ -3558,7 +3558,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_06.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_06.png"
         },
         "tags": [
           "icon"
@@ -3581,7 +3581,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_07.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_07.png"
         },
         "tags": [
           "icon"
@@ -3604,7 +3604,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_accessory_08.png"
+          "uri": "playable_assets/icons/lucifer/equip_accessory_08.png"
         },
         "tags": [
           "icon"
@@ -3627,7 +3627,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_alchemy_salt.png"
+          "uri": "playable_assets/icons/lucifer/item_alchemy_salt.png"
         },
         "tags": [
           "icon"
@@ -3650,7 +3650,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_ancient_thread.png"
+          "uri": "playable_assets/icons/lucifer/item_ancient_thread.png"
         },
         "tags": [
           "icon"
@@ -3673,7 +3673,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_boss_emblem.png"
+          "uri": "playable_assets/icons/lucifer/item_boss_emblem.png"
         },
         "tags": [
           "icon"
@@ -3696,7 +3696,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_ether_leaf.png"
+          "uri": "playable_assets/icons/lucifer/item_ether_leaf.png"
         },
         "tags": [
           "icon"
@@ -3719,7 +3719,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_fire_dust.png"
+          "uri": "playable_assets/icons/lucifer/item_fire_dust.png"
         },
         "tags": [
           "icon"
@@ -3742,7 +3742,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_focus_stone.png"
+          "uri": "playable_assets/icons/lucifer/item_focus_stone.png"
         },
         "tags": [
           "icon"
@@ -3765,7 +3765,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_guardian_scale.png"
+          "uri": "playable_assets/icons/lucifer/item_guardian_scale.png"
         },
         "tags": [
           "icon"
@@ -3788,7 +3788,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_healing_herb.png"
+          "uri": "playable_assets/icons/lucifer/item_healing_herb.png"
         },
         "tags": [
           "icon"
@@ -3811,7 +3811,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_ice_crystal.png"
+          "uri": "playable_assets/icons/lucifer/item_ice_crystal.png"
         },
         "tags": [
           "icon"
@@ -3834,7 +3834,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_iron_ore.png"
+          "uri": "playable_assets/icons/lucifer/item_iron_ore.png"
         },
         "tags": [
           "icon"
@@ -3857,7 +3857,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_moon_shard.png"
+          "uri": "playable_assets/icons/lucifer/item_moon_shard.png"
         },
         "tags": [
           "icon"
@@ -3880,7 +3880,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_phoenix_seed.png"
+          "uri": "playable_assets/icons/lucifer/item_phoenix_seed.png"
         },
         "tags": [
           "icon"
@@ -3903,7 +3903,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_silver_ore.png"
+          "uri": "playable_assets/icons/lucifer/item_silver_ore.png"
         },
         "tags": [
           "icon"
@@ -3926,7 +3926,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_storm_core.png"
+          "uri": "playable_assets/icons/lucifer/item_storm_core.png"
         },
         "tags": [
           "icon"
@@ -3949,7 +3949,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_venom_sac.png"
+          "uri": "playable_assets/icons/lucifer/item_venom_sac.png"
         },
         "tags": [
           "icon"
@@ -3972,7 +3972,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_01.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_01.png"
         },
         "tags": [
           "icon"
@@ -3995,7 +3995,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_02.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_02.png"
         },
         "tags": [
           "icon"
@@ -4018,7 +4018,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_03.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_03.png"
         },
         "tags": [
           "icon"
@@ -4041,7 +4041,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_04.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_04.png"
         },
         "tags": [
           "icon"
@@ -4064,7 +4064,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_05.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_05.png"
         },
         "tags": [
           "icon"
@@ -4087,7 +4087,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_06.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_06.png"
         },
         "tags": [
           "icon"
@@ -4110,7 +4110,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_07.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_07.png"
         },
         "tags": [
           "icon"
@@ -4133,7 +4133,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_08.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_08.png"
         },
         "tags": [
           "icon"
@@ -4156,7 +4156,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_09.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_09.png"
         },
         "tags": [
           "icon"
@@ -4179,7 +4179,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_10.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_10.png"
         },
         "tags": [
           "icon"
@@ -4202,7 +4202,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_11.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_11.png"
         },
         "tags": [
           "icon"
@@ -4225,7 +4225,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/equip_weapon_12.png"
+          "uri": "playable_assets/icons/lucifer/equip_weapon_12.png"
         },
         "tags": [
           "icon"
@@ -4248,7 +4248,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/lucifer/icons/item_wisp_essence.png"
+          "uri": "playable_assets/icons/lucifer/item_wisp_essence.png"
         },
         "tags": [
           "icon"
@@ -6249,7 +6249,7 @@
             105,
             255
           ],
-          "font_asset_id": "playable_assets/lucifer/ui/font.ttf",
+          "font_asset_id": "playable_assets/system/font.ttf",
           "font_scale": 0.5,
           "font_size": 10,
           "gauge_fill": [
@@ -6318,7 +6318,7 @@
             [
               "result",
               {
-                "asset_id": "playable_assets/lucifer/ui/panel_wood.png",
+                "asset_id": "playable_assets/system/panel_wood.png",
                 "bottom": 3,
                 "left": 3,
                 "right": 3,
@@ -6328,7 +6328,7 @@
             [
               "host:panel",
               {
-                "asset_id": "playable_assets/lucifer/ui/panel_stone.png",
+                "asset_id": "playable_assets/system/panel_stone.png",
                 "bottom": 3,
                 "left": 3,
                 "right": 3,
@@ -6339,7 +6339,7 @@
             [
               "hud:*",
               {
-                "asset_id": "playable_assets/lucifer/ui/panel_stone.png",
+                "asset_id": "playable_assets/system/panel_stone.png",
                 "bottom": 3,
                 "left": 3,
                 "right": 3,
@@ -7474,7 +7474,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_add_bite.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_add_bite.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7534,7 +7534,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_add_mend.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_add_mend.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7599,7 +7599,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_armor_break.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_armor_break.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7641,7 +7641,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_boss_cleave.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_boss_cleave.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7701,7 +7701,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_boss_nova.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_boss_nova.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7749,7 +7749,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_boss_roar.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_boss_roar.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7809,7 +7809,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_burst_release.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_burst_release.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7869,7 +7869,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_counter_stance.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_counter_stance.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7911,7 +7911,7 @@
           }
         ],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_dispel.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_dispel.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -7971,7 +7971,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_double_cut.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_double_cut.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8031,7 +8031,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_fire_arc.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_fire_arc.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8092,7 +8092,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_focus_charge.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_focus_charge.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8134,7 +8134,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_guard.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_guard.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8199,7 +8199,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_haste_song.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_haste_song.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8259,7 +8259,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_heal.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_heal.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8319,7 +8319,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_ice_lance.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_ice_lance.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8380,7 +8380,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_meteor.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_meteor.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8441,7 +8441,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_party_barrier.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_party_barrier.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8506,7 +8506,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_poison_edge.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_poison_edge.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8566,7 +8566,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_revive.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_revive.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8631,7 +8631,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_slow_hex.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_slow_hex.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8691,7 +8691,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_storm_chain.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_storm_chain.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8734,7 +8734,7 @@
             "mode": "selected"
           }
         ],
-        "icon_id": "playable_assets/lucifer/icons/skill_strike.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_strike.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8776,7 +8776,7 @@
           }
         ],
         "effects": [],
-        "icon_id": "playable_assets/lucifer/icons/skill_summon_wisp.png",
+        "icon_id": "playable_assets/icons/lucifer/skill_summon_wisp.png",
         "schema": "asteria.ability_definition",
         "tags": [
           "ability",
@@ -8800,7 +8800,7 @@
       {
         "contributed_tags": [],
         "duration": 1.0,
-        "icon_id": "playable_assets/lucifer/icons/state_broken.png",
+        "icon_id": "playable_assets/icons/lucifer/state_broken.png",
         "max_stacks": 1,
         "modifiers": [],
         "on_apply": [],
