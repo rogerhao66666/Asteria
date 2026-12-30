@@ -37,6 +37,8 @@ class SpriteSheet:
     # how the renderer resizes this sheet's frames (SCALINGS): a sheet's own choice, so pixel
     # art and smooth pictures can stand in the same scene
     scaling: str = SCALING_PIXEL
+    # intrinsic world-unit scale multiplier for high-resolution sheets (1.0 = 1 source px per unit)
+    render_scale: float = 1.0
 
     def validate(self):
         if getattr(self.texture, "expected_kind", None) not in (None, "texture"):
@@ -45,6 +47,8 @@ class SpriteSheet:
             raise ValueError("frames required")
         if self.scaling not in SCALINGS:
             raise ValueError(f"scaling must be one of {SCALINGS}")
+        if self.render_scale <= 0:
+            raise ValueError("render_scale must be positive")
         for f in self.frames:
             f.validate()
 

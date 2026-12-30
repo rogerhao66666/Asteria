@@ -1,5 +1,5 @@
-"""Regression tests for 4-way field movement, sticky diagonal facing, and TileSceneView
-smoothness."""
+"""Regression tests for 8-direction movement/animation, 4-way mode, sticky diagonal facing,
+SpriteSheet render_scale, and TileSceneView smoothness."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ import pytest
 
 from asteria.core import Transform
 from asteria.project import Project
+from asteria.reference_data import load_sprite_sheet
 from asteria.runtime.component_registry import default_component_registry
 from asteria.runtime.playable_test_runtime import PlayableTestRuntime
 
 STARTER = Path(__file__).resolve().parents[1] / "reference_projects" / "starter_template"
+ARPG = Path(__file__).resolve().parents[1] / "reference_projects" / "arpg_demo"
 
 
 @pytest.fixture
@@ -33,40 +35,69 @@ def _key(pg, event_type, key):
     return pg.event.Event(event_type, key=key)
 
 
-def test_starter_template_uses_4way_latest_key_priority_and_immediate_stride(starter_runtime):
+def test_starter_template_8way_walk_and_diagonal_idle_and_actions(starter_runtime):
     rt = starter_runtime
     pg = rt.pg
     pt = rt.game.player.get(Transform)
     tv = rt.tile_view
     state = tv._animated[rt.game.player.id]
 
-    assert rt.manifest["field"]["movement"] == "4way"
+    assert rt.manifest["field"]["movement"] == "free"
+    assert state.eight_dir is True
     # Move player to open road area
     pt.x, pt.y = 560.0, 152.0
     tv.follow(0.0)
     rt.step(1 / 60.0, events=[])
 
-    # Press D (right): immediate stride frame 9 (not idle frame 8), moves strictly right
+    # Walk straight right -> walk_right, immediate stride frame (col 1 of row 6 = 6*16 + 1 = 97)
+    rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_d)])
+    assert state.clip == "walk_right"
+    assert state.frame() == 97
+
+    # Add S (down) while holding D -> true diagonal movement & walk_down_right clip!
+    rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_s)])
+    assert state.clip == "walk_down_right"
+    assert state.facing == "down_right"
+
+    # Release both keys -> stays in idle_down_right instead of snapping to cardinal!
+    rt.step(1 / 60.0, events=[_key(pg, pg.KEYUP, pg.K_d), _key(pg, pg.KEYUP, pg.K_s)])
+    assert state.clip == "idle_down_right"
+    assert state.facing == "down_right"
+
+    # Walk up-left (W + A) -> walk_up_left!
+    rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_w), _key(pg, pg.KEYDOWN, pg.K_a)])
+    assert state.clip == "walk_up_left"
+    assert state.facing == "up_left"
+
+
+def test_4way_mode_uses_latest_key_priority(starter_runtime):
+    rt = starter_runtime
+    pg = rt.pg
+    pt = rt.game.player.get(Transform)
+    tv = rt.tile_view
+    rt.manifest["field"]["movement"] = "4way"
+    pt.x, pt.y = 560.0, 152.0
+    tv.follow(0.0)
+    rt.step(1 / 60.0, events=[])
+
+    # Press D (right): moves strictly right
     x0, y0 = pt.x, pt.y
     rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_d)])
     assert pt.x > x0 and pt.y == y0
     assert rt.game.facing == "right"
-    assert state.clip == "walk_right"
-    assert state.frame() == 9  # immediate Step A, zero idle lag
 
-    # While still holding D, press S (down): switches cleanly to pure downward movement
+    # While holding D, press S (down): switches cleanly to pure downward movement
     x1, y1 = pt.x, pt.y
-    for _ in range(4):
-        rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_s)] if _ == 0 else [])
+    for i in range(4):
+        rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_s)] if i == 0 else [])
     assert pt.x == pytest.approx(x1)
     assert pt.y > y1
     assert rt.game.facing == "down"
-    assert state.clip == "walk_down"
 
     # Release S while still holding D: resumes moving right without releasing D
     x2, y2 = pt.x, pt.y
-    for _ in range(4):
-        rt.step(1 / 60.0, events=[_key(pg, pg.KEYUP, pg.K_s)] if _ == 0 else [])
+    for i in range(4):
+        rt.step(1 / 60.0, events=[_key(pg, pg.KEYUP, pg.K_s)] if i == 0 else [])
     assert pt.x > x2
     assert pt.y == pytest.approx(y2)
     assert rt.game.facing == "right"
@@ -79,13 +110,11 @@ def test_free_movement_keeps_active_facing_on_diagonal_tie(starter_runtime):
     rt.manifest["field"]["movement"] = "free"
     pt.x, pt.y = 560.0, 152.0
 
-    # Walk right, then add down -> moves diagonally while keeping right facing
     rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_d)])
     assert rt.game.facing == "right"
     rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_s)])
     assert rt.game.facing == "right"
 
-    # Release both, walk down, then add right -> moves diagonally while keeping down facing
     rt.step(
         1 / 60.0,
         events=[_key(pg, pg.KEYUP, pg.K_d), _key(pg, pg.KEYUP, pg.K_s)],
@@ -99,16 +128,20 @@ def test_free_movement_keeps_active_facing_on_diagonal_tie(starter_runtime):
 def test_tile_scene_view_snaps_camera_during_draw_and_caches_layers(starter_runtime):
     rt = starter_runtime
     tv = rt.tile_view
-    # Set fractional camera position
     tv.camera.x = 210.42
     tv.camera.y = 77.77
     tv.draw(rt.screen)
-    # Original float camera coordinates are preserved after draw
     assert tv.camera.x == pytest.approx(210.42)
     assert tv.camera.y == pytest.approx(77.77)
-    # Layer cache populated and reused on identical integer camera cell
     assert "below" in tv._layer_cache
     first_surface = tv._layer_cache["below"][2]
-    tv.camera.x = 210.75  # same floor(cam.x) == 210, different sub-pixel offset
+    tv.camera.x = 210.75
     tv.draw(rt.screen)
     assert tv._layer_cache["below"][2] is first_surface
+
+
+def test_arpg_demo_black_dragon_sheet_has_8dir_render_scale():
+    sheet = load_sprite_sheet(ARPG / "playable_assets/characters/hero_sheet.json")
+    assert len(sheet.frames) == 128
+    assert sheet.smooth is True
+    assert sheet.render_scale == pytest.approx(0.44)

@@ -47,7 +47,36 @@ from asteria.runtime.scene.skeleton_component import (
 )
 
 DIRECTIONS = ("down", "left", "right", "up")
+DIRECTIONS_8 = ("down", "down_left", "left", "up_left", "up", "up_right", "right", "down_right")
+_OCTANT_FACINGS = (
+    "right",
+    "down_right",
+    "down",
+    "down_left",
+    "left",
+    "up_left",
+    "up",
+    "up_right",
+)
+_CARDINAL_OF = {
+    "down": "down",
+    "up": "up",
+    "left": "left",
+    "right": "right",
+    "down_left": "left",
+    "down_right": "right",
+    "up_left": "left",
+    "up_right": "right",
+}
 CHUNK_CACHE = 192  # chunks kept rendered (about 50 MB of 16 x 16 tile chunks of 16 px tiles)
+
+
+def _facing_8dir(dx, dy):
+    """Map a non-zero movement delta (dx, dy) (+y down) to an 8-way compass facing."""
+    angle = degrees(atan2(dy, dx))
+    if angle < 0:
+        angle += 360.0
+    return _OCTANT_FACINGS[int((angle + 22.5) // 45.0) % 8]
 
 
 class MapBlocking:
@@ -89,15 +118,22 @@ class MapBlocking:
 
 
 class _Animated:
-    """Directional idle / walk / attack clips of one entity, driven by its movement and facing."""
+    """Directional idle / walk / attack clips of one entity, driven by its movement and facing.
+    Automatically upgrades to 8-direction clips when ``idle_*`` / ``walk_*`` exist for all 8
+    compass facings (``down``, ``down_left``, ``left``, ``up_left``, ``up``, ``up_right``,
+    ``right``, ``down_right``)."""
 
     def __init__(self, clips, clip_set_id=""):
         self.clips = clips
         self.clip_set_id = clip_set_id
+        self.eight_dir = all(
+            f"{kind}_{d}" in clips.clips for kind in ("idle", "walk") for d in DIRECTIONS_8
+        )
         self.clip = None
         self.time = 0.0
         self.last = None
         self.facing = "down"
+        self._last_input_facing = None
         self.action_time = None
         self.action_clip = ""  # the clip of the last action, played out when the action ends
 
@@ -117,23 +153,37 @@ class _Animated:
         ``Animator2D.stride``): the walk plays by the distance moved, so the feet keep pace with
         the ground; 0 plays it by its frame times. ``speed`` scales the clip clock. ``still``: it
         moves without walking (a floor carries it)."""
-        distance = 0.0
+        dx = dy = distance = 0.0
         if self.last is not None:
-            distance = (
-                (position[0] - self.last[0]) ** 2 + (position[1] - self.last[1]) ** 2
-            ) ** 0.5
+            dx = position[0] - self.last[0]
+            dy = position[1] - self.last[1]
+            distance = (dx * dx + dy * dy) ** 0.5
         moved = distance > 1e-3 and not still
         self.last = position
-        if facing:
+        if self.eight_dir:
+            if moved:
+                self.facing = _facing_8dir(dx, dy)
+            elif facing and facing != self._last_input_facing:
+                self.facing = facing
+            if facing:
+                self._last_input_facing = facing
+        elif facing:
             self.facing = facing
         name = f"walk_{self.facing}" if moved else f"idle_{self.facing}"
         role = attacking if isinstance(attacking, str) else "attack" if attacking else ""
-        wanted = next(
+        cardinal = _CARDINAL_OF.get(self.facing, "down")
+        candidates = (
             (
-                clip
-                for clip in (f"{role}_{self.facing}", f"attack_{self.facing}")
-                if role and clip in self.clips.clips
-            ),
+                f"{role}_{self.facing}",
+                f"{role}_{cardinal}",
+                f"attack_{self.facing}",
+                f"attack_{cardinal}",
+            )
+            if self.facing != cardinal
+            else (f"{role}_{self.facing}", f"attack_{self.facing}")
+        )
+        wanted = next(
+            (clip for clip in candidates if role and clip in self.clips.clips),
             "",
         )
         began = (
@@ -469,7 +519,11 @@ class TileSceneView:
             source = self._texture(sheet.texture.asset_id).subsurface(
                 (frame.x, frame.y, frame.width, frame.height)
             )
-            size = (max(1, round(frame.width * sx)), max(1, round(frame.height * sy)))
+            rscale = float(getattr(sheet, "render_scale", 1.0) or 1.0)
+            size = (
+                max(1, round(frame.width * sx * rscale)),
+                max(1, round(frame.height * sy * rscale)),
+            )
             # a painted or rendered sheet asks for blended pixels, pixel art for a sharp grid
             image = resized(self.pg, source, size, smooth=sheet.smooth)
             self._frames[key] = (image, frame.pivot_x, frame.pivot_y)

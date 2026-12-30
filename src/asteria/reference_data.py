@@ -24,6 +24,7 @@ def load_sprite_sheet(path):
         AssetRef(data["texture_asset_id"], "texture"),
         [SpriteFrame(**frame) for frame in data["frames"]],
         scaling=str(data.get("scaling", "pixel")),
+        render_scale=float(data.get("render_scale", 1.0) or 1.0),
     )
 
 

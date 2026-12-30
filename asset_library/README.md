@@ -6,7 +6,7 @@ own folder name and `LICENSE.txt` / readme; third-party attributions are in `THI
 
 | Folder | What is in it |
 | --- | --- |
-| `characters/` | Map walking sprites — heroes, NPCs (3×4 or 4×4: Down, Left, Right, Up) |
+| `characters/` | Map walking & ARPG action sprites — heroes, NPCs (3×4 / 4×4 4-dir, 4×8 8-dir, or 16×8 8-dir ARPG) |
 | `sv_actors/` | Side-view battle actor sheets (9×6 RPG Maker MV layout or action strips) |
 | `enemies/` | Battle & map monster/enemy sprites |
 | `faces/` | Character dialogue portraits & expression sheets (4×2 or single PNG) |
@@ -59,7 +59,7 @@ or click **Browse…** in any editor picture picker to copy a file in automatica
 
 | 資料夾 | 內容 |
 | --- | --- |
-| `characters/` | 地圖行走圖（主角、NPC，3×4 或 4×4，下／左／右／上） |
+| `characters/` | 地圖行走與 ARPG 動作圖（主角、NPC：3×4／4×4 四方向、4×8 八方向、或 16×8 全動作 ARPG） |
 | `sv_actors/` | 側視戰鬥我方角色圖（9×6 RPG Maker MV 或獨立動作條） |
 | `enemies/` | 戰鬥與地圖怪物／頭目圖 |
 | `faces/` | 角色對話頭像與表情（4×2 或單張） |
