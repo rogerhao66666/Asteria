@@ -4,7 +4,7 @@
   "title": "Starter Template",
   "field": {
     "background": "playable_assets/tilesets/field_map.png",
-    "player_sheet": "playable_assets/characters/dragon_knight_field_mv.png",
+    "player_sheet": "playable_assets/characters/dragon_knight_arpg.png",
     "player_frame_size": [
       96,
       96
@@ -163,7 +163,7 @@
     "background": "playable_assets/battlebacks/battle_background.png",
     "heroes": [
       "playable_assets/sv_actors/dragon_knight_battle.png",
-      "playable_assets/sv_actors/hero_01_battle.png"
+      "playable_assets/sv_actors/hero_02.png"
     ],
     "enemy_sprites": {},
     "skills": {

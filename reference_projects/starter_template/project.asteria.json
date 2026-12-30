@@ -2521,7 +2521,7 @@
           "normal_space": "opengl_y_up"
         },
         "name": "Dragon Knight Normal",
-        "source_path": "playable_assets/characters/dragon_knight_field_normal.png"
+        "source_path": "playable_assets/characters/dragon_knight_arpg_normal.png"
       },
       {
         "id": "dbf26036-ef4d-5dae-8c14-0f603d0ad9d0",
@@ -7837,7 +7837,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/characters/dragon_knight_field_mv_normal.png"
+          "uri": "playable_assets/characters/dragon_knight_arpg_normal.png"
         },
         "tags": [
           "field",
@@ -7887,7 +7887,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/characters/dragon_knight_field_mv.png"
+          "uri": "playable_assets/characters/dragon_knight_arpg.png"
         },
         "tags": [
           "field",
@@ -7916,7 +7916,7 @@
             ]
           ],
           "provider": "project",
-          "uri": "playable_assets/faces/hero_01.png"
+          "uri": "playable_assets/faces/dragon_knight_neutral.png"
         },
         "tags": [
           "expression:neutral",
