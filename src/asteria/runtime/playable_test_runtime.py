@@ -327,8 +327,19 @@ class PlayableTestRuntime(
                     None,
                     str(exc),
                 )  # keep playing on the pygame window
+        self._vsync = False
         if self.screen is None:
-            self.screen = self.pg.display.set_mode((self.width, self.height))
+            use_vsync = bool(self.manifest.get("render", {}).get("vsync", True))
+            if use_vsync and os.environ.get("SDL_VIDEODRIVER", "").lower() != "dummy":
+                try:
+                    self.screen = self.pg.display.set_mode(
+                        (self.width, self.height), self.pg.SCALED, vsync=1
+                    )
+                    self._vsync = bool(self.screen.get_flags() & self.pg.SCALED)
+                except (self.pg.error, TypeError):
+                    self.screen = None
+            if self.screen is None:
+                self.screen = self.pg.display.set_mode((self.width, self.height))
         self.pg.display.set_caption(title)
         self.clock = self.pg.time.Clock()
 
@@ -492,21 +503,31 @@ class PlayableTestRuntime(
 
     def tick(self, target_fps=60):
         """Wait for the next frame of a steady ``target_fps`` schedule; returns dt in seconds
-        (capped at 0.05). Deadlines advance by exactly one period (sleep, then a short spin), so
-        frames do not drift the way whole-millisecond waits plus a vsynced present do (A11)."""
+        (capped at 0.05). When the display is vsynced at or below ``target_fps``, hardware vblank
+        paces the loop directly so software sleep never drifts across a vblank boundary; otherwise
+        deadlines advance by one period (sleep, then a short spin) (A11)."""
 
-        period = 1.0 / max(1, int(target_fps))
+        fps = max(1, int(target_fps))
+        period = 1.0 / fps
         now = time.perf_counter()
-        deadline = getattr(self, "_frame_deadline", None)
-        if deadline is None or now - deadline > period:  # first frame, or far behind: restart
-            deadline = now
+        vsync_paced = False
+        if getattr(self, "_vsync", False):
+            refresh_fn = getattr(self.pg.display, "get_current_refresh_rate", None)
+            refresh = refresh_fn() if callable(refresh_fn) else 0
+            vsync_paced = 0 < refresh <= fps + 2
+        if vsync_paced:
+            self._frame_deadline = None
         else:
-            if deadline - now > 0.002:
-                time.sleep(deadline - now - 0.0015)
-            while time.perf_counter() < deadline:
-                pass
-            now = time.perf_counter()
-        self._frame_deadline = deadline + period
+            deadline = getattr(self, "_frame_deadline", None)
+            if deadline is None or now - deadline > period:  # first frame, or far behind: restart
+                deadline = now
+            else:
+                if deadline - now > 0.002:
+                    time.sleep(deadline - now - 0.0015)
+                while time.perf_counter() < deadline:
+                    pass
+                now = time.perf_counter()
+            self._frame_deadline = deadline + period
         last = getattr(self, "_frame_last", None)
         self._frame_last = now
         return min(now - last, 0.05) if last is not None else period

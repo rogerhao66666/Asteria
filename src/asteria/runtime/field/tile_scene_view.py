@@ -20,7 +20,7 @@ style.
 
 from __future__ import annotations
 
-from math import atan2, degrees, floor
+from math import atan2, degrees, exp, floor
 
 from asteria.core import Transform
 from asteria.graphics.scaling import resized
@@ -183,6 +183,7 @@ class TileSceneView:
     _tile_clocks = {}  # replaced, never filled, until the rows run tiles on clocks of their own
     _below_shown = None
     _covers = None
+    _layer_cache = None
     player_at = None
     shake = _shaken = (0.0, 0.0)  # world units the camera trembles by, and did last frame
 
@@ -296,6 +297,7 @@ class TileSceneView:
         self._chunk_cache = {}  # (group, chunk_x, chunk_y) -> Surface | None, least recent first
         self._canvas = {}
         self._scaled_canvas = {}  # the zoomed layer picture, reused frame to frame
+        self._layer_cache = {}  # group -> (cache_key, drawn, scaled_surface)
         self._groups = {
             "below": [
                 layer
@@ -352,9 +354,11 @@ class TileSceneView:
         if dt <= 0:
             self.camera.x, self.camera.y = want_x, want_y
         else:
-            k = min(1.0, dt * 10.0)
-            self.camera.x += (want_x - self.camera.x) * k
-            self.camera.y += (want_y - self.camera.y) * k
+            k = 1.0 - exp(-12.0 * dt)
+            dx = want_x - self.camera.x
+            dy = want_y - self.camera.y
+            self.camera.x = want_x if abs(dx) < 1e-4 else self.camera.x + dx * k
+            self.camera.y = want_y if abs(dy) < 1e-4 else self.camera.y + dy * k
 
     def world_to_screen(self, x, y):
         return self.camera.world_to_screen(x, y)
@@ -678,6 +682,8 @@ class TileSceneView:
         chunk.set(x - cx * cw, y - cy * ch, int(tile))
         for group in ("below", "above"):
             self._chunk_cache.pop((group, cx, cy), None)
+        if self._layer_cache:
+            self._layer_cache.clear()
 
     def _animation_phase(self):
         """The frame every tile animation is on now (one entry per distinct animation; one per
@@ -706,6 +712,8 @@ class TileSceneView:
             for key in self._animated_chunks:
                 self._chunk_cache.pop(key, None)
             self._animated_chunks.clear()
+            if self._layer_cache:
+                self._layer_cache.clear()
 
     def _run_tile_clocks(self, dt):
         """Each animated tile's own clock, at the pace the first row that speaks of it gives
@@ -763,39 +771,78 @@ class TileSceneView:
         x0, y0 = floor(cam.x), floor(cam.y)
         w, h = int(view_w) + 2, int(view_h) + 2
         opaque = backdrop is not None
-        canvas = self._canvas.get((w, h, opaque))
-        if canvas is None:
-            canvas = self.pg.Surface((w, h), 0 if opaque else self.pg.SRCALPHA)
-            if opaque and self.pg.display.get_surface() is not None:
-                canvas = canvas.convert()  # the screen's own pixel format
-            self._canvas[(w, h, opaque)] = canvas
-        canvas.fill(backdrop if opaque else (0, 0, 0, 0))
-        drawn = False
-        for cy in range(floor(y0 / chp), floor((y0 + h) / chp) + 1):
-            for cx in range(floor(x0 / cwp), floor((x0 + w) / cwp) + 1):
-                chunk = self._chunk_surface(group, cx, cy)
-                if chunk is not None:
-                    canvas.blit(chunk, (cx * cwp - x0, cy * chp - y0))
-                    drawn = True
-        if not drawn:
-            return
-        if opaque and canvas.get_masks()[3]:
-            # A screen format with an alpha byte (a macOS window) gets 0 there from these blits:
-            # the window still looks right, but a saved screenshot showed the map see-through.
-            canvas.fill((0, 0, 0, 255), special_flags=self.pg.BLEND_RGBA_MAX)
         size = (round(w * cam.zoom), round(h * cam.zoom))
         sx, sy = cam.world_to_screen(x0, y0)
-        scaled = self._scaled_canvas.get((size, opaque))
-        if scaled is None:  # scaled into the same surface every frame (no new one each time)
-            scaled = self._scaled_canvas[(size, opaque)] = self.pg.transform.scale(canvas, size)
+        layer_cache = self._layer_cache
+        cache_key = (
+            x0,
+            y0,
+            w,
+            h,
+            size,
+            opaque,
+            backdrop,
+            getattr(self, "_tile_phase", None),
+            getattr(self, "_tiles_version", None),
+        )
+        cached = layer_cache.get(group) if layer_cache is not None else None
+        if cached is not None and cached[0] == cache_key:
+            drawn, scaled = cached[1], cached[2]
+            if not drawn:
+                return
         else:
-            self.pg.transform.scale(canvas, size, scaled)
+            canvas = self._canvas.get((w, h, opaque))
+            if canvas is None:
+                canvas = self.pg.Surface((w, h), 0 if opaque else self.pg.SRCALPHA)
+                if opaque and self.pg.display.get_surface() is not None:
+                    canvas = canvas.convert()  # the screen's own pixel format
+                self._canvas[(w, h, opaque)] = canvas
+            canvas.fill(backdrop if opaque else (0, 0, 0, 0))
+            drawn = False
+            for cy in range(floor(y0 / chp), floor((y0 + h) / chp) + 1):
+                for cx in range(floor(x0 / cwp), floor((x0 + w) / cwp) + 1):
+                    chunk = self._chunk_surface(group, cx, cy)
+                    if chunk is not None:
+                        canvas.blit(chunk, (cx * cwp - x0, cy * chp - y0))
+                        drawn = True
+            if not drawn:
+                if layer_cache is not None:
+                    layer_cache[group] = (cache_key, False, None)
+                return
+            if opaque and canvas.get_masks()[3]:
+                # A screen format with an alpha byte (a macOS window) gets 0 there from these
+                # blits: the window still looks right, but a saved screenshot showed the map
+                # see-through.
+                canvas.fill((0, 0, 0, 255), special_flags=self.pg.BLEND_RGBA_MAX)
+            scaled = self._scaled_canvas.get((group, size, opaque))
+            if scaled is None:  # scaled into the same surface every frame (no new one each time)
+                scaled = self._scaled_canvas[(group, size, opaque)] = self.pg.transform.scale(
+                    canvas, size
+                )
+            else:
+                self.pg.transform.scale(canvas, size, scaled)
+            if layer_cache is not None:
+                layer_cache[group] = (cache_key, True, scaled)
         screen.blit(scaled, (round(sx), round(sy)))
         if group == "below":  # what walls are drawn again from, over the characters
             self._below_shown = (scaled, (round(sx), round(sy)), x0, y0, size[0] / w, size[1] / h)
 
     def draw(self, screen, flash=()):
         """Layers below characters, the sprites (depth-sorted, on their feet), layers above."""
+        cam = self.camera
+        zoom = cam.zoom
+        orig_x, orig_y = cam.x, cam.y
+        if zoom > 0:
+            # Snap rendered camera to exact screen pixels so tile layers, sprites, and props share
+            # one identical pixel grid (eliminates ±1px tile-vs-sprite shimmer during scrolling).
+            cam.x = round(orig_x * zoom) / zoom
+            cam.y = round(orig_y * zoom) / zoom
+        try:
+            self._draw_scene(screen, flash=flash)
+        finally:
+            cam.x, cam.y = orig_x, orig_y
+
+    def _draw_scene(self, screen, flash=()):
         settings = getattr(self.session, "combat_scene", None)
         color = getattr(settings, "background_color", "") or "#0c0e14"
         backdrop = tuple(int(color.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))

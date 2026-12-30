@@ -155,6 +155,7 @@
     },
     "player_render_width": 112,
     "bgm": "town_theme",
+    "movement": "4way",
     "walk_speed": 48.0,
     "player_scaling": "smooth"
   },

@@ -27,6 +27,49 @@ class FieldInputMixin(FishingMixin):
     _ledge_keys = None
     _ride_clip = ""
     _network_event_busy = False
+    _move_key_order = None
+
+    def _update_move_key_order(self):
+        """Record the press order of cardinal move actions so 4-way movement turns smoothly
+        toward the most recently pressed direction without releasing the previous key."""
+        order = self._move_key_order
+        if order is None:
+            order = self._move_key_order = []
+        actions = ("move_left", "move_right", "move_up", "move_down")
+        order[:] = [a for a in order if self.input.held(a)]
+        for action in actions:
+            if not self.input.held(action):
+                continue
+            if self.input.just_pressed(action):
+                if action in order:
+                    order.remove(action)
+                order.append(action)
+            elif action not in order:
+                order.append(action)
+        return order
+
+    def _four_way_vector(self, dx, dy):
+        """Restrict a keyboard/gamepad movement vector to the 4 cardinal directions, preferring
+        the most recently pressed held key (RPG Maker / classic JRPG feel)."""
+        if not (dx and dy):
+            return dx, dy
+        order = self._move_key_order or ()
+        for action in reversed(order):
+            if action == "move_left" and dx < 0:
+                return dx, 0.0
+            if action == "move_right" and dx > 0:
+                return dx, 0.0
+            if action == "move_up" and dy < 0:
+                return 0.0, dy
+            if action == "move_down" and dy > 0:
+                return 0.0, dy
+        if abs(dx) > abs(dy):
+            return dx, 0.0
+        if abs(dy) > abs(dx):
+            return 0.0, dy
+        if self.game.facing in ("left", "right"):
+            return dx, 0.0
+        return 0.0, dy
 
     def _field_input(self, events, dt):
         for event in events:  # clicking a picture that has an event
@@ -75,14 +118,19 @@ class FieldInputMixin(FishingMixin):
         if self.game.action_scene:
             return self._action_input(events, dt)
         # Project input map: keyboard and gamepad (stick / d-pad) both drive movement.
-        dx, dy = self._click_move_vector(*self.input.current.movement_vector(), dt)
+        self._update_move_key_order()
+        raw_dx, raw_dy = self.input.current.movement_vector()
+        movement_mode = self.manifest.get("field", {}).get("movement")
+        if movement_mode == "4way":
+            raw_dx, raw_dy = self._four_way_vector(raw_dx, raw_dy)
+        dx, dy = self._click_move_vector(raw_dx, raw_dy, dt)
         moving = bool(dx or dy)
         connected = self._multiplayer_connected()
         if connected:
             self._predict_multiplayer_player(dx, dy, dt)
             self._send_multiplayer_input(dx, dy, dict(self.input.current.actions))
             self._sync_multiplayer_player()
-        elif self.manifest.get("field", {}).get("movement") == "grid":
+        elif movement_mode == "grid":
             moving = self._grid_field_step(dx, dy, dt)
         elif moving:
             mag = max(1.0, (dx * dx + dy * dy) ** 0.5)
@@ -111,8 +159,13 @@ class FieldInputMixin(FishingMixin):
             self.game.save.player_position = (pt.x, pt.y)
             if abs(dx) > abs(dy):
                 self.game.set_player_facing("right" if dx > 0 else "left")
-            else:
+            elif abs(dy) > abs(dx):
                 self.game.set_player_facing("down" if dy > 0 else "up")
+            else:
+                horiz = "right" if dx > 0 else "left"
+                vert = "down" if dy > 0 else "up"
+                if self.game.facing not in (horiz, vert):
+                    self.game.set_player_facing(vert)
             self._field_step += 1
         if not connected:  # a player with ActionCombat bindings strikes and shoots here too
             self.game.set_field_input(

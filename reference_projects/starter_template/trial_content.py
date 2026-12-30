@@ -2270,6 +2270,8 @@ def write_manifest(c):
         manifest["field"]["bgm"] = "town_theme"
         manifest["battle"]["bgm"] = "battle_theme"
     manifest["battle"]["victory_aftermath"] = True
+    # 4-directional RPG movement with latest-key priority prevents diagonal side-sliding
+    manifest["field"]["movement"] = "4way"
     # a walk's pace in world units a second (the figures' walks keep step: Animator2D.stride)
     manifest["field"]["walk_speed"] = 48.0
     # the size the menu screens are made for: a smaller window shows them shrunk to fit (D87)
