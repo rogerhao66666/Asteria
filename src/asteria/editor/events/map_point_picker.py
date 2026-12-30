@@ -8,7 +8,7 @@ in words, and is not refused (an author may mean it: a cutscene may move the pla
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, Signal
@@ -410,6 +410,11 @@ class PlayerMapCanvas(MapCanvas):
         if sheet is not None:
             frame = self._frame(renderer)
             if 0 <= frame < len(sheet.frames):
+                transform = None if self.player is None else self.player.try_get(Transform)
+                rs = float(getattr(sheet, "render_scale", 1.0))
+                sx = (transform.scale_x if transform is not None else 1.0) * rs
+                sy = (transform.scale_y if transform is not None else 1.0) * rs
+                sheet_frame = sheet.frames[frame]
                 draw = sprite_draw(
                     sheet=sheet,
                     frame_index=frame,
@@ -420,6 +425,18 @@ class PlayerMapCanvas(MapCanvas):
                     opacity=1.0 if self.point is not None else 0.7,
                     flip_x=renderer.flip_x,
                 )
+                if sx != 1.0 or sy != 1.0:
+                    w = draw.width * sx
+                    h = draw.height * sy
+                    px = draw.screen_x + draw.width * sheet_frame.pivot_x
+                    py = draw.screen_y + draw.height * sheet_frame.pivot_y
+                    draw = replace(
+                        draw,
+                        screen_x=px - w * sheet_frame.pivot_x,
+                        screen_y=py - h * sheet_frame.pivot_y,
+                        width=w,
+                        height=h,
+                    )
                 self._paint_draws(painter, (draw,))
         x, y = self.camera.world_to_screen(*place)
         self._paint_marker(painter, x, y)

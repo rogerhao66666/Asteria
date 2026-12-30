@@ -339,10 +339,56 @@ def sample_damage(attack, formulas):
 _sprites = {}
 
 
+_DK_CELL = 192
+_DK_FEET = 186
+_DK_STRIPS = {
+    "idle": (9, 10, 11, 10, 9),
+    "swing": (12, 12, 13, 13, 14, 9),
+}
+
+
+def _load_dk_strip(name: str):
+    """Build a horizontal strip QPixmap + solid-white flash copy from dragon_knight_battle.png."""
+    from pathlib import Path
+
+    battle_path = (
+        Path(__file__).resolve().parents[4]
+        / "asset_library/sv_actors/Asteria_Anime_Dragon_Knight/dragon_knight_battle.png"
+    )
+    if not battle_path.is_file():
+        return None
+    sheet = QImage(str(battle_path))
+    if sheet.isNull():
+        return None
+    indices = _DK_STRIPS.get(name)
+    if not indices:
+        return None
+    strip = QImage(_DK_CELL * len(indices), _DK_CELL, QImage.Format_ARGB32_Premultiplied)
+    strip.fill(Qt.transparent)
+    painter = QPainter(strip)
+    for out_i, frame_i in enumerate(indices):
+        row, col = divmod(frame_i, 9)
+        src = QRectF(col * _DK_CELL, row * _DK_CELL, _DK_CELL, _DK_CELL)
+        dst = QRectF(out_i * _DK_CELL, 0, _DK_CELL, _DK_CELL)
+        painter.drawImage(dst, sheet, src)
+    painter.end()
+    white = strip.copy()
+    wp = QPainter(white)
+    wp.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+    wp.fillRect(white.rect(), QColor(255, 255, 255))
+    wp.end()
+    return (QPixmap.fromImage(strip), QPixmap.fromImage(white), True)
+
+
 def _sheet(side, name):
-    """(picture, the same picture in solid white), or None when the art pack isn't there."""
+    """(picture, solid-white copy, is_dk), or None when the art pack isn't there."""
     key = (side, name)
     if key not in _sprites:
+        if side == "attacker":
+            dk = _load_dk_strip(name)
+            if dk is not None:
+                _sprites[key] = dk
+                return _sprites[key]
         pack, path = SHEETS[key]
         image = QImage(str(find_pack(pack) / path))
         if image.isNull():
@@ -353,7 +399,7 @@ def _sheet(side, name):
             painter.setCompositionMode(QPainter.CompositionMode_SourceAtop)
             painter.fillRect(white.rect(), QColor(255, 255, 255))
             painter.end()
-            _sprites[key] = (QPixmap.fromImage(image), QPixmap.fromImage(white))
+            _sprites[key] = (QPixmap.fromImage(image), QPixmap.fromImage(white), False)
     return _sprites[key]
 
 
@@ -635,12 +681,32 @@ class AttackPreview(_Preview):
         if pictures is None:
             self._draw_stand_in(painter, side, figure, foot_x, foot_y, scale)
         else:
-            source = QRectF(figure.frame * FRAME, 0, FRAME, FRAME)
-            target = QRectF(foot_x, foot_y - FEET * scale, FRAME * scale, FRAME * scale)
-            painter.drawPixmap(target, pictures[0], source)
-            if figure.flash:  # part white: all white would melt into the slash, which is white
-                painter.setOpacity(fade * FLASH_WHITE)
-                painter.drawPixmap(target, pictures[1], source)
+            is_dk = len(pictures) >= 3 and pictures[2]
+            if is_dk:
+                draw_h = FRAME * 1.15 * scale
+                draw_w = draw_h
+                source = QRectF(figure.frame * _DK_CELL, 0, _DK_CELL, _DK_CELL)
+                feet_frac = _DK_FEET / _DK_CELL
+                target = QRectF(
+                    foot_x + FOOT_MIDDLE * scale - draw_w * 0.54,
+                    foot_y - draw_h * feet_frac,
+                    draw_w,
+                    draw_h,
+                )
+                was_smooth = painter.testRenderHint(QPainter.SmoothPixmapTransform)
+                painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
+                painter.drawPixmap(target, pictures[0], source)
+                if figure.flash:
+                    painter.setOpacity(fade * FLASH_WHITE)
+                    painter.drawPixmap(target, pictures[1], source)
+                painter.setRenderHint(QPainter.SmoothPixmapTransform, was_smooth)
+            else:
+                source = QRectF(figure.frame * FRAME, 0, FRAME, FRAME)
+                target = QRectF(foot_x, foot_y - FEET * scale, FRAME * scale, FRAME * scale)
+                painter.drawPixmap(target, pictures[0], source)
+                if figure.flash:  # part white: all white would melt into the slash, which is white
+                    painter.setOpacity(fade * FLASH_WHITE)
+                    painter.drawPixmap(target, pictures[1], source)
         if figure.dazed:
             self._draw_stars(painter, foot_x + FOOT_MIDDLE * scale, foot_y - 32 * scale, scale)
         painter.setOpacity(1.0)

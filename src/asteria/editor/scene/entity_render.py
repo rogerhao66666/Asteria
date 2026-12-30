@@ -59,8 +59,9 @@ def build_entity_sprite_draws(scene, camera, resolve_sprite_sheet):
             opacity=renderer.opacity,
             flip_x=renderer.flip_x,
         )
-        width = draw.width * transform.scale_x
-        height = draw.height * transform.scale_y
+        rs = float(getattr(sheet, "render_scale", 1.0))
+        width = draw.width * transform.scale_x * rs
+        height = draw.height * transform.scale_y * rs
         pivot_screen_x = draw.screen_x + draw.width * frame.pivot_x
         pivot_screen_y = draw.screen_y + draw.height * frame.pivot_y
         draw = replace(

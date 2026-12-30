@@ -163,15 +163,15 @@
       "keyframes": [
         {
           "duration": 0.25,
-          "frame_index": 51
+          "frame_index": 48
         },
         {
           "duration": 0.25,
-          "frame_index": 52
+          "frame_index": 49
         },
         {
           "duration": 0.25,
-          "frame_index": 53
+          "frame_index": 50
         }
       ],
       "loop": true
@@ -259,15 +259,15 @@
       "keyframes": [
         {
           "duration": 0.09,
-          "frame_index": 45
+          "frame_index": 42
         },
         {
           "duration": 0.09,
-          "frame_index": 46
+          "frame_index": 43
         },
         {
           "duration": 0.09,
-          "frame_index": 47
+          "frame_index": 44
         },
         {
           "duration": 0.09,
@@ -317,19 +317,19 @@
     "idle": {
       "keyframes": [
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 9
         },
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 10
         },
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 11
         },
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 10
         }
       ],
@@ -339,15 +339,15 @@
       "keyframes": [
         {
           "duration": 0.12,
-          "frame_index": 48
+          "frame_index": 45
         },
         {
           "duration": 0.12,
-          "frame_index": 49
+          "frame_index": 46
         },
         {
           "duration": 0.12,
-          "frame_index": 50
+          "frame_index": 47
         }
       ],
       "loop": false
@@ -387,15 +387,15 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 51
+          "frame_index": 48
         },
         {
           "duration": 0.12,
-          "frame_index": 52
+          "frame_index": 49
         },
         {
           "duration": 0.12,
-          "frame_index": 53
+          "frame_index": 50
         }
       ],
       "loop": false
@@ -424,11 +424,11 @@
       "keyframes": [
         {
           "duration": 0.11,
-          "frame_index": 53
+          "frame_index": 50
         },
         {
           "duration": 0.11,
-          "frame_index": 51
+          "frame_index": 48
         },
         {
           "duration": 0.11,
@@ -470,19 +470,19 @@
       "keyframes": [
         {
           "duration": 0.28,
-          "frame_index": 42
+          "frame_index": 39
         },
         {
           "duration": 0.28,
-          "frame_index": 43
+          "frame_index": 40
         },
         {
           "duration": 0.28,
-          "frame_index": 44
+          "frame_index": 41
         },
         {
           "duration": 0.28,
-          "frame_index": 43
+          "frame_index": 40
         }
       ],
       "loop": true
@@ -569,19 +569,19 @@
     "wait": {
       "keyframes": [
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 9
         },
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 10
         },
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 11
         },
         {
-          "duration": 0.16,
+          "duration": 0.22,
           "frame_index": 10
         }
       ],
@@ -590,19 +590,19 @@
     "walk": {
       "keyframes": [
         {
-          "duration": 0.13,
+          "duration": 0.14,
           "frame_index": 0
         },
         {
-          "duration": 0.13,
+          "duration": 0.14,
           "frame_index": 1
         },
         {
-          "duration": 0.13,
+          "duration": 0.14,
           "frame_index": 2
         },
         {
-          "duration": 0.13,
+          "duration": 0.14,
           "frame_index": 1
         }
       ],

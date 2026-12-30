@@ -2661,9 +2661,9 @@
               "evade": {
                 "frame_duration": 0.09,
                 "frames": [
-                  45,
-                  46,
-                  47,
+                  42,
+                  43,
+                  44,
                   9
                 ],
                 "loop": false
@@ -2684,36 +2684,36 @@
                   36,
                   37,
                   38,
-                  0
+                  9
                 ],
                 "loop": false
               },
               "idle": {
                 "frame_duration": 0.22,
                 "frames": [
-                  0,
-                  1,
-                  2,
-                  1
+                  9,
+                  10,
+                  11,
+                  10
                 ],
                 "loop": true
               },
               "item": {
                 "frame_duration": 0.11,
                 "frames": [
-                  48,
-                  49,
-                  50,
-                  0
+                  45,
+                  46,
+                  47,
+                  9
                 ],
                 "loop": false
               },
               "ko": {
                 "frame_duration": 0.14,
                 "frames": [
-                  51,
-                  52,
-                  53
+                  48,
+                  49,
+                  50
                 ],
                 "loop": false
               },
@@ -2723,17 +2723,17 @@
                   21,
                   22,
                   23,
-                  0
+                  9
                 ],
                 "loop": false
               },
               "revive": {
                 "frame_duration": 0.11,
                 "frames": [
-                  53,
-                  52,
+                  50,
+                  49,
                   24,
-                  0
+                  9
                 ],
                 "loop": false
               },
@@ -2748,16 +2748,16 @@
                   30,
                   31,
                   32,
-                  0
+                  9
                 ],
                 "loop": false
               },
               "sleep": {
                 "frame_duration": 0.28,
                 "frames": [
-                  42,
-                  43,
-                  44
+                  39,
+                  40,
+                  41
                 ],
                 "loop": true
               },
@@ -2781,7 +2781,7 @@
                   3,
                   4,
                   5,
-                  0
+                  9
                 ],
                 "loop": false
               },
@@ -2806,20 +2806,20 @@
               "wait": {
                 "frame_duration": 0.22,
                 "frames": [
-                  0,
-                  1,
-                  2,
-                  1
+                  9,
+                  10,
+                  11,
+                  10
                 ],
                 "loop": true
               },
               "walk": {
                 "frame_duration": 0.14,
                 "frames": [
-                  9,
-                  10,
-                  11,
-                  10
+                  0,
+                  1,
+                  2,
+                  1
                 ],
                 "loop": true
               }
