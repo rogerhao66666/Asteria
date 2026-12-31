@@ -1,0 +1,3 @@
+Asteria Anime Dragon Knight Pack
+License: CC0 1.0 Universal (Public Domain Dedication) / Project Original for Asteria.
+Free for use across all Asteria projects via File -> Import from Asset Library...
