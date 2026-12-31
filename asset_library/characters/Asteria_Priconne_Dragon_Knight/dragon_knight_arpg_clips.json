@@ -2488,7 +2488,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 0
+          "frame_index": 2
         }
       ],
       "loop": true
@@ -2509,7 +2509,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 28
+          "frame_index": 30
         }
       ],
       "loop": true
@@ -2530,7 +2530,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 196
+          "frame_index": 198
         }
       ],
       "loop": true
@@ -2551,7 +2551,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 56
+          "frame_index": 58
         }
       ],
       "loop": true
@@ -2572,7 +2572,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 168
+          "frame_index": 170
         }
       ],
       "loop": true
@@ -2593,7 +2593,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 112
+          "frame_index": 114
         }
       ],
       "loop": true
@@ -2614,7 +2614,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 84
+          "frame_index": 86
         }
       ],
       "loop": true
@@ -2635,7 +2635,7 @@
         },
         {
           "duration": 0.14,
-          "frame_index": 140
+          "frame_index": 142
         }
       ],
       "loop": true

@@ -88,7 +88,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 0
+          "frame_index": 2
         }
       ],
       "loop": true
@@ -109,7 +109,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 4
+          "frame_index": 6
         }
       ],
       "loop": true
@@ -130,7 +130,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 28
+          "frame_index": 30
         }
       ],
       "loop": true
@@ -151,7 +151,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 8
+          "frame_index": 10
         }
       ],
       "loop": true
@@ -172,7 +172,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 24
+          "frame_index": 26
         }
       ],
       "loop": true
@@ -193,7 +193,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 16
+          "frame_index": 18
         }
       ],
       "loop": true
@@ -214,7 +214,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 12
+          "frame_index": 14
         }
       ],
       "loop": true
@@ -235,7 +235,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 20
+          "frame_index": 22
         }
       ],
       "loop": true

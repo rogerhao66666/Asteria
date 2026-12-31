@@ -52,7 +52,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 0
+          "frame_index": 2
         }
       ],
       "loop": true
@@ -73,7 +73,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 4
+          "frame_index": 6
         }
       ],
       "loop": true
@@ -94,7 +94,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 8
+          "frame_index": 10
         }
       ],
       "loop": true
@@ -115,7 +115,7 @@
         },
         {
           "duration": 0.12,
-          "frame_index": 12
+          "frame_index": 14
         }
       ],
       "loop": true
