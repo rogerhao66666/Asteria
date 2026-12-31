@@ -202,7 +202,11 @@ class PicturePickerDialog(QDialog):
         self.browse_button = QPushButton("Browse…", self)
         self.browse_button.setToolTip(
             "A picture file from anywhere, copied into the project's characters folder"
-            + ("" if battle else " (a 3x4 walking sheet: down, left, right, up)")
+            + (
+                ""
+                if battle
+                else " (supports 3x4, 4x4, 5x4, 4x8, 5x8, ARPG, or companion _sheet.json)"
+            )
         )
         self.browse_button.clicked.connect(self.browse)
         self.folder_button = QPushButton("Open Pictures Folder", self)
@@ -260,15 +264,42 @@ class PicturePickerDialog(QDialog):
         self.ok_button.setEnabled(self.picked() is not None)
 
     def _file_icon(self, relative):
-        from asteria.editor.assets.picture_import import WALK_COLUMNS, WALK_ROWS, _project_dir
+        import json
 
-        pixmap = QPixmap(str(_project_dir(self.document) / relative))
+        from asteria.assets.kinds.character_visual import (
+            detect_walking_grid,
+            walking_preview_column,
+        )
+        from asteria.editor.assets.picture_import import _project_dir
+
+        full_path = _project_dir(self.document) / relative
+        pixmap = QPixmap(str(full_path))
         if pixmap.isNull():
             return QIcon()
-        w, h = pixmap.width(), pixmap.height()
-        if not self.battle and w % WALK_COLUMNS == 0 and h % WALK_ROWS == 0:
-            fw, fh = w // WALK_COLUMNS, h // WALK_ROWS
-            pixmap = pixmap.copy(fw, 0, fw, fh)  # standing, facing down
+        if not self.battle:
+            sidecar = full_path.with_name(f"{full_path.stem}_sheet.json")
+            cropped = False
+            if sidecar.is_file():
+                try:
+                    frames = json.loads(sidecar.read_text(encoding="utf-8")).get("frames") or ()
+                    if frames:
+                        f0 = frames[0]
+                        pixmap = pixmap.copy(
+                            int(f0["x"]), int(f0["y"]), int(f0["width"]), int(f0["height"])
+                        )
+                        cropped = True
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass
+            if not cropped:
+                w, h = pixmap.width(), pixmap.height()
+                try:
+                    cols, rws = detect_walking_grid(w, h)
+                except ValueError:
+                    cols, rws = 0, 0
+                if cols > 0 and rws > 0:
+                    fw, fh = w // cols, h // rws
+                    preview_col = walking_preview_column(cols)
+                    pixmap = pixmap.copy(preview_col * fw, 0, fw, fh)
         return QIcon(framed(pixmap, 48))
 
     def accept(self):

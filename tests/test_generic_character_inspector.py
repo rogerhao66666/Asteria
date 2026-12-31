@@ -17,6 +17,7 @@ SHEET = (
     / "reference_projects"
     / "complex_reference_rpg"
     / "playable_assets"
+    / "characters"
     / "player_field_sheet.png"
 )  # 3x4, 64x64 frames (CC0)
 

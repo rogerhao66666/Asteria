@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
-from asteria.assets.kinds.character_visual import CharacterVisualSet
+from asteria.assets.kinds.character_visual import CharacterVisualSet, walking_clip_specs
 from asteria.assets.scene_placement import character_cell_position
 from asteria.core import Entity, Transform
 from asteria.graphics import SpriteClip, SpriteKeyframe
@@ -34,20 +34,19 @@ class CreatedCharacter:
     assets: tuple[object, ...]
 
 
-def _directional_clips() -> AnimationClipSet:
-    clips = {}
-    for row, direction in enumerate(("down", "left", "right", "up")):
-        base = row * 3
-        clips[f"idle_{direction}"] = SpriteClip(
-            f"idle_{direction}", [SpriteKeyframe(base + 1, 0.4)], True
+def _directional_clips(columns: int = 3, rows: int = 4) -> AnimationClipSet:
+    specs = walking_clip_specs(columns, rows)
+    clips = {
+        name: SpriteClip(
+            name,
+            [
+                SpriteKeyframe(int(kf["frame_index"]), float(kf["duration"]))
+                for kf in spec["keyframes"]
+            ],
+            bool(spec.get("loop", True)),
         )
-        # MV's middle cell is the standing pose. Repeat it between the two
-        # alternating step poses so the loop matches the native 3-frame gait.
-        clips[f"walk_{direction}"] = SpriteClip(
-            f"walk_{direction}",
-            [SpriteKeyframe(base + pattern, 0.12) for pattern in (1, 2, 1, 0)],
-            True,
-        )
+        for name, spec in specs.items()
+    }
     return AnimationClipSet(clips)
 
 
@@ -83,7 +82,7 @@ class CreateCharacterCommand:
         clip_set_id = f"animation.{prefix}{key}"
         tags = ("playable",)
         actor = ActorDefinition(actor_id, display_name or key, tags=tags)
-        clip_set = _directional_clips()
+        clip_set = _directional_clips(*visual.grid)
         entity = Entity(display_name or key, entity_id=entity_id)
         x, y = character_cell_position(*self.cell, tuple(tile_size))
         entity.add_component(Transform(x, y))

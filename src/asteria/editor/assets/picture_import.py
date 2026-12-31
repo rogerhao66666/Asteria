@@ -33,7 +33,7 @@ _DIRECTIONS = ("down", "left", "right", "up")
 
 # RPG Maker-style standard asset folders under every project's playable_assets/.
 STANDARD_ASSET_FOLDERS = (
-    "characters",  # Map walking sprites (3x4 or 4x4: heroes, NPCs, field enemies)
+    "characters",  # Map walking sprites (3x4, 4x4, 5x4, 4x8, 5x8, or ARPG sheets)
     "sv_actors",  # Side-view battle actor sheets (9x6 or action strips)
     "enemies",  # Battle enemy & boss sprites
     "faces",  # Character portraits & face sheets (4x2 or individual)
@@ -53,7 +53,7 @@ RPG Maker-style standard asset layout / 採用類似 RPG Maker 的標準素材�
 
 | Folder | Purpose / 用途 | Format / 格式 |
 | --- | --- | --- |
-| `characters/` | Map walking sprites / 地圖行走圖 | 3×4 or 4×4 PNG |
+| `characters/` | Map walking sprites / 地圖行走圖 | 3×4 / 4×4 / 5×4 / 4×8 / 5×8 / ARPG PNG |
 | `sv_actors/` | Side-view battle heroes / 側視戰鬥我方角色 | 9×6 or strips PNG |
 | `enemies/` | Battle enemies & bosses / 戰鬥敵人與頭目 | Side-view or single PNG |
 | `faces/` | Portraits & expressions / 角色頭像與表情 | 4×2 or single PNG |
@@ -142,9 +142,21 @@ def _into_project(document, path, subfolder="", *, target_folder=CHARACTER_FOLDE
         pass
     folder = root / target_folder / subfolder if subfolder else root / target_folder
     folder.mkdir(parents=True, exist_ok=True)
+    known = _known_paths(document.project)
     stem, target, counter = _key(source.stem), None, 1
-    while target is None or target.exists():
-        target = folder / (f"{stem}.png" if counter == 1 else f"{stem}_{counter}.png")
+    while True:
+        cand_stem = stem if counter == 1 else f"{stem}_{counter}"
+        cand = folder / f"{cand_stem}.png"
+        rel = cand.relative_to(root).as_posix()
+        rel_stem = rel.rsplit(".", 1)[0]
+        if (
+            not cand.exists()
+            and rel not in known
+            and f"{rel_stem}_sheet.json" not in known
+            and f"{rel_stem}_clips.json" not in known
+        ):
+            target = cand
+            break
         counter += 1
     shutil.copyfile(source, target)
     return target, target.relative_to(root).as_posix()
@@ -161,23 +173,63 @@ def _write_json(path, data):
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def import_walking_picture(document, path, name=None):
-    """Make the 3x4 walking sheet at ``path`` a sprite sheet of the project (with its walking
-    animations); returns the sprite sheet's asset id. The caller resolves the project's
-    resources again so the editor draws it."""
+def import_walking_picture(document, path, name=None, *, columns=None, rows=None):
+    """Make a walking or ARPG character sheet at ``path`` a sprite sheet of the project (with
+    its animations); returns the sprite sheet's asset id.
+
+    If ``<stem>_sheet.json`` and ``<stem>_clips.json`` sit beside ``path``, those exact frame
+    rectangles and clips are imported (along with ``<stem>_normal.png`` if present). Otherwise
+    supports 3x4, 4x4, 5x4, 4x8, 5x8, 6x4, 25x4/28x4, 25x8/28x8, or explicit ``columns``/``rows``.
+    """
+    from asteria.assets.kinds.character_visual import detect_walking_grid, walking_clip_specs
 
     project = document.project
-    source = Path(path) if Path(path).is_absolute() else _project_dir(document) / path
+    root = _project_dir(document)
+    source = Path(path) if Path(path).is_absolute() else root / path
     if not source.is_file():
         raise PictureImportError(f"No such picture: {path}")
-    width, height = _image_size(source)
-    if width % WALK_COLUMNS or height % WALK_ROWS:
-        raise PictureImportError(
-            f"{source.name} is {width}x{height}: a walking sheet is 3 columns by 4 rows "
-            "of equal frames (down, left, right, up)"
-        )
+
+    sidecar_sheet = source.with_name(f"{source.stem}_sheet.json")
+    sidecar_clips = source.with_name(f"{source.stem}_clips.json")
+    use_sidecar = (
+        columns is None
+        and rows is None
+        and sidecar_sheet.is_file()
+        and sidecar_clips.is_file()
+    )
+
+    if use_sidecar:
+        sheet_payload = json.loads(sidecar_sheet.read_text(encoding="utf-8"))
+        clips_payload = json.loads(sidecar_clips.read_text(encoding="utf-8"))
+    else:
+        width, height = _image_size(source)
+        try:
+            cols, rws = detect_walking_grid(width, height, columns=columns, rows=rows)
+        except ValueError as exc:
+            raise PictureImportError(f"{source.name}: {exc}") from exc
+        frame_w, frame_h = width // cols, height // rws
+        frames = [
+            {
+                "x": column * frame_w,
+                "y": row * frame_h,
+                "width": frame_w,
+                "height": frame_h,
+                "pivot_x": 0.5,
+                "pivot_y": 1.0,
+            }
+            for row in range(rws)
+            for column in range(cols)
+        ]
+        sheet_payload = {"frames": frames}
+        clips_payload = {"clips": walking_clip_specs(cols, rws)}
+
     absolute, relative = _into_project(document, source)
-    frame_w, frame_h = width // WALK_COLUMNS, height // WALK_ROWS
+    # Copy companion normal map when importing from outside the project folder.
+    sidecar_normal = source.with_name(f"{source.stem}_normal.png")
+    target_normal = absolute.with_name(f"{absolute.stem}_normal.png")
+    if sidecar_normal.is_file() and sidecar_normal.resolve() != target_normal.resolve():
+        shutil.copyfile(sidecar_normal, target_normal)
+
     label = str(name or absolute.stem.replace("_", " ").title())
     meta = {"category": "characters", "license": "the author's own"}
     texture = AssetRecord.create(
@@ -198,32 +250,10 @@ def import_walking_picture(document, path, name=None):
         importer="editor_picture",
         metadata=meta,
     )
-    frames = [
-        {
-            "x": column * frame_w,
-            "y": row * frame_h,
-            "width": frame_w,
-            "height": frame_h,
-            "pivot_x": 0.5,
-            "pivot_y": 1.0,
-        }
-        for row in range(WALK_ROWS)
-        for column in range(WALK_COLUMNS)
-    ]
-    animations = {}
-    for row, direction in enumerate(_DIRECTIONS):
-        base = row * WALK_COLUMNS
-        animations[f"idle_{direction}"] = {
-            "keyframes": [{"frame_index": base + 1, "duration": 0.4}],
-            "loop": True,
-        }
-        animations[f"walk_{direction}"] = {  # the middle cell stands between the two steps
-            "keyframes": [{"frame_index": base + i, "duration": 0.12} for i in (1, 2, 1, 0)],
-            "loop": True,
-        }
-    root = _project_dir(document)
-    _write_json(root / sheet.source_path, {"frames": frames, "texture_asset_id": texture.id})
-    _write_json(root / clips.source_path, {"clips": animations})
+    sheet_payload = dict(sheet_payload)
+    sheet_payload["texture_asset_id"] = texture.id
+    _write_json(root / sheet.source_path, sheet_payload)
+    _write_json(root / clips.source_path, clips_payload)
     for record in (texture, sheet, clips):
         project.assets.add(record)
     return sheet.id

@@ -234,3 +234,84 @@ def test_a_fighter_chooses_from_every_character_and_a_map_one_becomes_a_battle_s
     finally:
         document.mark_saved()
         _close(window)
+
+
+def test_universal_walking_sheet_layouts_and_sidecar_import(monkeypatch, tmp_path):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from asteria.assets.kinds.character_visual import CharacterVisualSet
+    from asteria.core import Scene
+    from asteria.editor.assets.picture_import import import_walking_picture
+    from asteria.editor.records.sprite_sheet_picker import resolve_pictures
+    from asteria.editor.scene.create_character import CreateCharacterCommand
+    from asteria.project import Project
+
+    app = QApplication.instance() or QApplication([])
+    project_dir = tmp_path / "demo"
+    shutil.copytree(DEMO, project_dir, ignore=shutil.ignore_patterns("__pycache__"))
+    window = _window(project_dir / "project.asteria.json")
+    try:
+        document = window.document
+
+        # Bare PNG auto-detection for 5x4, 5x8, 4x4, 4x8, 28x8 and explicit custom grid.
+        sheet_5x4 = import_walking_picture(
+            document, _walking_sheet(tmp_path / "hero_5x4.png", (480, 384))
+        )
+        sheet_5x8 = import_walking_picture(
+            document, _walking_sheet(tmp_path / "hero_5x8.png", (480, 768))
+        )
+        sheet_4x4 = import_walking_picture(
+            document, _walking_sheet(tmp_path / "hero_4x4.png", (384, 384))
+        )
+        sheet_custom = import_walking_picture(
+            document,
+            _walking_sheet(tmp_path / "hero_custom.png", (350, 200)),
+            columns=7,
+            rows=4,
+        )
+        # Companion sidecar JSON + normal map import using real Priconne 5x4 & 28x8 assets.
+        priconne_dir = (
+            Path(__file__).resolve().parents[1]
+            / "asset_library"
+            / "characters"
+            / "Asteria_Priconne_Dragon_Knight"
+        )
+        sheet_pc_5x4 = import_walking_picture(document, priconne_dir / "dragon_knight_field.png")
+        sheet_pc_arpg = import_walking_picture(document, priconne_dir / "dragon_knight_arpg.png")
+        resolve_pictures(document, window)
+
+        assert len(document.asset_views.sprite_sheet(sheet_5x4).frames) == 20
+        assert len(document.asset_views.sprite_sheet(sheet_5x8).frames) == 40
+        assert len(document.asset_views.sprite_sheet(sheet_4x4).frames) == 16
+        assert len(document.asset_views.sprite_sheet(sheet_custom).frames) == 28
+        assert len(document.asset_views.sprite_sheet(sheet_pc_5x4).frames) == 20
+        assert len(document.asset_views.sprite_sheet(sheet_pc_arpg).frames) == 224
+        pc_tex_id = str(document.asset_views.sprite_sheet(sheet_pc_5x4).texture.asset_id)
+        pc_tex_path = project_dir / document.project.assets.get(pc_tex_id).source_path
+        assert pc_tex_path.with_name(f"{pc_tex_path.stem}_normal.png").is_file()
+
+        # Verify CharacterVisualSet + CreateCharacterCommand build exact 5x4 and 5x8 clips.
+        visual_5x4 = CharacterVisualSet.from_walking_sheet(
+            priconne_dir / "dragon_knight_field.png", key="pc_knight_4"
+        )
+        assert visual_5x4.grid == (5, 4) and visual_5x4.frame_size == (96, 96)
+        visual_5x8 = CharacterVisualSet.from_walking_sheet(
+            priconne_dir / "dragon_knight_field_8dir.png", key="pc_knight_8"
+        )
+        assert visual_5x8.grid == (5, 8) and visual_5x8.frame_size == (96, 96)
+
+        proj = Project("Test")
+        scene = proj.add_scene(Scene("Map"))
+        cmd = CreateCharacterCommand(visual_5x8, proj, scene, (1, 1), display_name="Dragon Knight")
+        created = cmd.execute()
+        walk_down_frames = [k.frame_index for k in created.clip_set.clips["walk_down"].keyframes]
+        assert walk_down_frames == [1, 2, 3, 4]
+        assert [k.frame_index for k in created.clip_set.clips["idle_down"].keyframes] == [0]
+        assert "walk_down_left" in created.clip_set.clips
+        assert "walk_up_right" in created.clip_set.clips
+        app.processEvents()
+    finally:
+        document.mark_saved()
+        _close(window)
+
