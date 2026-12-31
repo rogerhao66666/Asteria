@@ -49,10 +49,10 @@ def test_starter_template_8way_walk_and_diagonal_idle_and_actions(starter_runtim
     tv.follow(0.0)
     rt.step(1 / 60.0, events=[])
 
-    # Walk straight right -> walk_right, immediate stride frame (col 1 of row 6 = 6*25 + 1 = 151)
+    # Walk straight right -> walk_right, immediate stride frame (col 1 of row 6 = 6*28 + 1 = 169)
     rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_d)])
     assert state.clip == "walk_right"
-    assert state.frame() == 151
+    assert state.frame() == 169
 
     # Add S (down) while holding D -> true diagonal movement & walk_down_right clip!
     rt.step(1 / 60.0, events=[_key(pg, pg.KEYDOWN, pg.K_s)])
@@ -144,12 +144,25 @@ def test_arpg_demo_black_dragon_sheet_has_8dir_render_scale():
     import json
 
     sheet = load_sprite_sheet(ARPG / "playable_assets/characters/hero_sheet.json")
-    assert len(sheet.frames) == 200
+    assert len(sheet.frames) == 224
     assert sheet.smooth is True
     assert sheet.render_scale == pytest.approx(0.44)
     clips = json.loads((ARPG / "playable_assets/characters/hero_clips.json").read_text())["clips"]
-    prefixes = ("idle", "walk", "attack", "attack3", "jump", "hurt", "stagger", "dodge", "cast")
+    prefixes = (
+        "idle",
+        "walk",
+        "attack",
+        "attack3",
+        "jump",
+        "hurt",
+        "stagger",
+        "dodge",
+        "cast",
+        "transform",
+        "skill",
+    )
     for prefix in prefixes:
         assert f"{prefix}_down" in clips
         assert f"{prefix}_up_left" in clips
+    assert [kf["frame_index"] for kf in clips["walk_down"]["keyframes"]] == [1, 2, 3, 0]
     assert "attack2_down" not in clips
