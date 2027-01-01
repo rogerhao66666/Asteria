@@ -56,8 +56,8 @@
     },
     {
       "name": "cape",
-      "x": 6,
-      "y": 108,
+      "x": 593,
+      "y": 6,
       "width": 77,
       "height": 68,
       "pivot_x": 38.5,
@@ -65,7 +65,7 @@
     },
     {
       "name": "sword",
-      "x": 89,
+      "x": 6,
       "y": 108,
       "width": 92,
       "height": 41,
@@ -74,7 +74,7 @@
     },
     {
       "name": "arm_near",
-      "x": 187,
+      "x": 104,
       "y": 108,
       "width": 28,
       "height": 48,
@@ -83,7 +83,7 @@
     },
     {
       "name": "arm_far",
-      "x": 221,
+      "x": 138,
       "y": 108,
       "width": 22,
       "height": 46,
@@ -92,7 +92,7 @@
     },
     {
       "name": "leg_near",
-      "x": 249,
+      "x": 166,
       "y": 108,
       "width": 18,
       "height": 42,
@@ -101,7 +101,7 @@
     },
     {
       "name": "leg_far",
-      "x": 273,
+      "x": 190,
       "y": 108,
       "width": 18,
       "height": 42,
@@ -110,7 +110,7 @@
     },
     {
       "name": "tasset_near",
-      "x": 297,
+      "x": 214,
       "y": 108,
       "width": 20,
       "height": 22,
@@ -119,7 +119,7 @@
     },
     {
       "name": "tasset_far",
-      "x": 323,
+      "x": 240,
       "y": 108,
       "width": 20,
       "height": 22,
@@ -128,7 +128,7 @@
     },
     {
       "name": "empty",
-      "x": 349,
+      "x": 266,
       "y": 108,
       "width": 8,
       "height": 8,
@@ -136,40 +136,49 @@
       "pivot_y": 4.0
     },
     {
-      "name": "vfx_slash",
-      "x": 363,
+      "name": "vfx_slash_a",
+      "x": 280,
       "y": 108,
-      "width": 112,
-      "height": 168,
-      "pivot_x": 56.0,
-      "pivot_y": 84.0
+      "width": 176,
+      "height": 176,
+      "pivot_x": 88.0,
+      "pivot_y": 88.0
     },
     {
       "name": "vfx_guard",
-      "x": 481,
+      "x": 462,
       "y": 108,
-      "width": 72,
+      "width": 96,
       "height": 112,
-      "pivot_x": 36.0,
+      "pivot_x": 48.0,
       "pivot_y": 56.0
     },
     {
       "name": "vfx_spark",
-      "x": 6,
-      "y": 282,
-      "width": 88,
-      "height": 56,
-      "pivot_x": 44.0,
-      "pivot_y": 38.08
+      "x": 564,
+      "y": 108,
+      "width": 104,
+      "height": 64,
+      "pivot_x": 52.0,
+      "pivot_y": 46.08
     },
     {
       "name": "vfx_zzz",
-      "x": 100,
-      "y": 282,
-      "width": 42,
-      "height": 38,
-      "pivot_x": 21.0,
-      "pivot_y": 19.0
+      "x": 674,
+      "y": 108,
+      "width": 48,
+      "height": 42,
+      "pivot_x": 24.0,
+      "pivot_y": 21.0
+    },
+    {
+      "name": "vfx_slash_b",
+      "x": 6,
+      "y": 290,
+      "width": 176,
+      "height": 176,
+      "pivot_x": 88.0,
+      "pivot_y": 88.0
     }
   ],
   "scaling": "smooth",

@@ -129,89 +129,237 @@ def scale_to_width(im: Image.Image, target_w: float) -> Image.Image:
     return im.resize((max(1, int(round(im.width * sc))), max(1, int(round(im.height * sc)))), Image.LANCZOS)
 
 
-def make_slash_arc_vfx() -> Image.Image:
-    """Crisp anime red-white crescent slash arc sweeping from upper-left down-left (unclipped)."""
-    w, h = 112, 168
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    cx, cy = 114, 84
-    outer_pts = []
-    inner_pts = []
-    for i in range(41):
-        u = i / 40.0
-        ang = math.radians(126 + u * 108)  # bottom-left -> mid-left -> top-left
-        thick = math.sin(u * math.pi) ** 0.78 * 20.0
-        ro = 92.0
-        ri = ro - thick
-        outer_pts.append((cx + math.cos(ang) * ro, cy + math.sin(ang) * ro))
-        inner_pts.append((cx + math.cos(ang) * ri, cy + math.sin(ang) * ri))
-    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).polygon(outer_pts + inner_pts[::-1], fill=(255, 78, 66, 200))
-    glow = glow.filter(ImageFilter.GaussianBlur(3.0))
-    im.alpha_composite(glow)
-    d.polygon(outer_pts + inner_pts[::-1], fill=(255, 110, 92, 235))
-    core_o, core_i = [], []
-    for i in range(41):
-        u = i / 40.0
-        ang = math.radians(130 + u * 100)
-        thick = math.sin(u * math.pi) ** 0.85 * 9.5
-        ro = 88.0
-        core_o.append((cx + math.cos(ang) * ro, cy + math.sin(ang) * ro))
-        core_i.append((cx + math.cos(ang) * (ro - thick), cy + math.sin(ang) * (ro - thick)))
-    d.polygon(core_o + core_i[::-1], fill=(255, 250, 245, 255))
-    return im
+def _draw_tapered_ribbon(
+    draw: ImageDraw.ImageDraw,
+    pts: list[tuple[float, float]],
+    normals: list[tuple[float, float]],
+    widths_out: list[float],
+    widths_in: list[float],
+    color: tuple[int, int, int, int],
+) -> None:
+    outer = [(p[0] + n[0] * wo, p[1] + n[1] * wo) for p, n, wo in zip(pts, normals, widths_out)]
+    inner = [(p[0] - n[0] * wi, p[1] - n[1] * wi) for p, n, wi in zip(pts, normals, widths_in)]
+    draw.polygon(outer + inner[::-1], fill=color)
+
+
+def _bezier_curve(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    n: int = 48,
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    pts, norms = [], []
+    for i in range(n + 1):
+        u = i / float(n)
+        omt = 1.0 - u
+        x = omt * omt * p0[0] + 2.0 * omt * u * p1[0] + u * u * p2[0]
+        y = omt * omt * p0[1] + 2.0 * omt * u * p1[1] + u * u * p2[1]
+        dx = 2.0 * omt * (p1[0] - p0[0]) + 2.0 * u * (p2[0] - p1[0])
+        dy = 2.0 * omt * (p1[1] - p0[1]) + 2.0 * u * (p2[1] - p1[1])
+        ln = math.hypot(dx, dy) or 1.0
+        pts.append((x, y))
+        # Outward normal pointing left-down for upper-left -> lower-right curve
+        norms.append((-dy / ln, dx / ln))
+    return pts, norms
+
+
+def _make_slash_ribbon(phase: str = "peak") -> Image.Image:
+    """Supersampled (2x) anime dragon-crimson diagonal slash ribbon (upper-left -> lower-right)."""
+    S = 2
+    W, H = 176 * S, 176 * S
+    base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # Main sweeping curve: starts HIGH upper-left, bows boldly out-left, slashes diagonally down-right!
+    p0 = (56 * S, 20 * S)
+    p1 = (16 * S, 86 * S)
+    p2 = (146 * S, 152 * S)
+    pts, norms = _bezier_curve(p0, p1, p2, 56)
+    n = len(pts)
+
+    if phase == "peak":
+        w_aura_o = [math.sin((i / (n - 1)) * math.pi) ** 0.72 * 18.0 * S for i in range(n)]
+        w_aura_i = [math.sin((i / (n - 1)) * math.pi) ** 0.85 * 14.0 * S for i in range(n)]
+        w_mid_o = [math.sin((i / (n - 1)) * math.pi) ** 0.68 * 12.0 * S * (0.45 + 0.55 * (i / (n - 1))) for i in range(n)]
+        w_mid_i = [math.sin((i / (n - 1)) * math.pi) ** 1.05 * 7.5 * S for i in range(n)]
+        w_core_o = [math.sin((i / (n - 1)) * math.pi) ** 0.80 * 5.2 * S for i in range(n)]
+        w_core_i = [math.sin((i / (n - 1)) * math.pi) ** 1.20 * 2.2 * S for i in range(n)]
+        alpha_mult = 1.0
+    else:
+        # Dissipating wispy follow-through trail!
+        w_aura_o = [math.sin((i / (n - 1)) * math.pi) ** 0.90 * 11.0 * S for i in range(n)]
+        w_aura_i = [math.sin((i / (n - 1)) * math.pi) ** 1.10 * 7.0 * S for i in range(n)]
+        w_mid_o = [math.sin((i / (n - 1)) * math.pi) ** 0.85 * 6.5 * S for i in range(n)]
+        w_mid_i = [math.sin((i / (n - 1)) * math.pi) ** 1.25 * 3.0 * S for i in range(n)]
+        w_core_o = [math.sin((i / (n - 1)) * math.pi) ** 1.00 * 2.6 * S for i in range(n)]
+        w_core_i = [math.sin((i / (n - 1)) * math.pi) ** 1.35 * 1.0 * S for i in range(n)]
+        alpha_mult = 0.65
+
+    # Soft dragon-crimson glow halo
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    _draw_tapered_ribbon(gd, pts, norms, w_aura_o, w_aura_i, (255, 55, 42, int(190 * alpha_mult)))
+    glow = glow.filter(ImageFilter.GaussianBlur(5.5 * S))
+    base.alpha_composite(glow)
+
+    # Secondary warm orange-red speed streak slightly inside the main curve
+    inner_pts = [(p[0] - nr[0] * 7.5 * S, p[1] - nr[1] * 7.5 * S) for p, nr in zip(pts, norms)]
+    streak = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(streak)
+    sw_o = [math.sin((i / (n - 1)) * math.pi) ** 1.2 * 2.4 * S for i in range(n)]
+    sw_i = [math.sin((i / (n - 1)) * math.pi) ** 1.4 * 1.0 * S for i in range(n)]
+    _draw_tapered_ribbon(sd, inner_pts[4:-4], norms[4:-4], sw_o[4:-4], sw_i[4:-4], (255, 165, 95, int(210 * alpha_mult)))
+    streak = streak.filter(ImageFilter.GaussianBlur(1.2 * S))
+    base.alpha_composite(streak)
+
+    # Crisp painted vermilion body
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(body)
+    _draw_tapered_ribbon(bd, pts, norms, w_mid_o, w_mid_i, (255, 92, 68, int(235 * alpha_mult)))
+    # Hot gold-white leading edge
+    _draw_tapered_ribbon(bd, pts, norms, w_core_o, w_core_i, (255, 246, 232, int(255 * alpha_mult)))
+    base.alpha_composite(body)
+
+    # Crisp floating embers/sparks peeling off the diagonal slash trail
+    ember = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ed = ImageDraw.Draw(ember)
+    spark_specs = [
+        (0.18, 12, 3.2), (0.34, 18, 4.0), (0.50, -14, 3.0),
+        (0.64, 16, 4.4), (0.76, -11, 2.8), (0.86, 10, 3.4),
+        (0.42, 24, 2.4), (0.70, 22, 2.8),
+    ]
+    for u, off, rad in spark_specs:
+        idx = int(u * (n - 1))
+        ex = pts[idx][0] + norms[idx][0] * off * S
+        ey = pts[idx][1] + norms[idx][1] * off * S
+        tx, ty = -norms[idx][1], norms[idx][0]
+        r = rad * S * (1.2 if phase == "peak" else 0.9)
+        poly = [
+            (ex + tx * r * 2.1, ey + ty * r * 2.1),
+            (ex + norms[idx][0] * r * 0.6, ey + norms[idx][1] * r * 0.6),
+            (ex - tx * r * 1.4, ey - ty * r * 1.4),
+            (ex - norms[idx][0] * r * 0.6, ey - norms[idx][1] * r * 0.6),
+        ]
+        ed.polygon(poly, fill=(255, 220, 145, int(245 * alpha_mult)))
+    ember_glow = ember.filter(ImageFilter.GaussianBlur(1.8 * S))
+    base.alpha_composite(ember_glow)
+    base.alpha_composite(ember)
+    return base.resize((W // S, H // S), Image.LANCZOS)
 
 
 def make_guard_glow_vfx() -> Image.Image:
-    """Translucent golden curved shield crescent in front of dragon knight during guard (unclipped)."""
-    w, h = 72, 112
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    cx, cy = 84, 56
-    pts_o, pts_i = [], []
-    for i in range(31):
-        u = i / 30.0
-        ang = math.radians(134 + u * 92)
-        th = math.sin(u * math.pi) ** 0.7 * 12.0
-        pts_o.append((cx + math.cos(ang) * 62, cy + math.sin(ang) * 62))
-        pts_i.append((cx + math.cos(ang) * (62 - th), cy + math.sin(ang) * (62 - th)))
-    ImageDraw.Draw(glow).polygon(pts_o + pts_i[::-1], fill=(255, 210, 100, 185))
-    glow = glow.filter(ImageFilter.GaussianBlur(3.0))
+    """Supersampled (2x) translucent golden curved energy barrier + crisp cross-flash glint."""
+    S = 2
+    W, H = 96 * S, 112 * S
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    p0 = (62 * S, 18 * S)
+    p1 = (24 * S, 56 * S)
+    p2 = (66 * S, 96 * S)
+    pts, norms = _bezier_curve(p0, p1, p2, 40)
+    n = len(pts)
+
+    # Wide soft amber barrier field
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    wo = [math.sin((i / (n - 1)) * math.pi) ** 0.7 * 13.0 * S for i in range(n)]
+    wi = [math.sin((i / (n - 1)) * math.pi) ** 0.7 * 7.0 * S for i in range(n)]
+    _draw_tapered_ribbon(gd, pts, norms, wo, wi, (255, 195, 70, 165))
+    glow = glow.filter(ImageFilter.GaussianBlur(5.0 * S))
     im.alpha_composite(glow)
-    ImageDraw.Draw(im).polygon(pts_o + pts_i[::-1], fill=(255, 248, 210, 225))
-    return im
+
+    # Crisp golden outer rim arc + faint inner rune arc
+    rim = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(rim)
+    ro = [math.sin((i / (n - 1)) * math.pi) ** 0.75 * 4.2 * S for i in range(n)]
+    ri = [math.sin((i / (n - 1)) * math.pi) ** 0.9 * 1.8 * S for i in range(n)]
+    _draw_tapered_ribbon(rd, pts, norms, ro, ri, (255, 245, 195, 235))
+    in_pts = [(p[0] - nr[0] * 10 * S, p[1] - nr[1] * 10 * S) for p, nr in zip(pts, norms)]
+    io_w = [math.sin((i / (n - 1)) * math.pi) * 1.8 * S for i in range(n)]
+    _draw_tapered_ribbon(rd, in_pts[6:-6], norms[6:-6], io_w[6:-6], io_w[6:-6], (255, 215, 110, 150))
+    im.alpha_composite(rim)
+
+    # 4-point starburst glint right at the center of the barrier arc!
+    gx, gy = pts[n // 2]
+    star = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(star)
+    r_big, r_sm, r_th = 22 * S, 13 * S, 2.8 * S
+    for ang_deg, rlen in [(0, r_big), (90, r_big * 0.9), (45, r_sm), (135, r_sm)]:
+        a = math.radians(ang_deg)
+        dx, dy = math.cos(a), math.sin(a)
+        nx, ny = -dy, dx
+        sd.polygon([
+            (gx + dx * rlen, gy + dy * rlen),
+            (gx + nx * r_th, gy + ny * r_th),
+            (gx - dx * rlen, gy - dy * rlen),
+            (gx - nx * r_th, gy - ny * r_th),
+        ], fill=(255, 252, 230, 245))
+    sd.ellipse([gx - 5 * S, gy - 5 * S, gx + 5 * S, gy + 5 * S], fill=(255, 255, 255, 255))
+    sg = star.filter(ImageFilter.GaussianBlur(2.2 * S))
+    im.alpha_composite(sg)
+    im.alpha_composite(star)
+    return im.resize((W // S, H // S), Image.LANCZOS)
 
 
 def make_impact_spark_vfx() -> Image.Image:
-    """Golden-orange ground landing spark burst for jump_slash."""
-    w, h = 88, 56
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    cx, cy = 44, 38
-    rays = []
-    for i in range(18):
-        ang = i * (math.pi * 2 / 18)
-        is_tip = (i % 2 == 0)
-        rad = (40 if is_tip else 11) * (0.45 if math.sin(ang) > 0.25 else 1.0)
-        rays.append((cx + math.cos(ang) * rad, cy + math.sin(ang) * rad * 0.72))
-    ImageDraw.Draw(glow).polygon(rays, fill=(255, 115, 30, 220))
-    glow = glow.filter(ImageFilter.GaussianBlur(2.4))
-    im.alpha_composite(glow)
-    ImageDraw.Draw(im).polygon(rays, fill=(255, 215, 95, 240))
-    ImageDraw.Draw(im).ellipse([cx - 8, cy - 5, cx + 8, cy + 5], fill=(255, 255, 235, 255))
-    return im
+    """Supersampled (2x) anime ground shockwave ring + tapered directional fiery sparks."""
+    S = 2
+    W, H = 104 * S, 64 * S
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    cx, cy = 52 * S, 46 * S
+
+    # Soft horizontal ground shockwave ellipse + warm dust glow
+    ring = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(ring)
+    rd.ellipse([cx - 38 * S, cy - 11 * S, cx + 38 * S, cy + 11 * S], outline=(255, 195, 120, 210), width=3 * S)
+    rd.ellipse([cx - 26 * S, cy - 7 * S, cx + 26 * S, cy + 7 * S], fill=(255, 150, 55, 130))
+    ring_glow = ring.filter(ImageFilter.GaussianBlur(3.2 * S))
+    im.alpha_composite(ring_glow)
+    im.alpha_composite(ring)
+
+    # Crisp tapered directional burst streaks fanning upward from the impact point
+    sparks = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sparks)
+    streak_specs = [
+        (195, 42, 3.6), (218, 30, 2.8), (242, 36, 3.2),
+        (268, 22, 2.4), (296, 34, 3.0), (322, 40, 3.5), (344, 28, 2.4),
+    ]
+    for deg, ln, half_w in streak_specs:
+        a = math.radians(deg)
+        dx, dy = math.cos(a), math.sin(a)
+        nx, ny = -dy, dx
+        poly = [
+            (cx + dx * 6 * S + nx * half_w * S, cy + dy * 6 * S + ny * half_w * S),
+            (cx + dx * ln * S, cy + dy * ln * S),
+            (cx + dx * 6 * S - nx * half_w * S, cy + dy * 6 * S - ny * half_w * S),
+        ]
+        sd.polygon(poly, fill=(255, 165, 62, 235))
+        core = [
+            (cx + dx * 5 * S + nx * half_w * 0.48 * S, cy + dy * 5 * S + ny * half_w * 0.48 * S),
+            (cx + dx * ln * 0.82 * S, cy + dy * ln * 0.82 * S),
+            (cx + dx * 5 * S - nx * half_w * 0.48 * S, cy + dy * 5 * S - ny * half_w * 0.48 * S),
+        ]
+        sd.polygon(core, fill=(255, 250, 225, 255))
+    sd.ellipse([cx - 12 * S, cy - 5 * S, cx + 12 * S, cy + 5 * S], fill=(255, 255, 240, 255))
+    sg = sparks.filter(ImageFilter.GaussianBlur(2.0 * S))
+    im.alpha_composite(sg)
+    im.alpha_composite(sparks)
+    return im.resize((W // S, H // S), Image.LANCZOS)
 
 
 def make_zzz_vfx() -> Image.Image:
-    """Cute stylized Zzz glyphs for sleep animation."""
-    im = Image.new("RGBA", (42, 38), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    for (x, y, sz) in [(6, 20, 9), (16, 11, 11), (27, 2, 13)]:
-        # Dark outline
-        for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-            d.line([(x+dx, y+dy), (x+sz+dx, y+dy), (x+dx, y+sz+dy), (x+sz+dx, y+sz+dy)], fill=(35, 45, 70, 230), width=2)
-        d.line([(x, y), (x+sz, y), (x, y+sz), (x+sz, y+sz)], fill=(195, 225, 255, 255), width=2)
-    return im
+    """Supersampled (4x) smooth rounded pastel-blue Zzz glyphs with soft halo outline."""
+    S = 4
+    W, H = 48 * S, 42 * S
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    outline = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fill = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od, fd = ImageDraw.Draw(outline), ImageDraw.Draw(fill)
+    for (x, y, sz) in [(6, 22, 9), (18, 12, 11), (31, 2, 13)]:
+        pts = [(x * S, y * S), ((x + sz) * S, y * S), (x * S, (y + sz) * S), ((x + sz) * S, (y + sz) * S)]
+        od.line(pts, fill=(32, 48, 82, 235), width=int(4.2 * S), joint="curve")
+        fd.line(pts, fill=(195, 232, 255, 255), width=int(2.1 * S), joint="curve")
+    outline = outline.filter(ImageFilter.GaussianBlur(0.8 * S))
+    im.alpha_composite(outline)
+    im.alpha_composite(fill)
+    return im.resize((W // S, H // S), Image.LANCZOS)
 
 
 def build_parts() -> tuple[list[dict], Image.Image]:
@@ -238,7 +386,8 @@ def build_parts() -> tuple[list[dict], Image.Image]:
     tasset_far = tint_depth(tasset_near.copy(), 0.78)
 
     empty = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
-    vfx_slash = make_slash_arc_vfx()
+    vfx_slash_a = _make_slash_ribbon("peak")
+    vfx_slash_b = _make_slash_ribbon("trail")
     vfx_guard = make_guard_glow_vfx()
     vfx_spark = make_impact_spark_vfx()
     vfx_zzz = make_zzz_vfx()
@@ -259,13 +408,14 @@ def build_parts() -> tuple[list[dict], Image.Image]:
         (12, "tasset_near", tasset_near, 0.50, 0.15),
         (13, "tasset_far", tasset_far, 0.50, 0.15),
         (14, "empty", empty, 0.50, 0.50),
-        (15, "vfx_slash", vfx_slash, 0.50, 0.50),
+        (15, "vfx_slash_a", vfx_slash_a, 0.50, 0.50),
         (16, "vfx_guard", vfx_guard, 0.50, 0.50),
-        (17, "vfx_spark", vfx_spark, 0.50, 0.68),
+        (17, "vfx_spark", vfx_spark, 0.50, 0.72),
         (18, "vfx_zzz", vfx_zzz, 0.50, 0.50),
+        (19, "vfx_slash_b", vfx_slash_b, 0.50, 0.50),
     ]
 
-    atlas_w, pad = 640, 6
+    atlas_w, pad = 768, 6
     cx, cy, row_h = pad, pad, 0
     frames, placed = [], []
     for _fi, name, im, pxf, pyf in raw_specs:
@@ -289,6 +439,7 @@ def build_skeleton() -> Skeleton:
     # Origin (0,0) = ground center between feet. Facing LEFT.
     # Screen Y-down: +deg = CW (downward limb rotates LEFT/FORWARD!), -deg = CCW (downward limb rotates RIGHT/BACK!).
     # Note sword image points LEFT natively (0 deg = tip left, +90 deg = tip UP, -90 deg = tip DOWN!).
+    # BOTH shoulders are permanently LOCKED to their armor sockets (ZERO x/y drift in ANY clip!).
     bones = (
         Bone("root", "", x=0.0, y=0.0, rotation=0.0),
         Bone("pelvis", "root", x=0.0, y=-38.0, rotation=0.0),
@@ -302,11 +453,12 @@ def build_skeleton() -> Skeleton:
         Bone("neck", "torso", x=0.0, y=-36.0, rotation=0.0, length=8.0),
         Bone("head", "neck", x=0.0, y=-1.0, rotation=0.0, length=80.0),
         Bone("arm_near", "torso", x=10.0, y=-30.0, rotation=-12.0, length=30.0),
-        Bone("sword", "arm_near", x=3.2, y=29.6, rotation=-16.0, length=74.0),
+        # Exact measured gauntlet fist center on arm_near relative to shoulder pivot (0.0 px gap!).
+        Bone("sword", "arm_near", x=3.11, y=31.31, rotation=-16.0, length=74.0),
         # Base (0,0) so clip tracks specify exact coordinates relative to root (feet center).
         Bone("vfx", "root", x=0.0, y=0.0, rotation=0.0),
-        Bone("vfx_ground", "root", x=-46.0, y=-4.0, rotation=0.0),
-        Bone("vfx_zzz", "head", x=28.0, y=-76.0, rotation=0.0),
+        Bone("vfx_ground", "root", x=-42.0, y=-4.0, rotation=0.0),
+        Bone("vfx_zzz", "head", x=36.0, y=-84.0, rotation=0.0),
     )
 
     sid = "dragon_knight_parts"
@@ -344,7 +496,7 @@ def build_skeleton() -> Skeleton:
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 2. WALK: matches original SV row 0 (sword down-left above ground, alternating legs + swinging hip tassets + pumping far arm!)
+        # 2. WALK: alternating legs + swinging hip tassets + pumping far arm, pinned shoulders!
         "walk": SkeletonClip(
             "walk", 0.64, loop=True,
             tracks={
@@ -362,108 +514,102 @@ def build_skeleton() -> Skeleton:
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 3. ESCAPE: matches original SV row 2 (panic run RIGHT, sword held low forward, EXACT 0.0px head size!)
+        # 3. ESCAPE: panic sprint RIGHT (root.scale_x=-1); renderer rotates BEFORE scaling so sword stays 0.0px glued to fist!
         "escape": SkeletonClip(
             "escape", 0.44, loop=True,
             tracks={
                 ("root", "scale_x"): (K(0, -1, "step"), K(0.44, -1, "step")),
                 ("pelvis", "y"): (K(0, -2), K(0.11, -7), K(0.22, -2), K(0.33, -7), K(0.44, -2)),
-                ("torso", "rotation"): (K(0, -10), K(0.22, -7), K(0.44, -10)),
-                ("head", "rotation"): (K(0, 7), K(0.22, 10), K(0.44, 7)),
-                ("leg_near", "rotation"): (K(0, 38), K(0.11, 0), K(0.22, -38), K(0.33, 0), K(0.44, 38)),
-                ("leg_far", "rotation"): (K(0, -38), K(0.11, 0), K(0.22, 38), K(0.33, 0), K(0.44, -38)),
-                ("tasset_near", "rotation"): (K(0, 26), K(0.11, 0), K(0.22, -26), K(0.33, 0), K(0.44, 26)),
-                ("tasset_far", "rotation"): (K(0, -26), K(0.11, 0), K(0.22, 26), K(0.33, 0), K(0.44, -26)),
-                ("arm_far", "rotation"): (K(0, 38), K(0.22, -30), K(0.44, 38)),
-                ("arm_near", "rotation"): (K(0, 14), K(0.22, 4), K(0.44, 14)),
-                ("sword", "rotation"): (K(0, 10), K(0.22, 2), K(0.44, 10)),
+                ("torso", "rotation"): (K(0, -8), K(0.22, -5), K(0.44, -8)),
+                ("head", "rotation"): (K(0, 6), K(0.22, 8), K(0.44, 6)),
+                ("leg_near", "rotation"): (K(0, 36), K(0.11, 0), K(0.22, -36), K(0.33, 0), K(0.44, 36)),
+                ("leg_far", "rotation"): (K(0, -36), K(0.11, 0), K(0.22, 36), K(0.33, 0), K(0.44, -36)),
+                ("tasset_near", "rotation"): (K(0, 24), K(0.11, 0), K(0.22, -24), K(0.33, 0), K(0.44, 24)),
+                ("tasset_far", "rotation"): (K(0, -24), K(0.11, 0), K(0.22, 24), K(0.33, 0), K(0.44, -24)),
+                ("arm_far", "rotation"): (K(0, 36), K(0.22, -28), K(0.44, 36)),
+                ("arm_near", "rotation"): (K(0, 12), K(0.22, 4), K(0.44, 12)),
+                ("sword", "rotation"): (K(0, 12), K(0.22, 6), K(0.44, 12)),
                 ("cape", "rotation"): (K(0, -34), K(0.11, -44), K(0.22, -32), K(0.33, -44), K(0.44, -34)),
             },
             frames={"head": ((0.0, 3),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 4. SWING: matches original SV row 3 — TWO-HANDED OVERHEAD TOP-TO-BOTTOM SLASH (blade cleanly LEFT of face!)
+        # 4. SWING: PINNED shoulders! Diagonal UPPER-LEFT -> LOWER-RIGHT cleave + 2-frame painted dragon slash ribbon!
         "swing": SkeletonClip(
-            "swing", 0.78, loop=True,
+            "swing", 0.80, loop=True,
             tracks={
-                ("pelvis", "y"): (K(0, 2), K(0.22, 0), K(0.36, 5), K(0.56, 4), K(0.78, 2)),
-                ("torso", "rotation"): (K(0, 2), K(0.22, 8, "ease_out"), K(0.36, -16, "ease_in"), K(0.56, -10), K(0.78, 2)),
-                ("head", "rotation"): (K(0, -2), K(0.22, -6), K(0.36, 10), K(0.56, 7), K(0.78, -2)),
-                ("leg_near", "rotation"): (K(0, -8), K(0.22, -12), K(0.36, -20), K(0.56, -16), K(0.78, -8)),
-                ("leg_far", "rotation"): (K(0, 12), K(0.22, 14), K(0.36, 22), K(0.56, 18), K(0.78, 12)),
-                ("tasset_near", "rotation"): (K(0, -6), K(0.36, -18), K(0.78, -6)),
-                ("tasset_far", "rotation"): (K(0, 10), K(0.36, 18), K(0.78, 10)),
-                # Hands push strongly LEFT so greatsword raises UP-LEFT completely OUTSIDE hair/eyes!
-                ("arm_near", "x"): (K(0, -8), K(0.22, -20), K(0.36, -10), K(0.56, -4), K(0.78, -8)),
-                ("arm_near", "rotation"): (K(0, 62), K(0.22, 92, "ease_out"), K(0.36, 44, "ease_in"), K(0.56, 18), K(0.78, 62)),
-                ("sword", "rotation"): (K(0, 16), K(0.22, -8, "ease_out"), K(0.36, 6, "ease_in"), K(0.56, -2), K(0.78, 16)),
-                # Far arm shifts left and tracks onto the hilt for TRUE two-handed grip!
-                ("arm_far", "x"): (K(0, -4), K(0.22, -10), K(0.36, -6), K(0.56, -2), K(0.78, -4)),
-                ("arm_far", "rotation"): (K(0, 42), K(0.22, 74, "ease_out"), K(0.36, 32, "ease_in"), K(0.56, 12), K(0.78, 42)),
-                ("cape", "rotation"): (K(0, -10), K(0.22, 4), K(0.36, -30), K(0.56, -18), K(0.78, -10)),
-                # Unclipped crescent slash arc hugs right in front of knight's blade (outside face/hair)!
-                ("vfx", "x"): (K(0, -54), K(0.36, -50), K(0.78, -54)),
-                ("vfx", "y"): (K(0, -84), K(0.36, -82), K(0.78, -84)),
-                ("vfx", "rotation"): (K(0, -10), K(0.36, -6), K(0.78, -10)),
+                ("pelvis", "y"): (K(0, 2), K(0.22, 0), K(0.36, 5), K(0.56, 4), K(0.80, 2)),
+                ("torso", "rotation"): (K(0, 4), K(0.22, 12, "ease_out"), K(0.36, -12, "ease_in"), K(0.56, -8), K(0.80, 4)),
+                ("head", "rotation"): (K(0, -3), K(0.22, -8), K(0.36, 9), K(0.56, 6), K(0.80, -3)),
+                ("leg_near", "rotation"): (K(0, -8), K(0.22, -12), K(0.36, -20), K(0.56, -16), K(0.80, -8)),
+                ("leg_far", "rotation"): (K(0, 12), K(0.22, 14), K(0.36, 22), K(0.56, 18), K(0.80, 12)),
+                ("tasset_near", "rotation"): (K(0, -6), K(0.36, -18), K(0.80, -6)),
+                ("tasset_far", "rotation"): (K(0, 10), K(0.36, 18), K(0.80, 10)),
+                # ZERO arm_near/arm_far x/y translation — both shoulders permanently pinned to torso!
+                # Windup (0.22): raised HIGH upper-left; Slash (0.36->0.56): sweeps diagonally down-across to lower-right!
+                ("arm_near", "rotation"): (K(0, 74), K(0.22, 102, "ease_out"), K(0.36, 28, "ease_in"), K(0.56, -4), K(0.80, 74)),
+                ("sword", "rotation"): (K(0, 18), K(0.22, -16, "ease_out"), K(0.36, 4, "ease_in"), K(0.56, 14), K(0.80, 18)),
+                ("arm_far", "rotation"): (K(0, 38), K(0.22, 62, "ease_out"), K(0.36, 8, "ease_in"), K(0.56, -16), K(0.80, 38)),
+                ("cape", "rotation"): (K(0, -10), K(0.22, 6), K(0.36, -30), K(0.56, -18), K(0.80, -10)),
+                # Diagonal ribbon starts high upper-left and arcs cleanly down-right across front!
+                ("vfx", "x"): (K(0, -24), K(0.36, -24), K(0.56, -20), K(0.80, -24)),
+                ("vfx", "y"): (K(0, -74), K(0.36, -74), K(0.56, -68), K(0.80, -74)),
+                ("vfx", "rotation"): (K(0, -6), K(0.36, -6), K(0.56, 2), K(0.80, -6)),
             },
             frames={
                 "head": ((0.0, 0), (0.18, 2), (0.64, 0)),
-                "vfx_main": ((0.0, 14), (0.31, 15), (0.48, 14)),
+                "vfx_main": ((0.0, 14), (0.31, 15), (0.44, 19), (0.58, 14)),
                 "vfx_spark": ((0.0, 14),),
                 "vfx_zzz": ((0.0, 14),),
             },
         ),
-        # 5. JUMP_SLASH: matches original SV row 1 — crouch -> leap parabola (0% shrink!) + 2H slash arc -> landing spark!
+        # 5. JUMP_SLASH: PINNED shoulders! Crouch -> leap parabola (0% shrink!) + diagonal slash ribbon -> ground shockwave!
         "jump_slash": SkeletonClip(
             "jump_slash", 0.96, loop=True,
             tracks={
-                ("root", "y"): (K(0, 0), K(0.18, 0), K(0.46, -30, "ease_out"), K(0.68, -12, "ease_in"), K(0.78, 0), K(0.96, 0)),
+                ("root", "y"): (K(0, 0), K(0.18, 0), K(0.46, -28, "ease_out"), K(0.68, -10, "ease_in"), K(0.78, 0), K(0.96, 0)),
                 ("pelvis", "y"): (K(0, 6), K(0.18, 8), K(0.36, 0), K(0.78, 7), K(0.96, 6)),
-                ("torso", "rotation"): (K(0, -8), K(0.18, 8), K(0.46, -14), K(0.62, -20), K(0.78, -12), K(0.96, -8)),
-                ("head", "rotation"): (K(0, 4), K(0.18, -4), K(0.46, 10), K(0.78, 8), K(0.96, 4)),
+                ("torso", "rotation"): (K(0, -4), K(0.18, 10), K(0.46, -12), K(0.64, -14), K(0.78, -8), K(0.96, -4)),
+                ("head", "rotation"): (K(0, 3), K(0.18, -6), K(0.46, 9), K(0.78, 6), K(0.96, 3)),
                 ("leg_near", "rotation"): (K(0, -16), K(0.18, -22), K(0.46, 26), K(0.68, -22), K(0.78, -20), K(0.96, -16)),
                 ("leg_far", "rotation"): (K(0, 18), K(0.18, 22), K(0.46, 40), K(0.68, 24), K(0.78, 20), K(0.96, 18)),
                 ("tasset_near", "rotation"): (K(0, -12), K(0.46, 20), K(0.78, -16), K(0.96, -12)),
-                ("arm_near", "x"): (K(0, -10), K(0.18, -20), K(0.46, -10), K(0.62, -6), K(0.96, -10)),
-                ("arm_near", "rotation"): (K(0, 74), K(0.18, 94, "ease_out"), K(0.46, 48, "ease_in"), K(0.72, 18), K(0.96, 74)),
-                ("sword", "rotation"): (K(0, 10), K(0.18, -8), K(0.46, 0), K(0.72, 4), K(0.96, 10)),
-                ("arm_far", "x"): (K(0, -4), K(0.18, -10), K(0.46, -6), K(0.62, -2), K(0.96, -4)),
-                ("arm_far", "rotation"): (K(0, 56), K(0.18, 76, "ease_out"), K(0.46, 36, "ease_in"), K(0.72, 12), K(0.96, 56)),
-                ("cape", "rotation"): (K(0, -16), K(0.46, -34), K(0.68, -44), K(0.78, -14), K(0.96, -16)),
-                ("vfx", "x"): (K(0, -52), K(0.46, -48), K(0.96, -52)),
-                ("vfx", "y"): (K(0, -104), K(0.46, -106), K(0.96, -104)),
-                ("vfx", "rotation"): (K(0, -8), K(0.46, -6), K(0.96, -8)),
+                ("arm_near", "rotation"): (K(0, 76), K(0.18, 104, "ease_out"), K(0.46, 32, "ease_in"), K(0.72, -2), K(0.96, 76)),
+                ("sword", "rotation"): (K(0, 12), K(0.18, -14), K(0.46, 4), K(0.72, 10), K(0.96, 12)),
+                ("arm_far", "rotation"): (K(0, 40), K(0.18, 64, "ease_out"), K(0.46, 10, "ease_in"), K(0.72, -14), K(0.96, 40)),
+                ("cape", "rotation"): (K(0, -16), K(0.46, -34), K(0.68, -42), K(0.78, -14), K(0.96, -16)),
+                ("vfx", "x"): (K(0, -22), K(0.46, -20), K(0.62, -18), K(0.96, -22)),
+                ("vfx", "y"): (K(0, -98), K(0.46, -98), K(0.62, -90), K(0.96, -98)),
+                ("vfx", "rotation"): (K(0, -4), K(0.46, -4), K(0.62, 4), K(0.96, -4)),
             },
             frames={
                 "head": ((0.0, 2), (0.86, 0)),
-                "vfx_main": ((0.0, 14), (0.40, 15), (0.66, 14)),
+                "vfx_main": ((0.0, 14), (0.40, 15), (0.56, 19), (0.70, 14)),
                 "vfx_spark": ((0.0, 14), (0.74, 17), (0.92, 14)),
                 "vfx_zzz": ((0.0, 14),),
             },
         ),
-        # 6. GUARD: matches original SV row 5 — TWO-HANDED DIAGONAL BLOCK + golden shield glow right on outer blade!
+        # 6. GUARD: PINNED shoulders! Two-handed diagonal block + translucent golden energy barrier & starburst glint!
         "guard": SkeletonClip(
             "guard", 0.90, loop=True,
             tracks={
                 ("pelvis", "y"): (K(0, 5), K(0.45, 6.5), K(0.9, 5)),
-                ("torso", "rotation"): (K(0, -6), K(0.9, -6)),
+                ("torso", "rotation"): (K(0, -5), K(0.9, -5)),
                 ("head", "rotation"): (K(0, 4), K(0.9, 4)),
                 ("leg_near", "rotation"): (K(0, -16), K(0.9, -16)),
                 ("leg_far", "rotation"): (K(0, 16), K(0.9, 16)),
                 ("tasset_near", "rotation"): (K(0, -14), K(0.9, -14)),
                 ("tasset_far", "rotation"): (K(0, 14), K(0.9, 14)),
-                ("arm_near", "x"): (K(0, -10), K(0.9, -10)),
-                ("arm_near", "rotation"): (K(0, 56), K(0.45, 60), K(0.9, 56)),
-                ("arm_far", "x"): (K(0, -4), K(0.9, -4)),
-                ("arm_far", "rotation"): (K(0, 40), K(0.45, 43), K(0.9, 40)),
+                ("arm_near", "rotation"): (K(0, 54), K(0.45, 58), K(0.9, 54)),
+                ("arm_far", "rotation"): (K(0, 34), K(0.45, 38), K(0.9, 34)),
                 ("sword", "rotation"): (K(0, 20), K(0.9, 20)),
                 ("cape", "rotation"): (K(0, -12), K(0.45, -18), K(0.9, -12)),
-                ("vfx", "x"): (K(0, -62), K(0.9, -62)),
-                ("vfx", "y"): (K(0, -76), K(0.9, -76)),
-                ("vfx", "rotation"): (K(0, 18), K(0.9, 18)),
+                ("vfx", "x"): (K(0, -48), K(0.9, -48)),
+                ("vfx", "y"): (K(0, -74), K(0.9, -74)),
+                ("vfx", "rotation"): (K(0, 16), K(0.9, 16)),
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14), (0.28, 16), (0.68, 14)), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 7. HIT: matches original SV row 6 — wide stance, sword braced diagonally UP-LEFT (beside cheek), shocked panic flash!
+        # 7. HIT: PINNED shoulders! Wide stance, defensive sword up-left beside cheek, shocked panic silhouette flash!
         "hit": SkeletonClip(
             "hit", 0.56, loop=True,
             tracks={
@@ -473,31 +619,28 @@ def build_skeleton() -> Skeleton:
                 ("head", "rotation"): (K(0, 2), K(0.14, 8, "ease_out"), K(0.34, 3), K(0.56, 2)),
                 ("leg_near", "rotation"): (K(0, -14), K(0.56, -14)),
                 ("leg_far", "rotation"): (K(0, 14), K(0.56, 14)),
-                ("arm_near", "x"): (K(0, -14), K(0.56, -14)),
                 ("arm_near", "rotation"): (K(0, 56), K(0.14, 66), K(0.56, 56)),
-                ("arm_far", "x"): (K(0, -6), K(0.56, -6)),
-                ("arm_far", "rotation"): (K(0, 38), K(0.14, 46), K(0.56, 38)),
-                ("sword", "rotation"): (K(0, 6), K(0.14, 12), K(0.56, 6)),
+                ("arm_far", "rotation"): (K(0, 32), K(0.14, 42), K(0.56, 32)),
+                ("sword", "rotation"): (K(0, 10), K(0.14, 16), K(0.56, 10)),
                 ("cape", "rotation"): (K(0, -12), K(0.14, -26), K(0.56, -12)),
             },
             frames={"head": ((0.0, 3), (0.30, 4)), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 8. VICTORY: matches original SV row 4 — sword held diagonally UP-LEFT beside cheek + happy hop (face 100% clear!)
+        # 8. VICTORY: PINNED shoulders! Sword held diagonally up-left beside cheek + happy hop (face 100% clear!)
         "victory": SkeletonClip(
             "victory", 0.96, loop=True,
             tracks={
                 ("root", "y"): (K(0, 0), K(0.28, -14, "ease_out"), K(0.54, 0, "ease_in"), K(0.96, 0)),
                 ("pelvis", "y"): (K(0, 1), K(0.28, 0), K(0.54, 3), K(0.96, 1)),
                 ("head", "rotation"): (K(0, -2), K(0.28, -5), K(0.54, 2), K(0.96, -2)),
-                ("arm_near", "x"): (K(0, -16), K(0.96, -16)),
-                ("arm_near", "rotation"): (K(0, 74), K(0.28, 86), K(0.54, 74), K(0.96, 74)),
-                ("sword", "rotation"): (K(0, -4), K(0.28, -8), K(0.54, -4), K(0.96, -4)),
+                ("arm_near", "rotation"): (K(0, 70), K(0.28, 86), K(0.54, 70), K(0.96, 70)),
+                ("sword", "rotation"): (K(0, 0), K(0.28, -12), K(0.54, 0), K(0.96, 0)),
                 ("arm_far", "rotation"): (K(0, -8), K(0.28, -28), K(0.54, -8), K(0.96, -8)),
                 ("cape", "rotation"): (K(0, -12), K(0.28, -26), K(0.54, -8), K(0.96, -12)),
             },
             frames={"head": ((0.0, 1),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 9. SLEEP: matches original SV row 7 — seated cleanly ON/ABOVE ground line, sword resting across lap + floating Zzz!
+        # 9. SLEEP: PINNED shoulders! Seated cleanly ON ground line, sword resting across lap + smooth Zzz!
         "sleep": SkeletonClip(
             "sleep", 1.80, loop=True,
             tracks={
@@ -575,22 +718,47 @@ def main():
     loaded = load_skeleton(OUT_DIR / "dragon_knight_skeleton.json")
     print(f"Verified Asteria native skeleton load: {loaded.skeleton_id}, {len(loaded.bones)} bones, {len(loaded.slots)} slots, {len(loaded.clips)} clips")
 
-    # Crisp 2-row QA contact sheet saved directly to artifact dir!
+    # Verify zero shoulder drift across ALL 9 clips!
+    for cn, cl in loaded.clips.items():
+        for entry in cl.tracks:
+            bid, ch = entry[0], entry[1]
+            if bid in ("arm_near", "arm_far") and ch in ("x", "y"):
+                raise RuntimeError(f"Shoulder drift detected in {cn}: {bid}.{ch}")
+        # Verify sword stays locked to arm_near fist across 8 samples of every clip!
+        for k in range(8):
+            t = (cl.duration * k) / 8.0
+            pose = loaded.pose(cn, t)
+            an, sw = pose["arm_near"], pose["sword"]
+            rad = math.radians(an.rotation)
+            fx = an.x + (3.11 * an.scale_x * math.cos(rad) - 31.31 * an.scale_y * math.sin(rad))
+            fy = an.y + (3.11 * an.scale_x * math.sin(rad) + 31.31 * an.scale_y * math.cos(rad))
+            gap = math.hypot(fx - sw.x, fy - sw.y)
+            if gap > 0.05:
+                raise RuntimeError(f"Sword detached in {cn} t={t:.2f}: gap={gap:.3f}px")
+    print("Verified 0.00px shoulder socket drift & 0.00px sword-to-fist lock across ALL 9 clips!")
+
+    # Crisp 3-row QA contact sheet saved directly to artifact dir!
     samples = [
-        ("idle", 0.0), ("walk", 0.0), ("walk", 0.32), ("escape", 0.0), ("escape", 0.22),
-        ("swing", 0.22), ("swing", 0.36), ("swing", 0.56),
-        ("jump_slash", 0.18), ("jump_slash", 0.46), ("jump_slash", 0.78),
-        ("guard", 0.45), ("hit", 0.14), ("victory", 0.28), ("sleep", 0.45),
+        ("idle", 0.0), ("walk", 0.0), ("escape", 0.0), ("escape", 0.14), ("escape", 0.28),
+        ("swing", 0.22), ("swing", 0.36), ("swing", 0.48), ("swing", 0.56), ("jump_slash", 0.18),
+        ("jump_slash", 0.46), ("jump_slash", 0.78), ("guard", 0.45), ("hit", 0.14), ("victory", 0.28),
     ]
     qa = Image.new("RGBA", (5 * 220, 3 * 220), (24, 30, 42, 255))
     d = ImageDraw.Draw(qa)
     for i, (cn, t) in enumerate(samples):
         r, c = i // 5, i % 5
-        im = render_pose_pil(skel, atlas, frames, cn, t, canvas_size=220, origin=(110, 196), show_bones=(i == 0))
+        im = render_pose_pil(skel, atlas, frames, cn, t, canvas_size=220, origin=(110, 196), show_bones=(i in (0, 5)))
         qa.alpha_composite(im, (c * 220, r * 220))
         d.line([(c * 220, r * 220 + 196), ((c + 1) * 220, r * 220 + 196)], fill=(90, 240, 170, 140))
-    qa.save(ART / "dk_rig_poses_v3.png", "PNG")
+    qa.save(ART / "dk_rig_poses_v4.png", "PNG")
     qa.save(SCRATCH / "qa_dk_rig_poses.png", "PNG")
+
+    # Separate quick sleep check strip saved to scratch
+    sl_im = render_pose_pil(skel, atlas, frames, "sleep", 0.45, canvas_size=220, origin=(110, 196), show_bones=False)
+    sl_bg = Image.new("RGBA", (220, 220), (24, 30, 42, 255))
+    sl_bg.alpha_composite(sl_im)
+    ImageDraw.Draw(sl_bg).line([(0, 196), (220, 196)], fill=(90, 240, 170, 140))
+    sl_bg.save(SCRATCH / "qa_dk_rig_sleep_v4.png", "PNG")
 
     # Zero-CDN pure ES5 PNG live player!
     buf = io.BytesIO()
@@ -604,7 +772,7 @@ def main():
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>公連龍騎士 2D 拆件骨架 v3（對齊原版動作）</title>
+<title>公連龍騎士 2D 拆件骨架 v4（鎖定肩膀＋對角斬＋特效重製）</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; padding: 8px 0; background: transparent; color: var(--foreground, #e8edf5); font: 13px/1.4 system-ui, -apple-system, sans-serif; }}
@@ -626,7 +794,7 @@ def main():
 </head>
 <body>
   <div class="bar">
-    <span class="title">公連龍騎士骨架 v3（雙手從上到下揮斬＋原版動作）</span>
+    <span class="title">公連龍騎士骨架 v4（肩膀鎖死・撤退不脫手・左上→右下對角斬＋重製特效）</span>
     <div class="row">
       <select id="expr">
         <option value="auto">表情：跟隨動作</option>
@@ -753,7 +921,7 @@ def main():
   var timeTxt = document.getElementById("timeTxt"), spdEl = document.getElementById("spd"), spdTxt = document.getElementById("spdTxt");
   var playing = true, animT = 0, lastTs = Date.now(), atlasReady = false;
   var atlas = new Image();
-  atlas.onload = function() {{ atlasReady = true; statusEl.textContent = "已載入 19 個拆件（含斬弧／光盾／衝擊／Zzz）・9 組動作"; drawFrame(); }};
+  atlas.onload = function() {{ atlasReady = true; statusEl.textContent = "已載入 20 個拆件（肩膀鎖死＋2 格對角龍炎斬弧／光盾／衝擊波／Zzz）・9 組動作"; drawFrame(); }};
   atlas.src = ATLAS_SRC;
   playBtn.onclick = function() {{ playing = !playing; playBtn.textContent = playing ? "暫停" : "播放"; }};
   scrub.oninput = function() {{ var cl = clipMap[clipName]; animT = (parseFloat(scrub.value) / 100) * cl.duration; drawFrame(); }};
@@ -796,6 +964,13 @@ def main():
       fctx.clearRect(0, 0, 220, 220);
       targetCtx = fctx;
     }}
+    // Mirror the whole composed character cleanly around ox when extraFlip == -1.
+    targetCtx.save();
+    if (extraFlip < 0) {{
+      targetCtx.translate(ox, 0);
+      targetCtx.scale(-1, 1);
+      targetCtx.translate(-ox, 0);
+    }}
     for (var i = 0; i < sorted.length; i++) {{
       var sl = sorted[i];
       if (!sl.visible) continue;
@@ -803,13 +978,15 @@ def main():
       if (sl.slot_id === "head" && exprSel.value !== "auto") fi = parseInt(exprSel.value, 10);
       var fr = FRAMES[fi];
       var w = pose[sl.bone_id];
+      // Match Asteria skeleton_draw.py: rotate BEFORE scale so negative root.scale_x (escape) keeps sword glued to fist!
       targetCtx.save();
-      targetCtx.translate(ox + w.x * extraFlip, oy + w.y);
-      targetCtx.scale(w.sx * extraFlip, w.sy);
+      targetCtx.translate(ox + w.x, oy + w.y);
       targetCtx.rotate((w.r + sl.rotation) * Math.PI / 180);
+      targetCtx.scale(w.sx, w.sy);
       targetCtx.drawImage(atlas, fr.x, fr.y, fr.width, fr.height, -fr.pivot_x, -fr.pivot_y, fr.width, fr.height);
       targetCtx.restore();
     }}
+    targetCtx.restore();
     if (flash) {{
       targetCtx.globalCompositeOperation = "source-atop";
       targetCtx.fillStyle = "rgba(255,215,215,0.60)";
@@ -821,19 +998,26 @@ def main():
       ctx.restore();
     }}
     if (bonesEl.checked) {{
+      ctx.save();
+      if (extraFlip < 0) {{
+        ctx.translate(ox, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-ox, 0);
+      }}
       for (var j = 0; j < SKEL.bones.length; j++) {{
         var b = SKEL.bones[j];
         if (b.bone_id.indexOf("vfx") === 0) continue;
         var wb = pose[b.bone_id];
-        var bx = ox + wb.x * extraFlip, by = oy + wb.y;
+        var bx = ox + wb.x, by = oy + wb.y;
         if (b.parent && b.parent.indexOf("vfx") !== 0) {{
           var pw = pose[b.parent];
           ctx.strokeStyle = "rgba(100,210,255,0.9)"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(ox + pw.x * extraFlip, oy + pw.y); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ox + pw.x, oy + pw.y); ctx.lineTo(bx, by); ctx.stroke();
         }}
         ctx.fillStyle = "#ffc845";
         ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
       }}
+      ctx.restore();
     }}
   }}
   setInterval(function() {{
@@ -845,8 +1029,8 @@ def main():
 </script>
 </body>
 </html>"""
-    (ART / "dk_rig_live_v3.html").write_text(html, encoding="utf-8")
-    print(f"Wrote dk_rig_live_v3.html: {len(html)/1024:.1f} KB")
+    (ART / "dk_rig_live_v4.html").write_text(html, encoding="utf-8")
+    print(f"Wrote dk_rig_live_v4.html: {len(html)/1024:.1f} KB")
 
 
 if __name__ == "__main__":
