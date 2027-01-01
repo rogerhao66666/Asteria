@@ -1,0 +1,2407 @@
+{
+  "schema": "asteria.skeleton",
+  "version": 1,
+  "skeleton_id": "priconne_dragon_knight_rig",
+  "bones": [
+    {
+      "bone_id": "root",
+      "parent": "",
+      "x": 0.0,
+      "y": 0.0,
+      "rotation": 0.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 0.0
+    },
+    {
+      "bone_id": "pelvis",
+      "parent": "root",
+      "x": 0.0,
+      "y": -38.0,
+      "rotation": 0.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 0.0
+    },
+    {
+      "bone_id": "leg_far",
+      "parent": "pelvis",
+      "x": -5.0,
+      "y": 2.0,
+      "rotation": -4.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 36.0
+    },
+    {
+      "bone_id": "leg_near",
+      "parent": "pelvis",
+      "x": 6.0,
+      "y": 2.0,
+      "rotation": 4.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 36.0
+    },
+    {
+      "bone_id": "tasset_far",
+      "parent": "pelvis",
+      "x": -8.0,
+      "y": -2.0,
+      "rotation": 10.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 18.0
+    },
+    {
+      "bone_id": "tasset_near",
+      "parent": "pelvis",
+      "x": 9.0,
+      "y": -1.0,
+      "rotation": -8.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 18.0
+    },
+    {
+      "bone_id": "torso",
+      "parent": "pelvis",
+      "x": 0.0,
+      "y": 0.0,
+      "rotation": 0.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 38.0
+    },
+    {
+      "bone_id": "cape",
+      "parent": "torso",
+      "x": 4.0,
+      "y": -34.0,
+      "rotation": -8.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 56.0
+    },
+    {
+      "bone_id": "arm_far",
+      "parent": "torso",
+      "x": -11.0,
+      "y": -30.0,
+      "rotation": 18.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 30.0
+    },
+    {
+      "bone_id": "neck",
+      "parent": "torso",
+      "x": 0.0,
+      "y": -36.0,
+      "rotation": 0.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 8.0
+    },
+    {
+      "bone_id": "head",
+      "parent": "neck",
+      "x": 0.0,
+      "y": -1.0,
+      "rotation": 0.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 80.0
+    },
+    {
+      "bone_id": "arm_near",
+      "parent": "torso",
+      "x": 10.0,
+      "y": -30.0,
+      "rotation": -18.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 30.0
+    },
+    {
+      "bone_id": "sword",
+      "parent": "arm_near",
+      "x": 3.2,
+      "y": 29.6,
+      "rotation": -20.0,
+      "scale_x": 1.0,
+      "scale_y": 1.0,
+      "length": 74.0
+    }
+  ],
+  "slots": [
+    {
+      "slot_id": "cape",
+      "bone_id": "cape",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 6,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": -20,
+      "visible": true
+    },
+    {
+      "slot_id": "arm_far",
+      "bone_id": "arm_far",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 9,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": -15,
+      "visible": true
+    },
+    {
+      "slot_id": "leg_far",
+      "bone_id": "leg_far",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 11,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": -10,
+      "visible": true
+    },
+    {
+      "slot_id": "tasset_far",
+      "bone_id": "tasset_far",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 13,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": -5,
+      "visible": true
+    },
+    {
+      "slot_id": "leg_near",
+      "bone_id": "leg_near",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 10,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": 0,
+      "visible": true
+    },
+    {
+      "slot_id": "torso",
+      "bone_id": "torso",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 5,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": 10,
+      "visible": true
+    },
+    {
+      "slot_id": "tasset_near",
+      "bone_id": "tasset_near",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 12,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": 15,
+      "visible": true
+    },
+    {
+      "slot_id": "head",
+      "bone_id": "head",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 0,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": 20,
+      "visible": true
+    },
+    {
+      "slot_id": "sword",
+      "bone_id": "sword",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 7,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": 25,
+      "visible": true
+    },
+    {
+      "slot_id": "arm_near",
+      "bone_id": "arm_near",
+      "sheet_asset_id": "dragon_knight_parts",
+      "frame": 8,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "rotation": 0.0,
+      "z": 30,
+      "visible": true
+    }
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 1.2,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": 3.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": -4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": -1.8,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": 2.5,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": 5.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": 1.8,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "walk",
+      "duration": 0.64,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -26.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": 28.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": 14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": -24.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": -24.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 3.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": 1.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": 3.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": 26.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 26.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": 26.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -1.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": -4.5,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -1.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": -4.5,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": -1.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": 8.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": 20.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": -22.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.16,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -24.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.48,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": 22.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.32,
+              "value": -2.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.64,
+              "value": -4.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "escape",
+      "duration": 0.44,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": 34.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": 22.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -34.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.11,
+              "value": -44.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": -32.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.33,
+              "value": -44.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -34.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": 6.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.11,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": 42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.33,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.11,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.33,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": 42.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -1.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.11,
+              "value": -7.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": -1.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.33,
+              "value": -7.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -1.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "root",
+          "channel": "scale_x",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -1.0,
+              "easing": "step"
+            },
+            {
+              "time": 0.44,
+              "value": -1.0,
+              "easing": "step"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.11,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": 28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.33,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 30.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.11,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.33,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": 30.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.22,
+              "value": -7.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.44,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "swing",
+      "duration": 0.72,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": 26.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": -22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": -118.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.34,
+              "value": 52.0,
+              "easing": "ease_in"
+            },
+            {
+              "time": 0.54,
+              "value": 34.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": 6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": -32.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": -8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": 18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": -4.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": -16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": 1.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.54,
+              "value": 2.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": -28.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.34,
+              "value": 18.0,
+              "easing": "ease_in"
+            },
+            {
+              "time": 0.54,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.34,
+              "value": -14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.2,
+              "value": 12.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.34,
+              "value": -18.0,
+              "easing": "ease_in"
+            },
+            {
+              "time": 0.54,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.72,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.16,
+            2
+          ],
+          [
+            0.58,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "jump_slash",
+      "duration": 0.9,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 24.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": -126.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": 56.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.74,
+              "value": 30.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": -30.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.74,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": -8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": 12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": 42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": 24.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.74,
+              "value": 12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": 28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": -20.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.74,
+              "value": -16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 5.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.3,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.74,
+              "value": 5.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "root",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": -28.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.6,
+              "value": -12.0,
+              "easing": "ease_in"
+            },
+            {
+              "time": 0.74,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": -30.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": 22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": 22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": -16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.38,
+              "value": 12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.58,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.74,
+              "value": -8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.2,
+            2
+          ],
+          [
+            0.78,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "guard",
+      "duration": 0.8,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 48.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.4,
+              "value": 52.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": 48.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.4,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": 14.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": -14.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.4,
+              "value": 5.5,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 62.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": 62.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.8,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "hit",
+      "duration": 0.56,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": -22.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.56,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.56,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.56,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 14.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.34,
+              "value": 6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.56,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "x",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.12,
+              "value": 6.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.32,
+              "value": 3.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.56,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.14,
+              "value": 18.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.34,
+              "value": 8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.56,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            4
+          ],
+          [
+            0.38,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "victory",
+      "duration": 0.9,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": -42.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -118.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": -134.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.5,
+              "value": -118.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -118.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.5,
+              "value": -8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": -5.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.5,
+              "value": 2.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 2.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.5,
+              "value": 3.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 2.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "root",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": -14.0,
+              "easing": "ease_out"
+            },
+            {
+              "time": 0.5,
+              "value": 0.0,
+              "easing": "ease_in"
+            },
+            {
+              "time": 0.9,
+              "value": 0.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -24.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.25,
+              "value": -30.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -24.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "sleep",
+      "duration": 1.8,
+      "loop": true,
+      "tracks": [
+        {
+          "bone_id": "arm_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -8.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": -8.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "cape",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": -6.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "head",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": -14.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 26.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": 26.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": -28.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "pelvis",
+          "channel": "y",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": 6.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": 4.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "sword",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": 10.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -20.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": -20.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "torso",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.9,
+              "value": -15.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.8,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        }
+      ],
+      "frames": {
+        "head": [
+          [
+            0.0,
+            4
+          ]
+        ]
+      }
+    }
+  ]
+}

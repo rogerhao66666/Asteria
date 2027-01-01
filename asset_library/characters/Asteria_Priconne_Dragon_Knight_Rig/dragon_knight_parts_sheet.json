@@ -1,0 +1,133 @@
+{
+  "frames": [
+    {
+      "name": "head_neutral",
+      "x": 6,
+      "y": 6,
+      "width": 103,
+      "height": 96,
+      "pivot_x": 53.56,
+      "pivot_y": 88.32
+    },
+    {
+      "name": "head_happy",
+      "x": 115,
+      "y": 6,
+      "width": 103,
+      "height": 96,
+      "pivot_x": 53.56,
+      "pivot_y": 88.32
+    },
+    {
+      "name": "head_shout",
+      "x": 224,
+      "y": 6,
+      "width": 103,
+      "height": 96,
+      "pivot_x": 53.56,
+      "pivot_y": 88.32
+    },
+    {
+      "name": "head_panic",
+      "x": 333,
+      "y": 6,
+      "width": 103,
+      "height": 96,
+      "pivot_x": 53.56,
+      "pivot_y": 88.32
+    },
+    {
+      "name": "head_sleep",
+      "x": 442,
+      "y": 6,
+      "width": 103,
+      "height": 96,
+      "pivot_x": 53.56,
+      "pivot_y": 88.32
+    },
+    {
+      "name": "torso",
+      "x": 551,
+      "y": 6,
+      "width": 36,
+      "height": 50,
+      "pivot_x": 18.0,
+      "pivot_y": 42.5
+    },
+    {
+      "name": "cape",
+      "x": 6,
+      "y": 108,
+      "width": 77,
+      "height": 68,
+      "pivot_x": 38.5,
+      "pivot_y": 8.16
+    },
+    {
+      "name": "sword",
+      "x": 89,
+      "y": 108,
+      "width": 92,
+      "height": 41,
+      "pivot_x": 73.6,
+      "pivot_y": 20.5
+    },
+    {
+      "name": "arm_near",
+      "x": 187,
+      "y": 108,
+      "width": 28,
+      "height": 48,
+      "pivot_x": 11.76,
+      "pivot_y": 11.52
+    },
+    {
+      "name": "arm_far",
+      "x": 221,
+      "y": 108,
+      "width": 22,
+      "height": 46,
+      "pivot_x": 12.76,
+      "pivot_y": 11.04
+    },
+    {
+      "name": "leg_near",
+      "x": 249,
+      "y": 108,
+      "width": 18,
+      "height": 42,
+      "pivot_x": 9.72,
+      "pivot_y": 5.88
+    },
+    {
+      "name": "leg_far",
+      "x": 273,
+      "y": 108,
+      "width": 18,
+      "height": 42,
+      "pivot_x": 9.72,
+      "pivot_y": 5.88
+    },
+    {
+      "name": "tasset_near",
+      "x": 297,
+      "y": 108,
+      "width": 20,
+      "height": 22,
+      "pivot_x": 10.0,
+      "pivot_y": 3.3
+    },
+    {
+      "name": "tasset_far",
+      "x": 323,
+      "y": 108,
+      "width": 20,
+      "height": 22,
+      "pivot_x": 10.0,
+      "pivot_y": 3.3
+    }
+  ],
+  "scaling": "smooth",
+  "texture_asset_id": "dragon_knight_parts",
+  "render_scale": 1.0
+}
