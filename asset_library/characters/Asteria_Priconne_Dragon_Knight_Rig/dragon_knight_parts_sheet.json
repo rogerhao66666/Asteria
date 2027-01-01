@@ -125,6 +125,51 @@
       "height": 22,
       "pivot_x": 10.0,
       "pivot_y": 3.3
+    },
+    {
+      "name": "empty",
+      "x": 349,
+      "y": 108,
+      "width": 8,
+      "height": 8,
+      "pivot_x": 4.0,
+      "pivot_y": 4.0
+    },
+    {
+      "name": "vfx_slash",
+      "x": 363,
+      "y": 108,
+      "width": 112,
+      "height": 168,
+      "pivot_x": 56.0,
+      "pivot_y": 84.0
+    },
+    {
+      "name": "vfx_guard",
+      "x": 481,
+      "y": 108,
+      "width": 72,
+      "height": 112,
+      "pivot_x": 36.0,
+      "pivot_y": 56.0
+    },
+    {
+      "name": "vfx_spark",
+      "x": 6,
+      "y": 282,
+      "width": 88,
+      "height": 56,
+      "pivot_x": 44.0,
+      "pivot_y": 38.08
+    },
+    {
+      "name": "vfx_zzz",
+      "x": 100,
+      "y": 282,
+      "width": 42,
+      "height": 38,
+      "pivot_x": 21.0,
+      "pivot_y": 19.0
     }
   ],
   "scaling": "smooth",
