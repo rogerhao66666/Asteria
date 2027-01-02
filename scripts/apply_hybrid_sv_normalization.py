@@ -640,10 +640,6 @@ def _build_canonical_dk_loop_rig():
             draw.rounded_rectangle([208 - ox, 260 - oy, 252 - ox, 288 - oy], radius=12, fill=(212, 94, 98, 255), outline=line_col, width=4)
             draw.chord([212 - ox, 274 - oy, 248 - ox, 286 - oy], start=0, end=180, fill=(245, 148, 150, 255))
             draw.rectangle([216 - ox, 263 - oy, 244 - ox, 269 - oy], fill=(255, 252, 248, 255))
-            sx, sy = 292 - ox, 176 - oy
-            draw.polygon([(sx, sy), (sx - 12, sy + 26), (sx, sy + 34), (sx + 12, sy + 26)], fill=(140, 215, 255, 255), outline=(52, 92, 142, 255))
-            draw.ellipse([sx - 11, sy + 18, sx + 11, sy + 36], fill=(140, 215, 255, 255), outline=(52, 92, 142, 255), width=3)
-            draw.ellipse([sx - 5, sy + 22, sx - 1, sy + 28], fill=(245, 252, 255, 255))
         return out
 
     head_neutral, head_pv = scale_part(head_raw, h_org, (232.0, 304.0))
