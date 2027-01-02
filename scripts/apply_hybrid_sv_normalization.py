@@ -15,6 +15,7 @@ scripts/sprite_forge/normals.py:generate_sprite_normal_map.
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import sys
 from pathlib import Path
 
@@ -175,7 +176,201 @@ def _place_scaled_cell(
 
 
 TARGET_HAIR_TOP = 22
+TARGET_CHIN_Y = 111.0
 TARGET_STAND_H = float(BASELINE_Y - TARGET_HAIR_TOP)  # 156.0 px uniform standing height (22px headroom!)
+TARGET_HEAD_H = float(TARGET_CHIN_Y - TARGET_HAIR_TOP)  # 89.0 px uniform head height (~57%, 1.75 head-body ratio)
+TARGET_BODY_H = float(BASELINE_Y - TARGET_CHIN_Y)       # 67.0 px uniform body height (~43%)
+
+
+def _connected_component(cand: np.ndarray, sy: int, sx: int) -> np.ndarray:
+    h, w = cand.shape
+    mask = np.zeros_like(cand)
+    if not cand[sy, sx]:
+        ys, xs = np.where(cand[max(0, sy - 10):min(h, sy + 11), max(0, sx - 10):min(w, sx + 11)])
+        if not len(ys):
+            return cand
+        sy = max(0, sy - 10) + int(ys[0])
+        sx = max(0, sx - 10) + int(xs[0])
+    q = deque([(sy, sx)])
+    mask[sy, sx] = True
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and cand[ny, nx] and not mask[ny, nx]:
+                mask[ny, nx] = True
+                q.append((ny, nx))
+    return mask
+
+
+def _fill_holes(mask: np.ndarray) -> np.ndarray:
+    """Fill any interior holes inside a boolean mask via border floodfill."""
+    h, w = mask.shape
+    inv = ~mask
+    vis = np.zeros_like(mask)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        if inv[0, x]:
+            vis[0, x] = True
+            q.append((0, x))
+        if inv[h - 1, x]:
+            vis[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if inv[y, 0]:
+            vis[y, 0] = True
+            q.append((y, 0))
+        if inv[y, w - 1]:
+            vis[y, w - 1] = True
+            q.append((y, w - 1))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and inv[ny, nx] and not vis[ny, nx]:
+                vis[ny, nx] = True
+                q.append((ny, nx))
+    return ~vis
+
+
+def _dilate(mask: np.ndarray, iters: int = 1) -> np.ndarray:
+    out = mask.copy()
+    for _ in range(iters):
+        m = out.copy()
+        out[1:, :] |= m[:-1, :]
+        out[:-1, :] |= m[1:, :]
+        out[:, 1:] |= m[:, :-1]
+        out[:, :-1] |= m[:, 1:]
+    return out
+
+
+def _detect_face_chin(arr: np.ndarray, hcx: float, crown: float, est_tw: float, fallback_chin: float) -> float:
+    """Detect exact face chin y via peach skin pixels inside central face column (immune to side flames)."""
+    h, w = arr.shape[:2]
+    fx0 = max(0, int(round(hcx - est_tw * 0.14)))
+    fx1 = min(w, int(round(hcx + est_tw * 0.14)))
+    fy0 = max(0, int(round(crown + 36)))
+    fy1 = min(h, int(round(crown + 106)))
+    fa = arr[fy0:fy1, fx0:fx1, 3] > 40
+    rgb = arr[fy0:fy1, fx0:fx1, :3].astype(int)
+    skin = (
+        fa
+        & (rgb[:, :, 0] >= 195)
+        & (rgb[:, :, 1] >= 145)
+        & (rgb[:, :, 2] >= 115)
+        & ((rgb[:, :, 0] - rgb[:, :, 2]) >= 12)
+        & ((rgb[:, :, 0] - rgb[:, :, 2]) <= 95)
+    )
+    good = np.where(skin.sum(axis=1) >= 3)[0]
+    if len(good):
+        return float(fy0 + int(good.max()) + 2)
+    return float(fallback_chin)
+
+
+def _build_head_mask(
+    arr: np.ndarray,
+    hcx: float,
+    crown: float,
+    chin: float,
+    *,
+    s_factor: float = 1.0,
+    right_clip_dx: float | None = None,
+    protect_flames: bool = True,
+) -> np.ndarray:
+    """Build 100% solid (hole-free) head mask excluding detached swirls, outer orange flames, and optional right sword."""
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    a = arr[:, :, 3] > 18
+    dx_n = (xx - hcx) / (48.0 * s_factor)
+    jaw_y = chin + 1.5 - 5.5 * np.clip(dx_n * dx_n, 0.0, 1.6)
+    head_half_w = 60.0 * s_factor
+    head_cy = (crown + chin) * 0.50
+    head_ry = (chin - crown) * 0.54 + 5.0
+    in_oval = (((xx - hcx) / head_half_w) ** 2 + ((yy - head_cy) / head_ry) ** 2) <= 1.38
+    cand = a & (yy <= jaw_y) & in_oval
+
+    if right_clip_dx is not None:
+        sword_cut_x = hcx + right_clip_dx * s_factor + np.clip(
+            (crown + 30.0 * s_factor - yy) * 0.35, -14.0 * s_factor, 14.0 * s_factor
+        )
+        cand = cand & (xx <= sword_cut_x)
+
+    if protect_flames:
+        r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+        in_face_safe = (
+            ((xx - hcx) / (36.0 * s_factor)) ** 2
+            + ((yy - (crown + (chin - crown) * 0.56)) / (40.0 * s_factor)) ** 2
+        ) <= 1.0
+        is_fire = (~in_face_safe) & (r >= 200) & (b <= 105) & ((r - b) >= 95)
+        is_swirl = (~in_face_safe) & (b >= 120) & ((b - g) >= 24) & (yy < crown + 30.0 * s_factor)
+        cand = cand & (~is_fire) & (~is_swirl)
+
+    sy = int(np.clip(round(crown + (chin - crown) * 0.55), 0, h - 1))
+    sx = int(np.clip(round(hcx), 0, w - 1))
+    comp = _connected_component(cand, sy, sx)
+    solid = _fill_holes(comp) & a & (yy <= jaw_y + 1.0)
+    return _dilate(solid, 1) & a & (yy <= jaw_y + 1.5)
+
+
+def _reproportion_head_body(
+    cell: Image.Image,
+    tpl_grad: np.ndarray,
+    tw: int,
+    th: int,
+    *,
+    s_head: float,
+    s_body: float,
+    right_clip_dx: float | None = None,
+) -> Image.Image:
+    """Re-proportion head vs body cleanly in 2 seamless layers (body scaled by s_body + head scaled by s_head)."""
+    crown, boot, hcx, sc, _ncc = _measure_hair_top_and_boot_bot(cell, tpl_grad, tw, th)
+    arr = np.array(cell)
+    est_tw = tw / max(0.5, sc)
+    chin = _detect_face_chin(arr, hcx, crown, est_tw, crown + th / max(0.5, sc))
+
+    # Layer 1: Body scaled by s_body, anchored at (hcx, BASELINE_Y=178)
+    bw, bh = max(1, int(round(CW * s_body))), max(1, int(round(CH * s_body)))
+    body_scaled = cell.resize((bw, bh), Image.LANCZOS)
+    b_arr = np.array(body_scaled).copy()
+    b_crown, b_chin, b_hcx = crown * s_body, chin * s_body, hcx * s_body
+    old_head = _build_head_mask(
+        b_arr, b_hcx, b_crown, b_chin - 5.0, s_factor=s_body, right_clip_dx=right_clip_dx, protect_flames=True
+    )
+    yy_b = np.arange(bh)[:, None]
+    erase_b = _dilate(old_head, 2) & (yy_b < b_chin - 4.0)
+    if right_clip_dx is not None:
+        xx_b = np.arange(bw)[None, :]
+        sword_cut_xb = b_hcx + right_clip_dx * s_body + np.clip(
+            (b_crown + 30.0 * s_body - yy_b) * 0.35, -14.0 * s_body, 14.0 * s_body
+        )
+        erase_b = erase_b & (xx_b <= sword_cut_xb)
+    b_arr[erase_b, 3] = 0
+    body_clean = Image.fromarray(b_arr, "RGBA")
+
+    dx_b = int(round(hcx - b_hcx))
+    dy_b = int(round(BASELINE_Y - boot * s_body))
+    _bys, bxs = np.where(b_arr[:, :, 3] > 20)
+    if len(bxs):
+        if dx_b + int(bxs.min()) < 1:
+            dx_b = 1 - int(bxs.min())
+        if dx_b + int(bxs.max()) >= CW - 1:
+            dx_b = (CW - 2) - int(bxs.max())
+    out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    out.alpha_composite(body_clean, (dx_b, dy_b))
+
+    # Layer 2: Crisp Head scaled by s_head, aligned to body center & TARGET_HAIR_TOP=22
+    head_mask = _build_head_mask(
+        arr, hcx, crown, chin + 1.0, s_factor=1.0, right_clip_dx=right_clip_dx, protect_flames=True
+    )
+    h_arr = arr.copy()
+    h_arr[~head_mask, 3] = 0
+    head_only = Image.fromarray(h_arr, "RGBA")
+    hw, hh = max(1, int(round(CW * s_head))), max(1, int(round(CH * s_head)))
+    head_scaled = head_only.resize((hw, hh), Image.LANCZOS)
+
+    placed_hcx = dx_b + b_hcx
+    dx_h = int(round(placed_hcx - hcx * s_head))
+    dy_h = int(round(TARGET_HAIR_TOP - crown * s_head))
+    out.alpha_composite(head_scaled, (dx_h, dy_h))
+    return out
 
 
 def _find_crown_top_in_box(arr: np.ndarray, x0: int, x1: int, y0: int, y1: int) -> float | None:
@@ -267,7 +462,7 @@ def _render_rig_cell(
 
 
 def _build_unclipped_dk_swing_12(head_tpl: Image.Image) -> Image.Image:
-    """Reconstruct Dragon Knight swing windup (fi=12) at EXACT crown_top=TARGET_HAIR_TOP & boot_bot=178 with unclipped sword."""
+    """Reconstruct Dragon Knight swing windup (fi=12) at EXACT y=22..111..178 (head=89px, body=67px) with unclipped sword."""
     from scripts.build_dk_cutout_rig import flood_remove_white, latest, split_grid
 
     raw_swing = ART / "pc_sv_swing_v3_1x3_1798700924318.jpg"
@@ -301,51 +496,85 @@ def _build_unclipped_dk_swing_12(head_tpl: Image.Image) -> Image.Image:
     arr[erase, 3] = 0
     c0_body = Image.fromarray(arr, "RGBA")
 
-    # Measure EXACT crown top (silver hair + outline) & boot bottom on c0_body!
+    # Measure EXACT crown top, chin bottom, & boot bottom on high-res c0_body!
     barr = np.array(c0_body)
     bys, _bxs = np.where(barr[:, :, 3] > 40)
     raw_crown = _find_crown_top_in_box(barr, 100, 250, 50, 230)
     raw_hair_top = raw_crown if raw_crown is not None else float(bys.min())
     raw_boot_bot = float(bys.max())
-    raw_stand_h = raw_boot_bot - raw_hair_top
-    # Exact scale so hair crown lands on TARGET_HAIR_TOP and boots land on y=178!
-    exact_sc = TARGET_STAND_H / raw_stand_h
+    fa = barr[150:335, 130:200, 3] > 40
+    frgb = barr[150:335, 130:200, :3].astype(int)
+    fskin = (
+        fa
+        & (frgb[:, :, 0] >= 195)
+        & (frgb[:, :, 1] >= 145)
+        & (frgb[:, :, 2] >= 115)
+        & ((frgb[:, :, 0] - frgb[:, :, 2]) >= 12)
+        & ((frgb[:, :, 0] - frgb[:, :, 2]) <= 95)
+    )
+    good = np.where(fskin.sum(axis=1) >= 5)[0]
+    raw_chin = float(150 + int(good.max()) + 4) if len(good) else (raw_hair_top + (raw_boot_bot - raw_hair_top) * 0.52)
 
-    # 3. Composite unclipped greatsword BEHIND hands & hair at diagonal upper-left (-44°) so tip stays well inside cell!
+    # Exact body scale -> 67px (y=111..178) & head scale -> 89px (y=22..111)!
+    sc_body = TARGET_BODY_H / (raw_boot_bot - raw_chin)
+    sc_head = TARGET_HEAD_H / (raw_chin - raw_hair_top)
+
+    # 3. Composite unclipped greatsword BEHIND hands & hair at diagonal upper-left (-44°)
     ga = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_a_2x2"))), 2, 2)
     raw_sword = ga[1][1]
-    sw_w = 220
+    sw_w = 235
     sw_h = int(round(raw_sword.height * (sw_w / raw_sword.width)))
     sword_hi = raw_sword.resize((sw_w, sw_h), Image.LANCZOS)
 
     pad_l, pad_t = 140, 60
-    work = Image.new("RGBA", (c0.width + pad_l + 20, c0.height + pad_t), (0, 0, 0, 0))
+    work_b = Image.new("RGBA", (c0.width + pad_l + 20, c0.height + pad_t), (0, 0, 0, 0))
     diag = int(np.ceil(np.hypot(sw_w, sw_h) * 2)) + 4
     tmp = Image.new("RGBA", (diag, diag), (0, 0, 0, 0))
     cx, cy = diag // 2, diag // 2
     tmp.alpha_composite(sword_hi, (int(round(cx - sw_w * 0.80)), int(round(cy - sw_h * 0.50))))
     rot_sw = tmp.rotate(-44.0, resample=Image.BICUBIC, expand=False)
-    work.alpha_composite(rot_sw, (int(round(pad_l + 52 - cx)), int(round(pad_t + 236 - cy))))
-    work.alpha_composite(c0_body, (pad_l, pad_t))
+    work_b.alpha_composite(rot_sw, (int(round(pad_l + 52 - cx)), int(round(pad_t + 236 - cy))))
 
-    # Scale whole work canvas by exact_sc and align boots squarely to BASELINE_Y=178 (hair crown lands on TARGET_HAIR_TOP!)
-    nw = max(1, int(round(work.width * exact_sc)))
-    nh = max(1, int(round(work.height * exact_sc)))
-    scaled = work.resize((nw, nh), Image.LANCZOS)
-    # Head horizontal center in raw c0 is ~166 -> pad_l + 166
-    hcx_scaled = (pad_l + 166.0) * exact_sc
-    boot_scaled = (pad_t + raw_boot_bot) * exact_sc
-    dx = int(round(100.0 - hcx_scaled))
-    dy = int(round(BASELINE_Y - boot_scaled))
-    # Ensure left/top edges never clip sword tip
-    sarr = np.array(scaled)
+    # Separate head cleanly while protecting the gloved hands (strictly below y=224 & left of x=102 — zero hair notch!)
+    yy0, xx0 = np.mgrid[0:c0.height, 0:c0.width]
+    is_gloves = (xx0 < 102) & (yy0 > 224)
+    head_cand = (barr[:, :, 3] > 20) & (yy0 <= raw_chin + 4) & (~is_gloves) & (xx0 >= 76)
+    head_mask = _fill_holes(_connected_component(head_cand, int((raw_hair_top + raw_chin) * 0.5), 166))
+    head_mask = head_mask & (barr[:, :, 3] > 20) & (~is_gloves) & (yy0 <= raw_chin + 4)
+
+    b_only = barr.copy()
+    b_only[head_mask & (yy0 < raw_chin - 8), 3] = 0
+    work_b.alpha_composite(Image.fromarray(b_only, "RGBA"), (pad_l, pad_t))
+
+    sb = work_b.resize(
+        (max(1, int(round(work_b.width * sc_body))), max(1, int(round(work_b.height * sc_body)))),
+        Image.LANCZOS,
+    )
+    hcx_b = (pad_l + 166.0) * sc_body
+    dx_b = int(round(100.0 - hcx_b))
+    dy_b = int(round(BASELINE_Y - (pad_t + raw_boot_bot) * sc_body))
+    sarr = np.array(sb)
     sys_, sxs_ = np.where(sarr[:, :, 3] > 20)
-    if dx + int(sxs_.min()) < 2:
-        dx = 2 - int(sxs_.min())
-    if dy + int(sys_.min()) < 2:
-        dy = 2 - int(sys_.min())
+    if dx_b + int(sxs_.min()) < 2:
+        dx_b = 2 - int(sxs_.min())
+    if dy_b + int(sys_.min()) < 2:
+        dy_b = 2 - int(sys_.min())
+
     out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
-    out.alpha_composite(scaled, (dx, dy))
+    out.alpha_composite(sb, (dx_b, dy_b))
+
+    # Composite crisp head scaled to exact 89px height (y=22..111) aligned with body center
+    h_only = barr.copy()
+    h_only[~head_mask, 3] = 0
+    h_im = Image.fromarray(h_only, "RGBA")
+    sh = h_im.resize(
+        (max(1, int(round(h_im.width * sc_head))), max(1, int(round(h_im.height * sc_head)))),
+        Image.LANCZOS,
+    )
+    placed_hcx = dx_b + hcx_b
+    dx_h = int(round(placed_hcx - 166.0 * sc_head))
+    dy_h = int(round(TARGET_HAIR_TOP - raw_hair_top * sc_head))
+    out.alpha_composite(sh, (dx_h, dy_h))
     return out
 
 
@@ -530,21 +759,38 @@ def normalize_sheet(
             placed = _place_scaled_cell(
                 cell, sc_use, hcx_use, anchor_feet=anchor_feet, htop=htop, target_htop=t_htop, target_hcx=96.0
             )
+            # Re-proportion triplets whose original art has oversized heads relative to body (attack3, transform, abnormal)
+            if use_rig_loops and base in (21, 30, 33):
+                hb_params = {
+                    21: (0.925, 1.065),
+                    30: (0.927, 1.117),
+                    33: (0.927, 1.117),
+                }
+                sh_p, sb_p = hb_params[base]
+                rc_dx = 42.0 if fi == 21 else None
+                placed = _reproportion_head_body(
+                    placed, std_tpl_grad, std_tw, std_th, s_head=sh_p, s_body=sb_p, right_clip_dx=rc_dx
+                )
             out.alpha_composite(placed, (c * CW, r * CH))
             summary["scales"][fi] = round(sc_use, 3)
             if fi % 3 == 0:
                 print(f"    triplet {fi:2d}-{fi+2:2d}: scale={sc_use:.3f} (span0={ybot-htop:.1f} -> {(ybot-htop)*sc_use:.1f})")
 
-    # Post-check: measure final hair_top & foot_bot across ALL upright standing frames!
-    print(f"  --- Final upright height audit (target hair_top={TARGET_HAIR_TOP}, boot_bot={BASELINE_Y}, span={TARGET_STAND_H:.0f}px) ---")
-    upright_check = [0, 2, 6, 8, 9, 12, 13, 14, 15, 18, 21, 27, 30, 33, 36, 42, 45]
+    # Post-check: measure final hair_top, chin_y & foot_bot across ALL upright standing frames!
+    print(f"  --- Final upright height & head-body audit (crown={TARGET_HAIR_TOP}, chin={TARGET_CHIN_Y:.0f}, boot={BASELINE_Y}) ---")
+    upright_check = [0, 2, 6, 8, 9, 12, 13, 14, 15, 18, 21, 22, 23, 27, 30, 31, 32, 33, 34, 35, 36, 42, 45]
     for fi in upright_check:
         r, c = fi // COLS, fi % COLS
         cell = out.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
-        ht, yb, _cx, _sc, _n = _measure_hair_top_and_boot_bot(cell, std_tpl_grad, std_tw, std_th)
-        print(f"    fi={fi:2d}: hair_top={ht:4.1f} (err={ht-TARGET_HAIR_TOP:+4.1f})  boot_bot={yb:5.1f}  height={yb-ht:5.1f}")
+        ht, yb, cx_, sc_, _n = _measure_hair_top_and_boot_bot(cell, std_tpl_grad, std_tw, std_th)
+        chin_y = _detect_face_chin(np.array(cell), cx_, ht, std_tw / max(0.5, sc_), ht + std_th / max(0.5, sc_))
+        print(
+            f"    fi={fi:2d}: crown={ht:4.1f}({ht-TARGET_HAIR_TOP:+4.1f})  "
+            f"chin={chin_y:5.1f}({chin_y-TARGET_CHIN_Y:+4.1f})  boot={yb:5.1f}  "
+            f"H/B={chin_y-ht:4.1f}/{yb-chin_y:4.1f}"
+        )
 
-    # Render crisp QA sheet (9x6 full overview + exact y=12 orange line & y=178 green line)
+    # Render crisp QA sheet (9x6 full overview + y=22 head top, y=111 cyan head-body line, y=178 green foot baseline)
     if qa_out is not None:
         qa = Image.new("RGBA", (COLS * 128, ROWS * 128), (22, 28, 40, 255))
         qd = ImageDraw.Draw(qa)
@@ -553,9 +799,11 @@ def normalize_sheet(
                 cell = out.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH)).resize((128, 128), Image.LANCZOS)
                 qa.alpha_composite(cell, (c * 128, r * 128))
                 by = int(round(BASELINE_Y * 128 / CH))
+                cy_ = int(round(TARGET_CHIN_Y * 128 / CH))
                 ty = int(round(TARGET_HAIR_TOP * 128 / CH))
-                qd.line([(c * 128, r * 128 + by), ((c + 1) * 128, r * 128 + by)], fill=(80, 240, 170, 125))
-                qd.line([(c * 128, r * 128 + ty), ((c + 1) * 128, r * 128 + ty)], fill=(255, 200, 90, 110))
+                qd.line([(c * 128, r * 128 + by), ((c + 1) * 128, r * 128 + by)], fill=(80, 240, 170, 130))
+                qd.line([(c * 128, r * 128 + cy_), ((c + 1) * 128, r * 128 + cy_)], fill=(56, 225, 255, 135))
+                qd.line([(c * 128, r * 128 + ty), ((c + 1) * 128, r * 128 + ty)], fill=(255, 210, 100, 120))
                 fi = r * COLS + c
                 tag = summary["scales"].get(fi, "")
                 if tag != "":
