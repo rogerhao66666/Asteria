@@ -407,19 +407,81 @@ def split_arm_at_elbow(
     return upper, shoulder_pivot, fore, (f_px, f_py), v_upper, v_fore
 
 
+def _trim_head_neck(im: Image.Image) -> Image.Image:
+    """Remove the dangling bare-skin neck stump below the chin outline while keeping hair & chin crisp."""
+    arr = np.array(im).copy()
+    h, w = arr.shape[:2]
+    # Find the crisp dark chin outline bottom in central face x=[w*0.36 .. w*0.62], y=[h*0.80 .. h*0.97]
+    cx0, cx1 = int(round(w * 0.36)), int(round(w * 0.62))
+    # Erase any flesh/neck pixels strictly below the chin curve (y >= int(h * 0.925) in neck band x=[0.36..0.63])
+    # while keeping lower-right silver hair tufts intact!
+    yy, xx = np.mgrid[0:h, 0:w]
+    # Slight upward curve away from center chin x = w * 0.48
+    chin_cx = w * 0.48
+    dx_n = (xx - chin_cx) / (w * 0.16)
+    cut_y = h * 0.932 - 2.2 * np.clip(dx_n * dx_n, 0.0, 1.5)
+    # Identify skin/warm neck shadow pixels below cut_y (NOT cool grey/silver hair spikes!)
+    r, g, b, a = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int), arr[:, :, 3]
+    is_hair_cool = (b >= 120) & (np.abs(r - b) <= 22)
+    in_neck_band = (xx >= cx0) & (xx <= int(round(w * 0.66))) & (yy >= cut_y)
+    arr[in_neck_band & (a > 0) & (~is_hair_cool), 3] = 0
+    # Crop bottom empty rows cleanly? Keep exact (w, h) canvas so head expressions stay identical size!
+    return Image.fromarray(arr, "RGBA")
+
+
+def _extract_canonical_torso() -> Image.Image:
+    """Extract the canonical Black Dragon Knight chestplate + armored V-collar + gold belt + pointed fauld
+    directly from high-res pc_sv_idle_v2_1x3 so rig actions (idle/walk/escape/victory) wear the exact same
+    armor as all hand-drawn combat actions (guard/chant/swing/transform/item)."""
+    raw_idle = ART / "pc_sv_idle_v2_1x3_1798700920255.jpg"
+    im = flood_remove_white(Image.open(raw_idle))
+    c1 = split_grid(im, 1, 3)[0][1]
+
+    # Exact canonical torso polygon on c1 (includes high armored collar + crimson collar lapels + breastplate + gold belt + center fauld)
+    poly = [
+        (182, 300), (206, 298), (226, 300), (248, 300), (270, 296), (282, 304),
+        (274, 336), (270, 360), (278, 376), (273, 398), (278, 408),
+        (273, 419), (258, 428), (255, 462), (246, 473), (229, 488),
+        (210, 471), (205, 456), (205, 430), (194, 412), (193, 398),
+        (197, 386), (190, 366), (188, 342), (182, 326),
+    ]
+    mask = Image.new("L", c1.size, 0)
+    ImageDraw.Draw(mask).polygon(poly, fill=255)
+    arr = np.array(c1).copy()
+    m = np.array(mask) > 128
+    arr[~m, 3] = 0
+
+    # Replace any warm chin/skin pixels peeking into the top neck cavity (y <= 316) with dark armored undersuit
+    sub = arr[296:322, 198:264]
+    sr, sg, sb, sa = sub[:, :, 0].astype(int), sub[:, :, 1].astype(int), sub[:, :, 2].astype(int), sub[:, :, 3]
+    is_skin = (sa > 0) & (sr >= 165) & (sg >= 110) & (sb >= 85) & ((sr - sb) >= 18)
+    sub[is_skin, 0] = 32
+    sub[is_skin, 1] = 34
+    sub[is_skin, 2] = 42
+    arr[296:322, 198:264] = sub
+
+    # Tighten to opaque bounding box and scale cleanly to 56px tall (~34px wide chest + lapels)
+    ys, xs = np.where(arr[:, :, 3] > 20)
+    cropped = Image.fromarray(arr, "RGBA").crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    # Slight +10% horizontal fullness so chestplate matches hand-drawn hero silhouette cleanly
+    th = 57
+    tw = int(round(cropped.width * (th / cropped.height) * 1.12))
+    return cropped.resize((tw, th), Image.LANCZOS)
+
+
 def build_parts() -> tuple[list[dict], Image.Image, dict]:
     ga = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_a_2x2"))), 2, 2)
     gb = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_b_2x3"))), 2, 3)
     gh = split_grid(flood_remove_white(Image.open(latest("dk_rig_heads_expr_2x2"))), 2, 2)
 
-    head_neutral = scale_to_height(ga[0][0], 96)
+    head_neutral = _trim_head_neck(scale_to_height(ga[0][0], 96))
     hw, hh = head_neutral.size
-    head_happy = gh[0][0].resize((hw, hh), Image.LANCZOS)
-    head_shout = gh[0][1].resize((hw, hh), Image.LANCZOS)
-    head_panic = gh[1][0].resize((hw, hh), Image.LANCZOS)
-    head_sleep = gh[1][1].resize((hw, hh), Image.LANCZOS)
+    head_happy = _trim_head_neck(gh[0][0].resize((hw, hh), Image.LANCZOS))
+    head_shout = _trim_head_neck(gh[0][1].resize((hw, hh), Image.LANCZOS))
+    head_panic = _trim_head_neck(gh[1][0].resize((hw, hh), Image.LANCZOS))
+    head_sleep = _trim_head_neck(gh[1][1].resize((hw, hh), Image.LANCZOS))
 
-    torso = scale_to_height(ga[0][1], 50)
+    torso = _extract_canonical_torso()
     cape = scale_to_height(ga[1][0], 68)
     sword = scale_to_width(ga[1][1], 92)
 
@@ -459,7 +521,8 @@ def build_parts() -> tuple[list[dict], Image.Image, dict]:
         (2, "head_shout", head_shout, (head_shout.width * 0.52, head_shout.height * 0.92)),
         (3, "head_panic", head_panic, (head_panic.width * 0.52, head_panic.height * 0.92)),
         (4, "head_sleep", head_sleep, (head_sleep.width * 0.52, head_sleep.height * 0.92)),
-        (5, "torso", torso, (torso.width * 0.50, torso.height * 0.85)),
+        # Pivot at gold waist belt (64% down) so high armored collar reaches seamlessly right behind the chin!
+        (5, "torso", torso, (torso.width * 0.50, torso.height * 0.64)),
         (6, "cape", cape, (cape.width * 0.50, cape.height * 0.12)),
         (7, "sword", sword, (sword.width * 0.80, sword.height * 0.50)),
         (8, "arm_near_upper", an_up, an_up_pv),
@@ -596,8 +659,8 @@ def build_skeleton(arm_geom: dict) -> Skeleton:
     # Screen Y-down: +deg = CW (downward limb rotates LEFT/FORWARD!), -deg = CCW (downward limb rotates RIGHT/BACK!).
     # Note sword image points LEFT natively (0 deg = tip left, +90 deg = tip UP, -90 deg = tip DOWN!).
     # BOTH shoulders are permanently LOCKED to their armor sockets (ZERO x/y drift in ANY clip!).
-    near_sh = (10.0, -30.0)
-    far_sh = (-11.0, -30.0)
+    near_sh = (11.0, -31.5)
+    far_sh = (-11.5, -31.5)
     an_up = arm_geom["an_up"]
     an_fo = arm_geom["an_fo"]
     af_up = arm_geom["af_up"]
@@ -637,9 +700,10 @@ def build_skeleton(arm_geom: dict) -> Skeleton:
         Slot("leg_near", "leg_near", sid, frame=10, z=0),
         Slot("torso", "torso", sid, frame=5, z=10),
         Slot("tasset_near", "tasset_near", sid, frame=12, z=15),
-        Slot("head", "head", sid, frame=0, z=20),
-        Slot("sword", "sword", sid, frame=7, z=25),
-        Slot("arm_near_upper", "arm_near_upper", sid, frame=8, z=28),
+        # Shoulder pauldron sits cleanly behind chin/cheek hair (matching hand-drawn combat poses!), while forearm & sword stay in front!
+        Slot("arm_near_upper", "arm_near_upper", sid, frame=8, z=22),
+        Slot("head", "head", sid, frame=0, z=26),
+        Slot("sword", "sword", sid, frame=7, z=28),
         Slot("arm_near_fore", "arm_near_fore", sid, frame=20, z=32),
         Slot("vfx_main", "vfx", sid, frame=14, z=40),
         Slot("vfx_spark", "vfx_ground", sid, frame=14, z=45),
