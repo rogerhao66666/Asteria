@@ -174,17 +174,100 @@ def _place_scaled_cell(
     return out
 
 
-def _render_rig_cell(skel, atlas: Image.Image, frames: list[dict], clip: str, t: float) -> Image.Image:
-    # Render on 220x220 at origin (110, 196), then crop cleanly onto 192x192 at baseline y=178!
+TARGET_HAIR_TOP = 22
+TARGET_STAND_H = float(BASELINE_Y - TARGET_HAIR_TOP)  # 156.0 px uniform standing height (22px headroom!)
+
+
+def _find_crown_top_in_box(arr: np.ndarray, x0: int, x1: int, y0: int, y1: int) -> float | None:
+    """Find exact topmost hair-silhouette pixel (silver/pink hair + contiguous <=4px dark outline)."""
+    sub_a = arr[y0:y1, x0:x1, 3] > 40
+    sub_rgb = arr[y0:y1, x0:x1, :3].astype(int)
+    mx = sub_rgb.max(axis=2)
+    mn = sub_rgb.min(axis=2)
+    # Bright neutral silver hair OR pink hit-flash hair
+    hair_px = sub_a & (mx >= 160) & (mn >= 115) & ((mx - mn) <= 80)
+    hys, hxs = np.where(hair_px)
+    if len(hys) < 4:
+        return None
+    top_rel = int(hys.min())
+    top_xs = hxs[hys <= top_rel + 2]
+    cx_lo = max(0, int(top_xs.min()) - 3)
+    cx_hi = min(x1 - x0, int(top_xs.max()) + 4)
+    # Walk upward at most 4px through contiguous dark outline right above the topmost hair pixel
+    crown_rel = top_rel
+    for step in range(1, 5):
+        ry = top_rel - step
+        if ry < 0:
+            break
+        if np.any(sub_a[ry, cx_lo:cx_hi]):
+            crown_rel = ry
+        else:
+            break
+    return float(y0 + crown_rel)
+
+
+def _measure_hair_top_and_boot_bot(
+    cell: Image.Image,
+    tpl_grad: np.ndarray,
+    tw: int,
+    th: int,
+) -> tuple[float, float, float, float, float]:
+    """Measure exact (crown_top_y, boot_bot_y, head_cx, head_scale, ncc) inside a 192x192 cell.
+
+    Uses template match to locate the head region, then finds the exact topmost silver-hair
+    silhouette pixel (plus contiguous <=4px dark outline) inside the central head crown strip
+    (completely immune to overhead swords, flame auras, dizziness swirls, Zzz, or wing tips).
+    """
+    arr = np.array(cell)
+    a = arr[:, :, 3] > 35
+    ys, _xs = np.where(a)
+    if len(ys) == 0:
+        return (float(TARGET_HAIR_TOP), float(BASELINE_Y), 96.0, 1.0, 0.0)
+    boot_bot = float(ys.max())
+    sc, hcx, htop, ncc = _match_head(cell, tpl_grad, tw, th, scale_lo=0.72, scale_hi=1.25, search_h_frac=0.86)
+    est_tw = tw / max(0.5, sc)
+    x0 = max(0, int(round(hcx - est_tw * 0.34)))
+    x1 = min(CW, int(round(hcx + est_tw * 0.34)))
+    y0 = max(0, int(round(htop - 28)))
+    y1 = min(CH, int(round(htop + 48)))
+    crown_top = _find_crown_top_in_box(arr, x0, x1, y0, y1)
+    if crown_top is None:
+        oys, _oxs = np.where(arr[y0:y1, x0:x1, 3] > 40)
+        crown_top = float(y0 + int(oys.min())) if len(oys) else float(htop)
+    return crown_top, boot_bot, hcx, sc, ncc
+
+
+def _render_rig_cell(
+    skel,
+    atlas: Image.Image,
+    frames: list[dict],
+    clip: str,
+    t: float,
+    *,
+    rig_scale: float = 1.0,
+    foot_y: int = BASELINE_Y,
+    anchor_feet: bool = True,
+) -> Image.Image:
     im = render_pose_pil(skel, atlas, frames, clip, t, canvas_size=220, origin=(110, 196), show_bones=False)
-    # Center 220->192 with vertical offset so y=196 lands squarely on y=178 (-18px -> top crop 18px)
+    if abs(rig_scale - 1.0) > 1e-4:
+        nw = int(round(220 * rig_scale))
+        nh = int(round(220 * rig_scale))
+        im = im.resize((nw, nh), Image.LANCZOS)
+    arr = np.array(im)
+    a = arr[:, :, 3] > 30
+    ys, _xs = np.where(a)
+    if anchor_feet and len(ys) > 0:
+        dy = int(round(foot_y - int(ys.max())))
+    else:
+        dy = int(round(foot_y - 196 * rig_scale))
+    dx = (CW - im.width) // 2
     out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
-    out.alpha_composite(im, ((CW - 220) // 2, BASELINE_Y - 196))
+    out.alpha_composite(im, (dx, dy))
     return out
 
 
 def _build_unclipped_dk_swing_12(head_tpl: Image.Image) -> Image.Image:
-    """Reconstruct Dragon Knight swing windup (fi=12) from raw unclipped art with sword angled up-left."""
+    """Reconstruct Dragon Knight swing windup (fi=12) at EXACT crown_top=TARGET_HAIR_TOP & boot_bot=178 with unclipped sword."""
     from scripts.build_dk_cutout_rig import flood_remove_white, latest, split_grid
 
     raw_swing = ART / "pc_sv_swing_v3_1x3_1798700924318.jpg"
@@ -211,47 +294,59 @@ def _build_unclipped_dk_swing_12(head_tpl: Image.Image) -> Image.Image:
     mn_all = np.minimum(np.minimum(rr, gg), bb)
     yy = np.arange(c0.height)[:, None]
     xx = np.arange(c0.width)[None, :]
-    # Protect bright silver hair strictly inside the hair silhouette (leaves zero floating blade sliver!)
     is_hair_protect = (yy >= 100) & (xx >= 106) & (mn_all >= 170)
     erase = m & (~is_hair_protect)
     erase[:100, :] = m[:100, :]
-    # Clean any tiny leftover specular sliver left of hair crown (x < 126, y < 138)
     erase[(yy < 138) & (xx < 126) & m] = True
     arr[erase, 3] = 0
     c0_body = Image.fromarray(arr, "RGBA")
 
-    # 3. Composite unclipped full-res black-dragon greatsword BEHIND hands & hair at diagonal upper-left windup!
+    # Measure EXACT crown top (silver hair + outline) & boot bottom on c0_body!
+    barr = np.array(c0_body)
+    bys, _bxs = np.where(barr[:, :, 3] > 40)
+    raw_crown = _find_crown_top_in_box(barr, 100, 250, 50, 230)
+    raw_hair_top = raw_crown if raw_crown is not None else float(bys.min())
+    raw_boot_bot = float(bys.max())
+    raw_stand_h = raw_boot_bot - raw_hair_top
+    # Exact scale so hair crown lands on TARGET_HAIR_TOP and boots land on y=178!
+    exact_sc = TARGET_STAND_H / raw_stand_h
+
+    # 3. Composite unclipped greatsword BEHIND hands & hair at diagonal upper-left (-44°) so tip stays well inside cell!
     ga = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_a_2x2"))), 2, 2)
     raw_sword = ga[1][1]
-    sw_w = 224
+    sw_w = 220
     sw_h = int(round(raw_sword.height * (sw_w / raw_sword.width)))
     sword_hi = raw_sword.resize((sw_w, sw_h), Image.LANCZOS)
 
-    pad_l, pad_t = 120, 48
+    pad_l, pad_t = 140, 60
     work = Image.new("RGBA", (c0.width + pad_l + 20, c0.height + pad_t), (0, 0, 0, 0))
     diag = int(np.ceil(np.hypot(sw_w, sw_h) * 2)) + 4
     tmp = Image.new("RGBA", (diag, diag), (0, 0, 0, 0))
     cx, cy = diag // 2, diag // 2
     tmp.alpha_composite(sword_hi, (int(round(cx - sw_w * 0.80)), int(round(cy - sw_h * 0.50))))
-    rot_sw = tmp.rotate(-52.0, resample=Image.BICUBIC, expand=False)
+    rot_sw = tmp.rotate(-44.0, resample=Image.BICUBIC, expand=False)
     work.alpha_composite(rot_sw, (int(round(pad_l + 52 - cx)), int(round(pad_t + 236 - cy))))
     work.alpha_composite(c0_body, (pad_l, pad_t))
 
-    warr = np.array(work)
-    wys, wxs = np.where(warr[:, :, 3] > 20)
-    c0_fixed = work.crop((int(wxs.min()), int(wys.min()), int(wxs.max()) + 1, int(wys.max()) + 1))
-
-    # Scale to match exact rig head scale & ground feet on BASELINE_Y (178) with ZERO clipping!
-    pre = 0.365
-    s0 = c0_fixed.resize((int(round(c0_fixed.width * pre)), int(round(c0_fixed.height * pre))), Image.LANCZOS)
-    canv0 = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
-    canv0.alpha_composite(s0, ((CW - s0.width) // 2, BASELINE_Y - s0.height))
-    tw, th = head_tpl.size
-    tpl_g = _grad_mag(head_tpl)
-    sc, hcx, htop, _ncc = _match_head(canv0, tpl_g, tw, th, scale_lo=0.88, scale_hi=1.15, search_h_frac=0.84)
-    # Cap gently so tip has >= 3px top margin AND feet stay squarely on BASELINE_Y=178!
-    sc = min(sc, 1.01)
-    return _place_scaled_cell(canv0, sc, hcx, anchor_feet=True, htop=htop, target_htop=10.0, target_hcx=104.0)
+    # Scale whole work canvas by exact_sc and align boots squarely to BASELINE_Y=178 (hair crown lands on TARGET_HAIR_TOP!)
+    nw = max(1, int(round(work.width * exact_sc)))
+    nh = max(1, int(round(work.height * exact_sc)))
+    scaled = work.resize((nw, nh), Image.LANCZOS)
+    # Head horizontal center in raw c0 is ~166 -> pad_l + 166
+    hcx_scaled = (pad_l + 166.0) * exact_sc
+    boot_scaled = (pad_t + raw_boot_bot) * exact_sc
+    dx = int(round(100.0 - hcx_scaled))
+    dy = int(round(BASELINE_Y - boot_scaled))
+    # Ensure left/top edges never clip sword tip
+    sarr = np.array(scaled)
+    sys_, sxs_ = np.where(sarr[:, :, 3] > 20)
+    if dx + int(sxs_.min()) < 2:
+        dx = 2 - int(sxs_.min())
+    if dy + int(sys_.min()) < 2:
+        dy = 2 - int(sys_.min())
+    out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    out.alpha_composite(scaled, (dx, dy))
+    return out
 
 
 def normalize_sheet(
@@ -259,14 +354,16 @@ def normalize_sheet(
     sv_path: Path,
     norm_path: Path,
     *,
+    source_path: Path | None = None,
     use_rig_loops: bool = False,
     patch_rig_only: bool = False,
     head_tpl: Image.Image | None = None,
     qa_out: Path | None = None,
     write: bool = True,
 ) -> dict:
-    print(f"\n=== Normalizing {name} ({sv_path.name}, patch_rig_only={patch_rig_only}) ===")
-    orig = Image.open(sv_path).convert("RGBA")
+    src_file = source_path if source_path is not None else sv_path
+    print(f"\n=== Normalizing {name} (src={src_file.name}, patch_rig_only={patch_rig_only}) ===")
+    orig = Image.open(src_file).convert("RGBA")
     assert orig.size == (COLS * CW, ROWS * CH), f"Unexpected size: {orig.size}"
 
     if head_tpl is None:
@@ -276,22 +373,46 @@ def normalize_sheet(
     print(f"  Head template: {tw}x{th} (rig_loops={use_rig_loops})")
 
     rig_cells: dict[int, Image.Image] = {}
+    rig_scale = 1.0
     if use_rig_loops:
         rig_atlas = Image.open(RIG_DIR / "dragon_knight_parts.png").convert("RGBA")
         import json
         rig_frames = json.loads((RIG_DIR / "dragon_knight_parts_sheet.json").read_text(encoding="utf-8"))["frames"]
         skel = load_skeleton(RIG_DIR / "dragon_knight_skeleton.json")
-        # Bake verified 2-bone IK rig frames for loop/movement clips!
+        # Measure exact standing height of rig idle(t=0) and scale so hair top touches EXACTLY TARGET_HAIR_TOP!
+        probe = _render_rig_cell(skel, rig_atlas, rig_frames, "idle", 0.0, rig_scale=1.0, foot_y=BASELINE_Y)
+        p_htop, p_ybot, _p_cx, _p_sc, _p_ncc = _measure_hair_top_and_boot_bot(probe, tpl_grad, tw, th)
+        rig_stand_h = max(120.0, p_ybot - p_htop)
+        rig_scale = TARGET_STAND_H / rig_stand_h
+        print(f"  Rig idle(0) raw span={rig_stand_h:.1f}px -> rig_scale={rig_scale:.4f} (locks hair_top={TARGET_HAIR_TOP}, foot={BASELINE_Y}!)")
+
+        # Bake verified 2-bone IK rig frames: grounded frames pinned cleanly on y=178; passing/hop keep natural lift!
         rig_map = {
-            0: ("walk", 0.00), 1: ("walk", 0.16), 2: ("walk", 0.32),
-            6: ("escape", 0.00), 7: ("escape", 0.11), 8: ("escape", 0.22),
-            9: ("idle", 0.00), 10: ("idle", 0.45), 11: ("idle", 0.85),
-            15: ("victory", 0.00), 16: ("victory", 0.28), 17: ("victory", 0.56),
+            0: ("walk", 0.00, BASELINE_Y, True),
+            1: ("walk", 0.16, BASELINE_Y - 3, True),
+            2: ("walk", 0.32, BASELINE_Y, True),
+            6: ("escape", 0.00, BASELINE_Y, True),
+            7: ("escape", 0.11, BASELINE_Y - 4, True),
+            8: ("escape", 0.22, BASELINE_Y, True),
+            9: ("idle", 0.00, BASELINE_Y, True),
+            10: ("idle", 0.45, BASELINE_Y, True),
+            11: ("idle", 0.85, BASELINE_Y, True),
+            15: ("victory", 0.00, BASELINE_Y, True),
+            16: ("victory", 0.28, BASELINE_Y - 12, True),
+            17: ("victory", 0.56, BASELINE_Y, True),
         }
-        for fi, (cn, t) in rig_map.items():
-            rig_cells[fi] = _render_rig_cell(skel, rig_atlas, rig_frames, cn, t)
-        # Reconstruct fi=12 (two-handed swing windup) unclipped from raw source art!
+        for fi, (cn, t, fy, anch) in rig_map.items():
+            rig_cells[fi] = _render_rig_cell(skel, rig_atlas, rig_frames, cn, t, rig_scale=rig_scale, foot_y=fy, anchor_feet=anch)
+        # Reconstruct fi=12 (two-handed swing windup) unclipped & locked to TARGET_HAIR_TOP..BASELINE_Y!
         rig_cells[12] = _build_unclipped_dk_swing_12(head_tpl)
+
+    # Scale head_tpl to match the exact TARGET_STAND_H upright standard for head-locked non-upright frames!
+    if abs(rig_scale - 1.0) > 1e-4:
+        std_head_tpl = head_tpl.resize((int(round(tw * rig_scale)), int(round(th * rig_scale))), Image.LANCZOS)
+        std_tw, std_th = std_head_tpl.size
+        std_tpl_grad = _grad_mag(std_head_tpl)
+    else:
+        std_tw, std_th, std_tpl_grad = tw, th, tpl_grad
 
     if patch_rig_only:
         out = orig.copy()
@@ -299,7 +420,6 @@ def normalize_sheet(
         for fi in range(COLS * ROWS):
             r, c = fi // COLS, fi % COLS
             if fi in rig_cells:
-                # Clear destination cell before pasting patched frame
                 out.paste(rig_cells[fi], (c * CW, r * CH))
                 summary["scales"][fi] = "FIX" if fi == 12 else "RIG"
             else:
@@ -307,11 +427,15 @@ def normalize_sheet(
                 if np.count_nonzero(np.array(cell)[:, :, 3] > 30) >= 50:
                     summary["scales"][fi] = "KEEP"
     else:
-        # First pass: measure template match scales for all non-rig, non-empty, non-dead cells
-        measured: dict[int, tuple[float, float, float, float]] = {}
+        # Standing upright triplets MUST lock silver-hair top to TARGET_HAIR_TOP & boots to BASELINE_Y!
+        # Non-upright triplets (jump_slash 3-5, dying 24-26, sleep 39-41, dead 48-50) lock head size to standard!
+        non_upright_bases = {3, 24, 39, 48}
         dead_indices = {48, 49, 50}
-        airborne_indices = {4}  # jump_slash mid-air peak
-        scales_for_med = []
+        airborne_indices = {4}
+        hop_indices = {43}  # evade mid-dodge hop keeps scale of fi=42/44
+
+        measured: dict[int, tuple[float, float, float, float, float]] = {}
+        head_scales_for_med = []
 
         for fi in range(COLS * ROWS):
             if fi in rig_cells:
@@ -322,34 +446,65 @@ def normalize_sheet(
                 continue
             if fi in dead_indices:
                 continue
-            sc, hcx, htop, ncc = _match_head(cell, tpl_grad, tw, th, scale_lo=0.88, scale_hi=1.18)
-            measured[fi] = (sc, hcx, htop, ncc)
-            if ncc >= 0.42:
-                scales_for_med.append(sc)
+            htop, ybot, hcx, hsc, ncc = _measure_hair_top_and_boot_bot(cell, std_tpl_grad, std_tw, std_th)
+            measured[fi] = (htop, ybot, hcx, hsc, ncc)
+            if ncc >= 0.45:
+                head_scales_for_med.append(hsc)
 
-        med_scale = float(np.median(scales_for_med)) if scales_for_med else 1.0
-        print(f"  Median reliable head scale: {med_scale:.3f} (n={len(scales_for_med)})")
+        med_head_scale = float(np.median(head_scales_for_med)) if head_scales_for_med else 1.0
+        print(f"  Median standard head scale: {med_head_scale:.3f} (n={len(head_scales_for_med)})")
 
         triplet_scale: dict[int, float] = {}
+        triplet_hcx_med: dict[int, float] = {}
+        lunge_bases = {21}  # attack3 intentionally steps forward/back
         for base in range(0, 51, 3):
             trio = [fi for fi in (base, base + 1, base + 2) if fi in measured]
             if not trio:
                 continue
-            vals = [max(0.92, min(1.18, measured[fi][0])) for fi in trio if measured[fi][3] >= 0.42]
-            use_sc = float(np.median(vals)) if vals else med_scale
-            if base == 30:
-                use_sc = max(use_sc, med_scale)
-            for fi in trio:
-                triplet_scale[fi] = use_sc
+            hcxs = [measured[fi][2] for fi in trio if measured[fi][4] >= 0.45]
+            if hcxs:
+                triplet_hcx_med[base] = float(np.median(hcxs))
+            if base in non_upright_bases:
+                # Non-upright (crouch/jump/sleep): lock head scale uniformly to standard!
+                vals = [max(0.76, min(1.10, measured[fi][3])) for fi in trio if measured[fi][4] >= 0.45]
+                use_sc = float(np.median(vals)) if vals else med_head_scale
+                if base == 3:
+                    # jump_slash has perspective action crop; cap near med_head_scale so sword/feet never bloat or clip!
+                    use_sc = min(use_sc, med_head_scale + 0.02)
+                for fi in trio:
+                    triplet_scale[fi] = use_sc
+            else:
+                # Standing upright motion: lock exact standing span (boot_bot - crown_top) == TARGET_STAND_H!
+                spans = []
+                for fi in trio:
+                    if fi in hop_indices:
+                        continue
+                    htop, ybot, _cx, _hsc, ncc = measured[fi]
+                    sp = ybot - htop
+                    if 125.0 <= sp <= 190.0 and ncc >= 0.40:
+                        spans.append(sp)
+                base_sc = (TARGET_STAND_H / float(np.median(spans))) if spans else med_head_scale
+                base_sc = max(0.76, min(1.12, base_sc))
+                for fi in trio:
+                    if fi in hop_indices:
+                        triplet_scale[fi] = base_sc
+                    else:
+                        htop, ybot, _cx, _hsc, ncc = measured[fi]
+                        sp = ybot - htop
+                        if 125.0 <= sp <= 190.0 and ncc >= 0.40:
+                            fine_sc = TARGET_STAND_H / sp
+                            # Keep within ±5% of triplet base_sc so intra-triplet proportions stay rock steady
+                            triplet_scale[fi] = max(base_sc * 0.95, min(base_sc * 1.05, fine_sc))
+                        else:
+                            triplet_scale[fi] = base_sc
 
         out = Image.new("RGBA", orig.size, (0, 0, 0, 0))
-        summary = {"name": name, "median_scale": round(med_scale, 3), "replaced_rig": sorted(rig_cells.keys()), "scales": {}}
+        summary = {"name": name, "median_scale": round(med_head_scale, 3), "replaced_rig": sorted(rig_cells.keys()), "scales": {}}
 
         for fi in range(COLS * ROWS):
             r, c = fi // COLS, fi % COLS
             if fi in rig_cells:
-                placed = rig_cells[fi]
-                out.alpha_composite(placed, (c * CW, r * CH))
+                out.alpha_composite(rig_cells[fi], (c * CW, r * CH))
                 summary["scales"][fi] = "FIX" if fi == 12 else "RIG"
                 continue
 
@@ -358,25 +513,38 @@ def normalize_sheet(
                 continue
 
             if fi in dead_indices:
-                sc = max(0.92, min(1.08, med_scale))
+                sc = max(0.78, min(1.06, med_head_scale))
                 placed = _place_scaled_cell(cell, sc, CW * 0.5, anchor_feet=True)
                 out.alpha_composite(placed, (c * CW, r * CH))
                 summary["scales"][fi] = round(sc, 3)
                 continue
 
-            sc, hcx, htop, ncc = measured[fi]
-            sc_use = triplet_scale.get(fi, med_scale)
+            htop, ybot, hcx, _hsc, ncc = measured[fi]
+            sc_use = triplet_scale.get(fi, med_head_scale)
+            base = (fi // 3) * 3
             hcx_use = CW * 0.5 if ncc < 0.36 else hcx
+            if base not in lunge_bases and base in triplet_hcx_med and abs(hcx_use - triplet_hcx_med[base]) > 14.0:
+                hcx_use = triplet_hcx_med[base]
             anchor_feet = fi not in airborne_indices
+            t_htop = 8.0 if fi in airborne_indices else float(TARGET_HAIR_TOP)
             placed = _place_scaled_cell(
-                cell, sc_use, hcx_use, anchor_feet=anchor_feet, htop=htop, target_htop=10.0, target_hcx=96.0
+                cell, sc_use, hcx_use, anchor_feet=anchor_feet, htop=htop, target_htop=t_htop, target_hcx=96.0
             )
             out.alpha_composite(placed, (c * CW, r * CH))
             summary["scales"][fi] = round(sc_use, 3)
             if fi % 3 == 0:
-                print(f"    triplet {fi:2d}-{fi+2:2d}: scale={sc_use:.3f} (ncc0={ncc:.2f})")
+                print(f"    triplet {fi:2d}-{fi+2:2d}: scale={sc_use:.3f} (span0={ybot-htop:.1f} -> {(ybot-htop)*sc_use:.1f})")
 
-    # Render crisp QA sheet (9x6 full overview scaled 0.5x + green baseline lines)
+    # Post-check: measure final hair_top & foot_bot across ALL upright standing frames!
+    print(f"  --- Final upright height audit (target hair_top={TARGET_HAIR_TOP}, boot_bot={BASELINE_Y}, span={TARGET_STAND_H:.0f}px) ---")
+    upright_check = [0, 2, 6, 8, 9, 12, 13, 14, 15, 18, 21, 27, 30, 33, 36, 42, 45]
+    for fi in upright_check:
+        r, c = fi // COLS, fi % COLS
+        cell = out.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
+        ht, yb, _cx, _sc, _n = _measure_hair_top_and_boot_bot(cell, std_tpl_grad, std_tw, std_th)
+        print(f"    fi={fi:2d}: hair_top={ht:4.1f} (err={ht-TARGET_HAIR_TOP:+4.1f})  boot_bot={yb:5.1f}  height={yb-ht:5.1f}")
+
+    # Render crisp QA sheet (9x6 full overview + exact y=12 orange line & y=178 green line)
     if qa_out is not None:
         qa = Image.new("RGBA", (COLS * 128, ROWS * 128), (22, 28, 40, 255))
         qd = ImageDraw.Draw(qa)
@@ -385,8 +553,9 @@ def normalize_sheet(
                 cell = out.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH)).resize((128, 128), Image.LANCZOS)
                 qa.alpha_composite(cell, (c * 128, r * 128))
                 by = int(round(BASELINE_Y * 128 / CH))
-                qd.line([(c * 128, r * 128 + by), ((c + 1) * 128, r * 128 + by)], fill=(80, 240, 170, 110))
-                qd.line([(c * 128, r * 128 + 8), ((c + 1) * 128, r * 128 + 8)], fill=(255, 190, 80, 75))
+                ty = int(round(TARGET_HAIR_TOP * 128 / CH))
+                qd.line([(c * 128, r * 128 + by), ((c + 1) * 128, r * 128 + by)], fill=(80, 240, 170, 125))
+                qd.line([(c * 128, r * 128 + ty), ((c + 1) * 128, r * 128 + ty)], fill=(255, 200, 90, 110))
                 fi = r * COLS + c
                 tag = summary["scales"].get(fi, "")
                 if tag != "":
@@ -407,6 +576,7 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", choices=("dk", "am", "fm", "all"), default="all")
     parser.add_argument("--patch-rig-only", action="store_true")
+    parser.add_argument("--source-path", type=Path, default=None)
     args = parser.parse_args()
     write = not args.dry_run
 
@@ -421,6 +591,7 @@ def main() -> None:
             "Dragon Knight (Hybrid 9x6)",
             REPO / "asset_library/sv_actors/Asteria_Priconne_Dragon_Knight/dragon_knight_battle.png",
             REPO / "asset_library/sv_actors/Asteria_Priconne_Dragon_Knight/dragon_knight_battle_normal.png",
+            source_path=args.source_path,
             use_rig_loops=True,
             patch_rig_only=args.patch_rig_only,
             head_tpl=dk_head_tpl,
