@@ -578,6 +578,274 @@ def _build_unclipped_dk_swing_12(head_tpl: Image.Image) -> Image.Image:
     return out
 
 
+def _build_canonical_dk_loop_rig():
+    """Build a 100% canonical Dragon Knight SV loop rig (idle, walk, escape, victory)
+    whose EVERY body part (head, torso, dragon pauldrons, arms, gold belt, hip tassets,
+    chunky greaves, crimson-and-gold cape, greatsword) is sliced directly from high-res
+    pc_sv_idle_v2_1x3 so idle/walk/escape/victory are 100% visually identical to all
+    hand-drawn combat poses (guard/chant/swing/attack3/transform/abnormal/hit/evade/item),
+    with exact chin-centered head pivot (0.0px horizontal shift over chestplate)."""
+    from asteria.graphics.skeleton import Bone, Key, Skeleton, SkeletonClip, Slot
+    from scripts.build_dk_cutout_rig import flood_remove_white, split_grid
+
+    im = flood_remove_white(Image.open(ART / "pc_sv_idle_v2_1x3_1798700920255.jpg"))
+    c1 = split_grid(im, 1, 3)[0][1]
+    arr = np.array(c1)
+    s0 = 160.0 / 566.0  # native canonical 1:1 scale
+
+    def poly_extract(src_arr, poly, fill_cap=None):
+        m_im = Image.new("L", (src_arr.shape[1], src_arr.shape[0]), 0)
+        ImageDraw.Draw(m_im).polygon(poly, fill=255)
+        m = np.array(m_im) > 128
+        out = src_arr.copy()
+        out[~m, 3] = 0
+        if fill_cap is not None:
+            cx, cy, rx, ry, col = fill_cap
+            yy, xx = np.mgrid[0:src_arr.shape[0], 0:src_arr.shape[1]]
+            cap = (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) <= 1.0
+            out[cap & (out[:, :, 3] < 200)] = col
+        ys, xs = np.where(out[:, :, 3] > 20)
+        x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+        return Image.fromarray(out[y0:y1, x0:x1], "RGBA"), (x0, y0)
+
+    def scale_part(crop, origin_xy, pivot_in_c1):
+        nw, nh = max(1, int(round(crop.width * s0))), max(1, int(round(crop.height * s0)))
+        sc = crop.resize((nw, nh), Image.LANCZOS)
+        return sc, (round((pivot_in_c1[0] - origin_xy[0]) * s0, 2), round((pivot_in_c1[1] - origin_xy[1]) * s0, 2))
+
+    # 1. Canonical Head (exact c1 head, chin pivot dead-center over chestplate!)
+    head_poly = [
+        (70, 0), (432, 0), (432, 260), (350, 265), (305, 286), (274, 304),
+        (232, 309), (190, 300), (168, 276), (132, 262), (70, 240),
+    ]
+    head_raw, h_org = poly_extract(arr, head_poly)
+
+    def make_expr(base_hi, mode):
+        out = base_hi.copy()
+        ox, oy = h_org
+        skin_col = (255, 232, 214, 255)
+        line_col = (95, 58, 52, 255)
+        draw = ImageDraw.Draw(out)
+        if mode == "happy":
+            draw.ellipse([202 - ox, 258 - oy, 260 - ox, 286 - oy], fill=skin_col)
+            draw.pieslice([208 - ox, 256 - oy, 252 - ox, 288 - oy], start=0, end=180, fill=(215, 92, 96, 255), outline=line_col, width=4)
+            draw.chord([214 - ox, 270 - oy, 246 - ox, 286 - oy], start=0, end=180, fill=(248, 152, 155, 255))
+            blush = Image.new("RGBA", out.size, (0, 0, 0, 0))
+            bd = ImageDraw.Draw(blush)
+            bd.ellipse([158 - ox, 244 - oy, 190 - ox, 258 - oy], fill=(255, 130, 140, 105))
+            bd.ellipse([270 - ox, 244 - oy, 302 - ox, 258 - oy], fill=(255, 130, 140, 105))
+            out.alpha_composite(blush)
+        elif mode == "panic":
+            draw.ellipse([204 - ox, 256 - oy, 260 - ox, 290 - oy], fill=skin_col)
+            draw.rounded_rectangle([208 - ox, 260 - oy, 252 - ox, 288 - oy], radius=12, fill=(212, 94, 98, 255), outline=line_col, width=4)
+            draw.chord([212 - ox, 274 - oy, 248 - ox, 286 - oy], start=0, end=180, fill=(245, 148, 150, 255))
+            draw.rectangle([216 - ox, 263 - oy, 244 - ox, 269 - oy], fill=(255, 252, 248, 255))
+            sx, sy = 292 - ox, 176 - oy
+            draw.polygon([(sx, sy), (sx - 12, sy + 26), (sx, sy + 34), (sx + 12, sy + 26)], fill=(140, 215, 255, 255), outline=(52, 92, 142, 255))
+            draw.ellipse([sx - 11, sy + 18, sx + 11, sy + 36], fill=(140, 215, 255, 255), outline=(52, 92, 142, 255), width=3)
+            draw.ellipse([sx - 5, sy + 22, sx - 1, sy + 28], fill=(245, 252, 255, 255))
+        return out
+
+    head_neutral, head_pv = scale_part(head_raw, h_org, (232.0, 304.0))
+    head_happy, _ = scale_part(make_expr(head_raw, "happy"), h_org, (232.0, 304.0))
+    head_panic, _ = scale_part(make_expr(head_raw, "panic"), h_org, (232.0, 304.0))
+
+    # 2. Canonical Torso (V-collar + gunmetal breastplate + gold belt + center fauld)
+    torso_poly = [
+        (180, 298), (206, 298), (232, 300), (254, 298), (274, 296), (286, 304),
+        (276, 340), (274, 366), (278, 384), (273, 402), (278, 412),
+        (273, 422), (258, 430), (255, 464), (246, 474), (229, 489),
+        (210, 472), (205, 456), (205, 430), (194, 414), (193, 398),
+        (197, 386), (190, 366), (188, 342), (180, 326),
+    ]
+    t_raw, t_org = poly_extract(arr, torso_poly)
+    ta = np.array(t_raw).copy()
+    sr, sg, sb, sa = ta[:26, :, 0].astype(int), ta[:26, :, 1].astype(int), ta[:26, :, 2].astype(int), ta[:26, :, 3]
+    is_skin = (sa > 0) & (sr >= 165) & (sg >= 110) & (sb >= 85) & ((sr - sb) >= 18)
+    ta[:26][is_skin, 0] = 32
+    ta[:26][is_skin, 1] = 34
+    ta[:26][is_skin, 2] = 42
+    torso, torso_pv = scale_part(Image.fromarray(ta, "RGBA"), t_org, (232.0, 418.0))
+
+    # 3. Canonical Arms (viewer's LEFT = sword arm; viewer's RIGHT = off-hand)
+    arm_far_poly = [
+        (142, 276), (186, 306), (196, 326), (196, 368), (192, 404), (182, 436),
+        (160, 444), (144, 430), (148, 392), (156, 360), (154, 336), (140, 294),
+    ]
+    af_raw, af_org = poly_extract(arr, arm_far_poly, fill_cap=(178, 340, 16, 16, (32, 34, 42, 255)))
+    arm_far, af_pv = scale_part(af_raw, af_org, (186.0, 336.0))
+    af_fist = (round((164.0 - 186.0) * s0, 2), round((424.0 - 336.0) * s0, 2))
+
+    arm_near_poly = [
+        (272, 308), (308, 286), (376, 262), (366, 326), (344, 368), (344, 410),
+        (344, 446), (316, 454), (302, 432), (302, 386), (274, 356), (266, 332),
+    ]
+    an_raw, an_org = poly_extract(arr, arm_near_poly, fill_cap=(290, 338, 18, 18, (32, 34, 42, 255)))
+    ana = np.array(an_raw).copy()
+    ar, ag, ab, aa = ana[:, :, 0].astype(int), ana[:, :, 1].astype(int), ana[:, :, 2].astype(int), ana[:, :, 3]
+    xx_a = np.arange(ana.shape[1])[None, :]
+    yy_a = np.arange(ana.shape[0])[:, None]
+    ana[(aa > 0) & (ar > 110) & ((ar - ab) > 45) & (yy_a > 90) & (xx_a < 48), 3] = 0
+    arm_near, an_pv = scale_part(Image.fromarray(ana, "RGBA"), an_org, (284.0, 336.0))
+
+    # 4. Canonical Hip Tassets
+    tas_far_poly = [(186, 406), (206, 422), (208, 464), (194, 478), (170, 480), (172, 440)]
+    tf_raw, tf_org = poly_extract(arr, tas_far_poly)
+    tasset_far, tf_pv = scale_part(tf_raw, tf_org, (198.0, 422.0))
+
+    tas_near_poly = [(254, 418), (288, 404), (316, 442), (324, 482), (272, 466), (256, 460)]
+    tn_raw, tn_org = poly_extract(arr, tas_near_poly)
+    tasset_near, tn_pv = scale_part(tn_raw, tn_org, (270.0, 422.0))
+
+    # 5. Canonical Chunky Greaves & Boots (clean rounded dark thigh cap so wide strides never gap)
+    leg_far_poly = [(188, 474), (228, 474), (236, 512), (226, 554), (176, 560), (186, 520)]
+    lf_raw, lf_org = poly_extract(arr, leg_far_poly, fill_cap=(208, 474, 20, 26, (34, 34, 42, 255)))
+    leg_far, lf_pv = scale_part(lf_raw, lf_org, (208.0, 466.0))
+
+    leg_near_poly = [(256, 474), (306, 474), (312, 518), (318, 564), (278, 566), (274, 526), (254, 492)]
+    ln_raw, ln_org = poly_extract(arr, leg_near_poly, fill_cap=(280, 474, 22, 26, (34, 34, 42, 255)))
+    leg_near, ln_pv = scale_part(ln_raw, ln_org, (280.0, 466.0))
+
+    # 6. Canonical Crimson-and-Gold Draped Cape
+    cape_poly = [(154, 444), (186, 356), (324, 352), (418, 462), (416, 534), (374, 542), (350, 502), (242, 514), (154, 534)]
+    cp_raw, cp_org = poly_extract(arr, cape_poly)
+    cd = ImageDraw.Draw(cp_raw)
+    ox, oy = cp_org
+    cd.polygon([(186 - ox, 356 - oy), (324 - ox, 356 - oy), (352 - ox, 498 - oy), (170 - ox, 508 - oy)], fill=(116, 26, 34, 255))
+    cd.polygon([(205 - ox, 360 - oy), (310 - ox, 360 - oy), (328 - ox, 495 - oy), (195 - ox, 502 - oy)], fill=(96, 22, 30, 255))
+    cd.line([(166 - ox, 508 - oy), (248 - ox, 512 - oy), (350 - ox, 498 - oy)], fill=(34, 26, 34, 255), width=6)
+    cape, cape_pv = scale_part(cp_raw, cp_org, (240.0, 360.0))
+
+    # 7. Canonical Greatsword (rotated horizontal pointing LEFT)
+    sw_poly = [(0, 492), (104, 422), (82, 398), (144, 402), (192, 412), (176, 454), (160, 498), (126, 480), (46, 548), (0, 554)]
+    sw_raw, _sw_org = poly_extract(arr, sw_poly)
+    sw_pad = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
+    sw_pad.alpha_composite(sw_raw, (60, 80))
+    sw_rot = sw_pad.rotate(-34.0, resample=Image.BICUBIC, expand=False)
+    sya, sxa = np.where(np.array(sw_rot)[:, :, 3] > 20)
+    sw_tight = sw_rot.crop((int(sxa.min()), int(sya.min()), int(sxa.max()) + 1, int(sya.max()) + 1))
+    sword = sw_tight.resize((int(round(sw_tight.width * s0)), int(round(sw_tight.height * s0))), Image.LANCZOS)
+    sw_pv = (round(sword.width * 0.80, 2), round(sword.height * 0.48, 2))
+
+    specs = [
+        ("head_neutral", head_neutral, head_pv),
+        ("head_happy", head_happy, head_pv),
+        ("head_panic", head_panic, head_pv),
+        ("torso", torso, torso_pv),
+        ("cape", cape, cape_pv),
+        ("sword", sword, sw_pv),
+        ("arm_far", arm_far, af_pv),
+        ("arm_near", arm_near, an_pv),
+        ("leg_far", leg_far, lf_pv),
+        ("leg_near", leg_near, ln_pv),
+        ("tasset_far", tasset_far, tf_pv),
+        ("tasset_near", tasset_near, tn_pv),
+    ]
+    atlas = Image.new("RGBA", (600, 300), (0, 0, 0, 0))
+    frames = []
+    cx, cy, rh = 4, 4, 0
+    for nm, pim, (px, py) in specs:
+        if cx + pim.width + 4 > 600:
+            cx, cy, rh = 4, cy + rh + 4, 0
+        atlas.alpha_composite(pim, (cx, cy))
+        frames.append({"name": nm, "x": cx, "y": cy, "width": pim.width, "height": pim.height, "pivot_x": px, "pivot_y": py})
+        cx += pim.width + 4
+        rh = max(rh, pim.height)
+
+    bones = (
+        Bone("root", "", x=0.0, y=0.0),
+        Bone("pelvis", "root", x=0.0, y=-42.0),
+        # Symmetrically centered hip pivots so walk/escape legs cross cleanly right at body center x=0!
+        Bone("leg_far", "pelvis", x=-4.0, y=14.0),
+        Bone("leg_near", "pelvis", x=5.5, y=14.0),
+        Bone("tasset_far", "pelvis", x=-9.5, y=1.0),
+        Bone("tasset_near", "pelvis", x=10.5, y=1.0),
+        Bone("torso", "pelvis", x=0.0, y=0.0),
+        Bone("cape", "torso", x=2.5, y=-16.0),
+        Bone("arm_far", "torso", x=-12.8, y=-23.2),
+        Bone("sword", "arm_far", x=af_fist[0], y=af_fist[1]),
+        Bone("neck", "torso", x=0.0, y=-32.0),
+        Bone("head", "neck", x=0.0, y=0.0),
+        Bone("arm_near", "torso", x=14.5, y=-23.2),
+    )
+    sid = "dk_canonical"
+    slots = (
+        Slot("cape", "cape", sid, frame=4, z=-25),
+        Slot("sword", "sword", sid, frame=5, z=-14),
+        Slot("arm_far", "arm_far", sid, frame=6, z=-12),
+        Slot("leg_far", "leg_far", sid, frame=8, z=-8),
+        Slot("tasset_far", "tasset_far", sid, frame=10, z=-4),
+        Slot("leg_near", "leg_near", sid, frame=9, z=0),
+        Slot("torso", "torso", sid, frame=3, z=10),
+        Slot("tasset_near", "tasset_near", sid, frame=11, z=15),
+        Slot("arm_near", "arm_near", sid, frame=7, z=20),
+        Slot("head", "head", sid, frame=0, z=26),
+    )
+
+    def K(t, v, e="ease_in_out"):
+        return Key(float(t), float(v), e)
+
+    clips = {
+        # Battle-ready combat stance: feet spread symmetrically, subtle athletic crouch breathing, sword held ready forward-left!
+        "idle": SkeletonClip("idle", 0.90, loop=True, tracks={
+            ("pelvis", "y"): (K(0.0, 0.0), K(0.45, 2.2), K(0.90, 0.0)),
+            ("torso", "rotation"): (K(0.0, -3.0), K(0.45, -4.8), K(0.90, -3.0)),
+            ("head", "rotation"): (K(0.0, 2.5), K(0.45, 3.8), K(0.90, 2.5)),
+            ("arm_far", "rotation"): (K(0.0, 8.0), K(0.45, 13.0), K(0.90, 8.0)),
+            ("sword", "rotation"): (K(0.0, -28.0), K(0.45, -24.0), K(0.90, -28.0)),
+            ("arm_near", "rotation"): (K(0.0, -7.0), K(0.45, -12.0), K(0.90, -7.0)),
+            ("leg_far", "rotation"): (K(0.0, 12.0), K(0.45, 15.0), K(0.90, 12.0)),
+            ("leg_near", "rotation"): (K(0.0, -10.0), K(0.45, -13.0), K(0.90, -10.0)),
+            ("tasset_far", "rotation"): (K(0.0, 8.0), K(0.45, 11.0), K(0.90, 8.0)),
+            ("tasset_near", "rotation"): (K(0.0, -8.0), K(0.45, -11.0), K(0.90, -8.0)),
+            ("cape", "rotation"): (K(0.0, -2.0), K(0.45, -7.0), K(0.90, -2.0)),
+        }),
+        # Body-centered symmetric crossing stride + strong trailing back leg + contralateral arm swing!
+        "walk": SkeletonClip("walk", 0.64, loop=True, tracks={
+            ("pelvis", "y"): (K(0.0, 1.5), K(0.16, -1.5), K(0.32, 1.5), K(0.48, -1.5), K(0.64, 1.5)),
+            ("torso", "rotation"): (K(0.0, -6.0), K(0.16, -3.5), K(0.32, -6.0), K(0.48, -3.5), K(0.64, -6.0)),
+            ("head", "rotation"): (K(0.0, 4.0), K(0.16, 2.0), K(0.32, 4.0), K(0.48, 2.0), K(0.64, 4.0)),
+            ("leg_near", "rotation"): (K(0.0, 36.0), K(0.16, 6.0), K(0.32, -44.0), K(0.48, -4.0), K(0.64, 36.0)),
+            ("leg_far", "rotation"):  (K(0.0, -40.0), K(0.16, -4.0), K(0.32, 34.0), K(0.48, 6.0), K(0.64, -40.0)),
+            ("tasset_near", "rotation"): (K(0.0, 20.0), K(0.16, 2.0), K(0.32, -22.0), K(0.48, -2.0), K(0.64, 20.0)),
+            ("tasset_far", "rotation"):  (K(0.0, -20.0), K(0.16, -2.0), K(0.32, 18.0), K(0.48, 2.0), K(0.64, -20.0)),
+            ("arm_near", "rotation"): (K(0.0, -24.0), K(0.16, 0.0), K(0.32, 22.0), K(0.48, 0.0), K(0.64, -24.0)),
+            ("arm_far", "rotation"):  (K(0.0, 22.0), K(0.16, 2.0), K(0.32, -16.0), K(0.48, 2.0), K(0.64, 22.0)),
+            ("sword", "rotation"):    (K(0.0, -20.0), K(0.16, -22.0), K(0.32, -12.0), K(0.48, -22.0), K(0.64, -20.0)),
+            ("cape", "rotation"):     (K(0.0, -14.0), K(0.16, -8.0), K(0.32, -14.0), K(0.48, -8.0), K(0.64, -14.0)),
+        }),
+        # Mirrored sprint right (root.scale_x=-1): negated signs so torso leans right, cape trails LEFT, sword clear of floor!
+        "escape": SkeletonClip("escape", 0.44, loop=True, tracks={
+            ("root", "scale_x"): (K(0.0, -1.0, "step"), K(0.44, -1.0, "step")),
+            ("pelvis", "y"): (K(0.0, 2.0), K(0.11, -2.0), K(0.22, 2.0), K(0.33, -2.0), K(0.44, 2.0)),
+            ("torso", "rotation"): (K(0.0, 8.0), K(0.11, 5.0), K(0.22, 8.0), K(0.33, 5.0), K(0.44, 8.0)),
+            ("head", "rotation"): (K(0.0, -5.0), K(0.11, -3.0), K(0.22, -5.0), K(0.33, -3.0), K(0.44, -5.0)),
+            ("leg_near", "rotation"): (K(0.0, -38.0), K(0.11, -6.0), K(0.22, 46.0), K(0.33, 4.0), K(0.44, -38.0)),
+            ("leg_far", "rotation"):  (K(0.0, 42.0), K(0.11, 4.0), K(0.22, -36.0), K(0.33, -6.0), K(0.44, 42.0)),
+            ("tasset_near", "rotation"): (K(0.0, -20.0), K(0.11, -2.0), K(0.22, 22.0), K(0.33, 2.0), K(0.44, -20.0)),
+            ("tasset_far", "rotation"):  (K(0.0, 20.0), K(0.11, 2.0), K(0.22, -18.0), K(0.33, -2.0), K(0.44, 20.0)),
+            ("arm_near", "rotation"): (K(0.0, 26.0), K(0.11, 0.0), K(0.22, -24.0), K(0.33, 0.0), K(0.44, 26.0)),
+            ("arm_far", "rotation"):  (K(0.0, -20.0), K(0.11, -2.0), K(0.22, 10.0), K(0.33, -2.0), K(0.44, -20.0)),
+            ("sword", "rotation"):    (K(0.0, 18.0), K(0.11, 16.0), K(0.22, -4.0), K(0.33, 16.0), K(0.44, 18.0)),
+            ("cape", "rotation"):     (K(0.0, 18.0), K(0.11, 12.0), K(0.22, 18.0), K(0.33, 12.0), K(0.44, 18.0)),
+        }, frames={"head": ((0.0, 2),)}),
+        # Cheerful JRPG victory hop with canonical smiling face & proud diagonal sword salute!
+        "victory": SkeletonClip("victory", 0.56, loop=True, tracks={
+            ("pelvis", "y"): (K(0.0, 0.0), K(0.28, -12.0), K(0.56, 0.0)),
+            ("torso", "rotation"): (K(0.0, -1.0), K(0.28, 3.0), K(0.56, -1.0)),
+            ("head", "rotation"): (K(0.0, 0.0), K(0.28, -4.0), K(0.56, 0.0)),
+            ("arm_far", "rotation"): (K(0.0, 16.0), K(0.28, 52.0), K(0.56, 16.0)),
+            ("sword", "rotation"): (K(0.0, -12.0), K(0.28, 18.0), K(0.56, -12.0)),
+            ("arm_near", "rotation"): (K(0.0, -10.0), K(0.28, -32.0), K(0.56, -10.0)),
+            ("leg_far", "rotation"): (K(0.0, 8.0), K(0.28, 14.0), K(0.56, 8.0)),
+            ("leg_near", "rotation"): (K(0.0, -8.0), K(0.28, -14.0), K(0.56, -8.0)),
+            ("cape", "rotation"): (K(0.0, -2.0), K(0.28, -14.0), K(0.56, -2.0)),
+        }, frames={"head": ((0.0, 1),)}),
+    }
+    skel = Skeleton("dk_canonical_loop_rig", bones, slots, clips)
+    return skel, atlas, frames, head_neutral
+
+
 def normalize_sheet(
     name: str,
     sv_path: Path,
@@ -595,27 +863,27 @@ def normalize_sheet(
     orig = Image.open(src_file).convert("RGBA")
     assert orig.size == (COLS * CW, ROWS * CH), f"Unexpected size: {orig.size}"
 
+    rig_cells: dict[int, Image.Image] = {}
+    rig_scale = 1.0
+    if use_rig_loops:
+        skel, rig_atlas, rig_frames, canon_head = _build_canonical_dk_loop_rig()
+        head_tpl = canon_head
+
     if head_tpl is None:
         head_tpl = _extract_idle_head_template(orig, fi=9)
     tw, th = head_tpl.size
     tpl_grad = _grad_mag(head_tpl)
     print(f"  Head template: {tw}x{th} (rig_loops={use_rig_loops})")
 
-    rig_cells: dict[int, Image.Image] = {}
-    rig_scale = 1.0
     if use_rig_loops:
-        rig_atlas = Image.open(RIG_DIR / "dragon_knight_parts.png").convert("RGBA")
-        import json
-        rig_frames = json.loads((RIG_DIR / "dragon_knight_parts_sheet.json").read_text(encoding="utf-8"))["frames"]
-        skel = load_skeleton(RIG_DIR / "dragon_knight_skeleton.json")
-        # Measure exact standing height of rig idle(t=0) and scale so hair top touches EXACTLY TARGET_HAIR_TOP!
+        # Measure exact standing height of canonical rig idle(t=0) and scale so hair top touches EXACTLY TARGET_HAIR_TOP!
         probe = _render_rig_cell(skel, rig_atlas, rig_frames, "idle", 0.0, rig_scale=1.0, foot_y=BASELINE_Y)
         p_htop, p_ybot, _p_cx, _p_sc, _p_ncc = _measure_hair_top_and_boot_bot(probe, tpl_grad, tw, th)
         rig_stand_h = max(120.0, p_ybot - p_htop)
         rig_scale = TARGET_STAND_H / rig_stand_h
-        print(f"  Rig idle(0) raw span={rig_stand_h:.1f}px -> rig_scale={rig_scale:.4f} (locks hair_top={TARGET_HAIR_TOP}, foot={BASELINE_Y}!)")
+        print(f"  Canonical Rig idle(0) raw span={rig_stand_h:.1f}px -> rig_scale={rig_scale:.4f} (locks hair_top={TARGET_HAIR_TOP}, foot={BASELINE_Y}!)")
 
-        # Bake verified 2-bone IK rig frames: grounded frames pinned cleanly on y=178; passing/hop keep natural lift!
+        # Bake 100% canonical rig frames: grounded frames pinned cleanly on y=178; passing/hop keep natural lift!
         rig_map = {
             0: ("walk", 0.00, BASELINE_Y, True),
             1: ("walk", 0.16, BASELINE_Y - 3, True),
