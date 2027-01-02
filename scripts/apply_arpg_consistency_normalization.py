@@ -26,13 +26,13 @@ CHAR_DIR = REPO / "asset_library/characters/Asteria_Priconne_Dragon_Knight"
 CW, CH = 96, 96
 COLS, ROWS = 28, 8
 
-# Exact 1:2 mirror of SV 192x192 proportions (y=22..111..178 -> y=11..55.5..89)!
+# Exact canonical chibi proportion matching idle/transform/dodge/hurt (y=11..57.5..89 -> 78px tall):
 TARGET_TOP = 11.0
-TARGET_CHIN = 55.5
+TARGET_CHIN = 57.5
 BASELINE_Y = 89.0
 TARGET_STAND_H = BASELINE_Y - TARGET_TOP    # 78.0 px
-TARGET_HEAD_H = TARGET_CHIN - TARGET_TOP    # 44.5 px (57.1%)
-TARGET_BODY_H = BASELINE_Y - TARGET_CHIN    # 33.5 px (42.9%)
+TARGET_HEAD_H = TARGET_CHIN - TARGET_TOP    # 46.5 px (59.6%)
+TARGET_BODY_H = BASELINE_Y - TARGET_CHIN    # 31.5 px (40.4%)
 
 
 def _largest_component(mask: np.ndarray) -> np.ndarray:
@@ -180,7 +180,7 @@ def measure_arpg_cell(cell: Image.Image, *, is_back: bool = False, is_pink_flash
         # neck/collar gap (>=3 rows without skin) so chest magic orbs / fire never hijack chin_y!
         fx0 = max(0, int(round(hcx - 7)))
         fx1 = min(w, int(round(hcx + 8)))
-        fy0 = max(0, int(round(crown_y + 24)))
+        fy0 = max(0, int(round(crown_y + 30)))
         fy1 = min(h, int(round(crown_y + 56)))
         fa = arr[fy0:fy1, fx0:fx1, 3] > 60
         fr = r_all[fy0:fy1, fx0:fx1]
@@ -227,7 +227,6 @@ def _place_scaled_96(
 
     sx0, sx1 = int(sxs_.min()), int(sxs_.max())
     sy0, sy1 = int(sys_.min()), int(sys_.max())
-    # Fit gently only if foreground overflows 96x96 canvas
     fit = 1.0
     if (sx1 - sx0 + 1) > CW - 2:
         fit = min(fit, (CW - 2) / float(sx1 - sx0 + 1))
@@ -270,35 +269,38 @@ def _build_head_mask_96(
     chin: float,
     *,
     s_factor: float = 1.0,
+    left_clip_dx: float | None = None,
     right_clip_dx: float | None = None,
 ) -> np.ndarray:
-    """100% solid (hole-free) head mask for 96x96 ARPG cells protecting flames, orbs, slash arcs, and outer swords."""
+    """100% solid (hole-free) head mask for 96x96 ARPG cells protecting flames, orbs, slash arcs, and raised swords."""
     h, w = arr.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w]
     a = arr[:, :, 3] > 18
-    dx_n = (xx - hcx) / (24.0 * s_factor)
-    jaw_y = chin + 0.8 - 2.8 * np.clip(dx_n * dx_n, 0.0, 1.6)
-    head_half_w = 29.0 * s_factor
+    dx_n = (xx - hcx) / (23.0 * s_factor)
+    jaw_y = chin + 0.8 - 2.6 * np.clip(dx_n * dx_n, 0.0, 1.6)
+    head_half_w = 27.0 * s_factor
     head_cy = (crown + chin) * 0.50
-    head_ry = (chin - crown) * 0.54 + 2.5
-    in_oval = (((xx - hcx) / head_half_w) ** 2 + ((yy - head_cy) / head_ry) ** 2) <= 1.36
+    head_ry = (chin - crown) * 0.54 + 2.2
+    in_oval = (((xx - hcx) / head_half_w) ** 2 + ((yy - head_cy) / head_ry) ** 2) <= 1.32
     cand = a & (yy <= jaw_y) & in_oval
 
+    if left_clip_dx is not None:
+        cand = cand & (xx >= hcx - left_clip_dx * s_factor)
     if right_clip_dx is not None:
         cut_x = hcx + right_clip_dx * s_factor + np.clip(
-            (crown + 15.0 * s_factor - yy) * 0.35, -7.0 * s_factor, 7.0 * s_factor
+            (crown + 15.0 * s_factor - yy) * 0.25, -5.0 * s_factor, 5.0 * s_factor
         )
         cand = cand & (xx <= cut_x)
 
     r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
     in_face_safe = (
-        ((xx - hcx) / (18.0 * s_factor)) ** 2
-        + ((yy - (crown + (chin - crown) * 0.56)) / (20.0 * s_factor)) ** 2
+        ((xx - hcx) / (15.5 * s_factor)) ** 2
+        + ((yy - (crown + (chin - crown) * 0.56)) / (18.5 * s_factor)) ** 2
     ) <= 1.0
-    # Vivid fire / red slash aura outside inner face (skin never has B < 105!)
-    is_fire = (~in_face_safe) & (r >= 195) & (b <= 105) & ((r - b) >= 85)
-    # Crimson/pink slash arc outside inner face
-    is_slash = (~in_face_safe) & (r >= 190) & ((r - g) >= 45) & (xx < hcx - 16.0 * s_factor)
+    # Vivid fire / flame sword / magic orb outside inner face (skin never has B < 105!)
+    is_fire = (~in_face_safe) & (r >= 185) & (b <= 110) & ((r - b) >= 70)
+    # Pink/crimson slash arc outside inner face on the left
+    is_slash = (~in_face_safe) & (r >= 180) & ((r - g) >= 35) & (xx < hcx - 13.0 * s_factor)
     cand = cand & (~is_fire) & (~is_slash)
 
     sy = int(np.clip(round(crown + (chin - crown) * 0.55), 0, h - 1))
@@ -318,37 +320,51 @@ def _reproportion_head_body_96(
     target_top: float = TARGET_TOP,
     target_chin: float = TARGET_CHIN,
     target_foot: float = BASELINE_Y,
+    left_clip_dx: float | None = None,
     right_clip_dx: float | None = None,
     s_head_override: float | None = None,
     s_body_override: float | None = None,
 ) -> Image.Image:
-    """2-layer hole-free head-body re-proportioning in 96x96 with optional clip-locked scales."""
+    """2-layer hole-free head-body re-proportioning in 96x96 with optional clip-locked scales.
+
+    When enlarging the head (s_head > s_body), the new head completely covers the scaled-down
+    old head on Layer 1, so Layer 1 only erases a conservative inner core and NEVER cuts
+    raised swords, slash arcs, magic orbs, or flames!
+    """
     head_h = max(24.0, chin - crown)
     body_h = max(18.0, boot - chin)
-    s_head = s_head_override if s_head_override is not None else max(0.86, min(1.14, (target_chin - target_top) / head_h))
-    s_body = s_body_override if s_body_override is not None else max(0.86, min(1.16, (target_foot - target_chin) / body_h))
+    s_head = s_head_override if s_head_override is not None else max(0.86, min(1.26, (target_chin - target_top) / head_h))
+    s_body = s_body_override if s_body_override is not None else max(0.76, min(1.16, (target_foot - target_chin) / body_h))
 
     arr = np.array(cell)
-    # Layer 1: Body scaled by s_body, anchored at (hcx, target_foot)
+    # Layer 1: Body + weapons + slash/flame VFX scaled by s_body, anchored at target_foot
     bw, bh = max(1, int(round(CW * s_body))), max(1, int(round(CH * s_body)))
     body_scaled = cell.resize((bw, bh), Image.LANCZOS)
     b_arr = np.array(body_scaled).copy()
     b_crown, b_chin, b_hcx = crown * s_body, chin * s_body, hcx * s_body
-    old_head = _build_head_mask_96(
-        b_arr, b_hcx, b_crown, b_chin - 2.5, s_factor=s_body, right_clip_dx=right_clip_dx
-    )
-    yy_b = np.arange(bh)[:, None]
-    erase_b = _dilate(old_head, 1) & (yy_b < b_chin - 2.0)
-    if right_clip_dx is not None:
-        xx_b = np.arange(bw)[None, :]
-        cut_xb = b_hcx + right_clip_dx * s_body + np.clip(
-            (b_crown + 15.0 * s_body - yy_b) * 0.35, -7.0 * s_body, 7.0 * s_body
+
+    # Only erase the old head if s_head <= s_body * 1.08 (when enlarging the head >=1.08x over
+    # the shrunk body, the new head completely covers the shrunk old head with zero protrusion!)
+    if s_head <= s_body * 1.08:
+        old_head = _build_head_mask_96(
+            b_arr, b_hcx, b_crown, b_chin - 2.5,
+            s_factor=s_body, left_clip_dx=left_clip_dx, right_clip_dx=right_clip_dx,
         )
-        erase_b = erase_b & (xx_b <= cut_xb)
-    b_arr[erase_b, 3] = 0
+        yy_b = np.arange(bh)[:, None]
+        erase_b = _dilate(old_head, 1) & (yy_b < b_chin - 2.0)
+        b_arr[erase_b, 3] = 0
+    else:
+        # Tight inner-face erase only (protects raised sword blades & adjacent slash arcs 100%)
+        yy_b, xx_b = np.mgrid[0:bh, 0:bw]
+        inner = (
+            ((xx_b - b_hcx) / (15.0 * s_body)) ** 2
+            + ((yy_b - (b_crown + (b_chin - b_crown) * 0.45)) / (16.0 * s_body)) ** 2
+        ) <= 1.0
+        b_arr[inner & (yy_b < b_chin - 2.5), 3] = 0
+
     body_clean = Image.fromarray(b_arr, "RGBA")
 
-    dx_b = int(round(hcx - b_hcx))
+    dx_b = int(round(48.0 - b_hcx))
     dy_b = int(round(target_foot - boot * s_body))
     _bys, bxs = np.where(b_arr[:, :, 3] > 20)
     if len(bxs):
@@ -361,7 +377,10 @@ def _reproportion_head_body_96(
     out.alpha_composite(body_clean, (dx_b, dy_b))
 
     # Layer 2: Crisp head scaled by s_head, locked flush to the scaled neck joint!
-    head_mask = _build_head_mask_96(arr, hcx, crown, chin + 0.6, s_factor=1.0, right_clip_dx=right_clip_dx)
+    head_mask = _build_head_mask_96(
+        arr, hcx, crown, chin + 0.6,
+        s_factor=1.0, left_clip_dx=left_clip_dx, right_clip_dx=right_clip_dx,
+    )
     h_arr = arr.copy()
     h_arr[~head_mask, 3] = 0
     head_only = Image.fromarray(h_arr, "RGBA")
@@ -372,19 +391,20 @@ def _reproportion_head_body_96(
     placed_chin = dy_b + b_chin
     dx_h = int(round(placed_hcx - hcx * s_head))
     dy_h = int(round(placed_chin - chin * s_head))
+    # Never let enlarged head clip off top edge
+    if dy_h + int(round(crown * s_head)) < 1:
+        dy_h = 1 - int(round(crown * s_head))
     out.alpha_composite(head_scaled, (dx_h, dy_h))
     return out
 
 
 def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
-    print(f"=== Normalizing DK ARPG 28x8 from {source_path.name} (Clip-Locked Mode) ===")
+    print(f"=== Normalizing DK ARPG 28x8 from {source_path.name} (Unified Canonical Proportion Mode) ===")
     orig = Image.open(source_path).convert("RGBA")
     assert orig.size == (COLS * CW, ROWS * CH), f"Unexpected ARPG size: {orig.size}"
 
     out = Image.new("RGBA", orig.size, (0, 0, 0, 0))
 
-    # Columns that allow subtle horizontal lunge offset vs strict center x=48
-    lunge_cols = {5, 6, 8, 9, 20}
     clip_defs: list[tuple[str, list[int]]] = [
         ("walk", [0, 1, 2, 3]),
         ("attack", [4, 5, 6]),
@@ -397,9 +417,9 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
         ("transform", [25, 26, 27]),
     ]
 
-    # Normalize the 5 base directions (Row 0=down, 1=down_left, 2=left, 3=up_left, 4=up)
-    # Golden rule: EVERY frame inside the same (direction, action) clip shares ONE locked scale
-    # (and ONE locked head/body pair on walk), so head & body NEVER pulse frame-to-frame!
+    # Normalize all 5 base directions (Row 0=down, 1=down_left, 2=left, 3=up_left, 4=up)
+    # Every action & direction locks to the exact same canonical chibi proportions:
+    #   H = 78 px (y=11..89), head = 46.5 px : body = 31.5 px (chin y=57.5, 59.6%), center x=48!
     for r in range(5):
         is_back = r >= 3
         row_meas: dict[int, tuple[float, float, float, float]] = {}
@@ -410,31 +430,25 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
             row_meas[c] = measure_arpg_cell(cell, is_back=is_back, is_pink_flash=(c == 16))
 
         for act, cols in clip_defs:
-            # 1. Pick clean upright anchor frame(s) to determine ONE clip-locked uniform scale!
+            # 1. Pick clean upright anchor frame(s) for clip-locked uniform base scaling
             if act == "dodge":
-                # Upright landing frame (c21) sets the true standing scale for crouch (19), hop (20), and landing (21)
                 anchor_cols = [21]
                 target_h = TARGET_STAND_H
             elif act == "hurt":
-                # Upright recovery frame (c18) sets the true scale so recoil crouch (16, 17) never blows up!
                 anchor_cols = [18]
                 target_h = TARGET_STAND_H
             elif act == "dash":
-                # Upright stride frame (c12) sets scale so forward-leaning crouch (10, 11) keeps identical head size!
                 anchor_cols = [12]
                 target_h = 76.0
+            elif act == "transform":
+                anchor_cols = [26, 27] if r == 1 else [25, 26, 27]
+                target_h = TARGET_STAND_H
             elif act in ("attack", "attack3"):
-                # Use the tallest upright frame(s) in the slash clip so crouched anticipation/follow-through never swells!
                 sps_all = [(max(52.0, row_meas[c][2] - row_meas[c][0]), c) for c in cols]
                 max_sp = max(sp for sp, _ in sps_all)
                 anchor_cols = [c for sp, c in sps_all if sp >= max_sp - 3.0]
                 target_h = TARGET_STAND_H
-            elif act == "transform":
-                # Frames 26 & 27 are identical core scale; on DL c25 is ~3% larger in source so handled cleanly below
-                anchor_cols = [26, 27] if r == 1 else [25, 26, 27]
-                target_h = TARGET_STAND_H
             else:
-                # idle, chant, walk: all frames are upright -> median span locks the clip!
                 anchor_cols = cols
                 target_h = TARGET_STAND_H
 
@@ -448,45 +462,65 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
                 span = max(52.0, yb - cr)
                 sc = clip_sc
                 t_foot = BASELINE_Y
+                keep_x = (c == 20)
 
                 if act == "dodge" and c == 20:
-                    # Mid-hop: exact same clip_sc as c19/c21, lifted 3px off baseline with >=5px top headroom
                     t_foot = BASELINE_Y - 3.0
                 elif act == "transform" and r == 1 and c == 25:
-                    # DL trf 25 is ~3.4% larger in raw source (hh=54 vs 52/53 on 26/27) -> match core head size!
                     sc = max(0.84, min(0.95, TARGET_STAND_H / span))
-                elif act in ("attack", "attack3") and r == 4 and c in (5, 8):
-                    # Back-view overhead slash arcs (up atk1 / atk3_1): raw character was drawn smaller for arc headroom
-                    sc = max(0.90, min(1.08, 74.0 / span))
-                elif act == "attack3" and r == 3 and c == 8:
-                    # UL flame wave mid-slash (c8) raw span=75 vs 85 -> recover character size cleanly
-                    sc = max(0.90, min(1.06, 75.0 / span))
+                elif act in ("attack", "attack3"):
+                    if r == 0 and c in (4, 7):
+                        # DOWN windup (c4/c7): raw pose already has exact 60.5% idle ratio but was drawn shorter (79..80px)
+                        # Scale uniformly to exact 78px (y=11..89) so atk 4 == atk3 7 == idle!
+                        sc = max(0.90, min(1.04, TARGET_STAND_H / span))
+                    elif r in (1, 2):
+                        # DL/LEFT attack & attack3: normalize each pose span cleanly to 78px before uniform chibi reprop
+                        # so atk 4/5/6 and atk3 7/8/9 have identical standing height!
+                        sc = max(0.84, min(1.04, TARGET_STAND_H / span))
+                    elif r == 3 and c in (8, 9):
+                        # UL attack3 c8/c9 were smaller (sp=75,79) than UL attack c5/c6 (85,86) -> match exact 78px!
+                        sc = max(0.88, min(1.06, TARGET_STAND_H / span))
+                    elif r == 4 and c == 5:
+                        sc = max(0.90, min(1.10, 74.0 / span))
+                    elif r == 4 and c == 8:
+                        sc = max(0.88, min(1.06, 72.0 / span))
 
                 placed_map[c] = _place_scaled_96(
                     cell, sc, hcx, yb,
-                    target_foot_y=t_foot, target_hcx=48.0, keep_x_shift=(c in lunge_cols),
+                    target_foot_y=t_foot, target_hcx=48.0, keep_x_shift=keep_x,
                 )
 
-            # 2. Clip-locked gentle head-body ratio alignment ONLY on front/side walk (where all 4 frames
-            #    have a smaller ~52-54% head ratio vs idle's ~58-60%): compute ONE (s_head, s_body) from
-            #    the 4-frame clip median and apply IDENTICALLY to all 4 frames -> 0% intra-clip pulsation!
-            if act == "walk" and not is_back:
-                w_meas = [measure_arpg_cell(placed_map[c], is_back=False) for c in cols]
-                valid_h = [m[1] - m[0] for m in w_meas if m[1] > 0]
-                valid_b = [m[2] - m[1] for m in w_meas if m[1] > 0]
-                if len(valid_h) == len(cols):
+            # 2. Align head-body ratio to canonical idle (46.5px head : 31.5px body = 59.6%)
+            #    STRICTLY clip-locked (identical s_head, s_body across frames of the same ratio group)
+            #    so there is ZERO intra-clip pulsation AND ALL 9 actions match idle pixel-for-pixel!
+            if not is_back and act in ("walk", "dash", "chant", "attack", "attack3"):
+                if act in ("attack", "attack3") and r == 0:
+                    # DOWN attack/attack3: windup (4/7) is already 60.5% matching idle; align slash+follow (5,6 / 8,9) together!
+                    reprop_cols = [5, 6] if act == "attack" else [8, 9]
+                else:
+                    reprop_cols = list(cols)
+
+                # For chant down (already 60.3%), skip cleanly when within 1.8px of target!
+                c_meas = [measure_arpg_cell(placed_map[c], is_back=False) for c in reprop_cols]
+                valid_h = [m[1] - m[0] for m in c_meas if m[1] > 0]
+                valid_b = [m[2] - m[1] for m in c_meas if m[1] > 0]
+                if len(valid_h) == len(reprop_cols):
                     med_hh = float(np.median(valid_h))
                     med_bh = float(np.median(valid_b))
-                    # Bring walk gently to target 57.5% head (44.8px head : 33.2px body) matching idle/chant/transform
-                    walk_target_hh = 44.8
-                    walk_target_bh = TARGET_STAND_H - walk_target_hh
-                    if abs(med_hh - walk_target_hh) >= 2.0:
-                        clip_sh = max(0.94, min(1.10, walk_target_hh / med_hh))
-                        clip_sb = max(0.88, min(1.06, walk_target_bh / med_bh))
-                        for c, (p_cr, p_ch, p_yb, p_cx) in zip(cols, w_meas):
+                    t_hh = 45.5 if act == "dash" else TARGET_HEAD_H
+                    t_bh = (76.0 - t_hh) if act == "dash" else TARGET_BODY_H
+                    if abs(med_hh - t_hh) >= 2.0:
+                        clip_sh = max(0.95, min(1.24, t_hh / med_hh))
+                        clip_sb = max(0.78, min(1.04, t_bh / med_bh))
+                        for c, (p_cr, p_ch, p_yb, p_cx) in zip(reprop_cols, c_meas):
+                            # Protect left slash arcs (cols 5, 8) and right raised swords (dl/left cols 4, 7)
+                            lc_dx = 16.0 if c in (5, 8) else None
+                            rc_dx = 18.0 if (c in (4, 7) and r in (1, 2)) else (21.0 if c in (22, 23, 24) else None)
                             placed_map[c] = _reproportion_head_body_96(
                                 placed_map[c], p_cr, p_ch, p_yb, p_cx,
                                 target_foot=BASELINE_Y,
+                                left_clip_dx=lc_dx,
+                                right_clip_dx=rc_dx,
                                 s_head_override=clip_sh,
                                 s_body_override=clip_sb,
                             )
@@ -501,8 +535,8 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
             out.alpha_composite(mir, (c * CW, dst_r * CH))
 
     # Audit final heights & chin positions across key actions x 5 base dirs
-    print("  --- Final ARPG height & chin audit (target top=11, chin=55.5..57.5, boot=89, H=78px) ---")
-    check_cols = [(13, "idle0"), (1, "walk1"), (10, "dash0"), (4, "atk0"), (5, "atk1"), (7, "atk3_0"), (8, "atk3_1"), (16, "hurt0"), (17, "hurt1"), (19, "dodg0"), (22, "chnt0"), (25, "trnf0")]
+    print("  --- Final ARPG height & chin audit (target top=11, chin=57.5, boot=89, H=78px) ---")
+    check_cols = [(13, "idle0"), (1, "walk1"), (10, "dash0"), (4, "atk0"), (5, "atk1"), (6, "atk2"), (7, "atk3_0"), (8, "atk3_1"), (9, "atk3_2"), (16, "hurt0"), (17, "hurt1"), (19, "dodg0"), (22, "chnt0"), (25, "trnf0")]
     for c, nm in check_cols:
         parts = []
         for r in range(5):
@@ -513,7 +547,7 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
                 parts.append(f"{cr:2.0f}/--/{yb:2.0f}")
         print(f"    col {c:2d} {nm:<7s}: d={parts[0]}  dl={parts[1]}  l={parts[2]}  ul={parts[3]}  u={parts[4]}")
 
-    # Save visual 14x5 QA halves with all 3 guide lines (y=11, y=55.5, y=89)
+    # Save visual 14x5 QA halves with all 3 guide lines (y=11, y=57.5, y=89)
     for c0, c1, fn in [(0, 14, "qa_dk_arpg_cols0_13.png"), (14, 28, "qa_dk_arpg_cols14_27.png")]:
         qa = Image.new("RGBA", (14 * CW, 5 * CH), (18, 23, 34, 255))
         qd = ImageDraw.Draw(qa)
@@ -523,7 +557,7 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
                 qa.alpha_composite(cell, (i * CW, r * CH))
                 qd.line([(i * CW + 48, r * CH), (i * CW + 48, (r + 1) * CH)], fill=(100, 180, 255, 70))
                 qd.line([(i * CW, r * CH + 11), ((i + 1) * CW, r * CH + 11)], fill=(255, 220, 120, 155))
-                qd.line([(i * CW, r * CH + 56), ((i + 1) * CW, r * CH + 56)], fill=(56, 225, 255, 165))
+                qd.line([(i * CW, r * CH + 58), ((i + 1) * CW, r * CH + 58)], fill=(56, 225, 255, 165))
                 qd.line([(i * CW, r * CH + 89), ((i + 1) * CW, r * CH + 89)], fill=(80, 240, 170, 155))
                 qd.text((i * CW + 2, r * CH + 1), str(c), fill=(210, 225, 245, 210))
         qa.save(ART / fn, "PNG")
