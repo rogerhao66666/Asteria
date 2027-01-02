@@ -26,9 +26,9 @@
     {
       "bone_id": "leg_far",
       "parent": "pelvis",
-      "x": -5.0,
+      "x": -3.5,
       "y": 2.0,
-      "rotation": -4.0,
+      "rotation": 0.0,
       "scale_x": 1.0,
       "scale_y": 1.0,
       "length": 36.0
@@ -36,9 +36,9 @@
     {
       "bone_id": "leg_near",
       "parent": "pelvis",
-      "x": 6.0,
+      "x": 3.5,
       "y": 2.0,
-      "rotation": 4.0,
+      "rotation": 0.0,
       "scale_x": 1.0,
       "scale_y": 1.0,
       "length": 36.0
@@ -46,9 +46,9 @@
     {
       "bone_id": "tasset_far",
       "parent": "pelvis",
-      "x": -8.0,
+      "x": -6.5,
       "y": -2.0,
-      "rotation": 10.0,
+      "rotation": 4.0,
       "scale_x": 1.0,
       "scale_y": 1.0,
       "length": 18.0
@@ -56,9 +56,9 @@
     {
       "bone_id": "tasset_near",
       "parent": "pelvis",
-      "x": 9.0,
+      "x": 6.5,
       "y": -1.0,
-      "rotation": -8.0,
+      "rotation": -4.0,
       "scale_x": 1.0,
       "scale_y": 1.0,
       "length": 18.0
@@ -363,17 +363,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 12.0,
+              "value": 26.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": 10.0,
+              "value": 24.0,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 12.0,
+              "value": 26.0,
               "easing": "ease_in_out"
             }
           ]
@@ -384,17 +384,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 12.0,
+              "value": 26.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": 15.0,
+              "value": 30.0,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 12.0,
+              "value": 26.0,
               "easing": "ease_in_out"
             }
           ]
@@ -405,17 +405,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 8.0,
+              "value": 26.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": 10.0,
+              "value": 30.0,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 8.0,
+              "value": 26.0,
               "easing": "ease_in_out"
             }
           ]
@@ -426,17 +426,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -10.0,
+              "value": 18.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": -13.0,
+              "value": 14.0,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": -10.0,
+              "value": 18.0,
               "easing": "ease_in_out"
             }
           ]
@@ -447,17 +447,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 0.0,
+              "value": -12.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": -6.0,
+              "value": -18.0,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 0.0,
+              "value": -12.0,
               "easing": "ease_in_out"
             }
           ]
@@ -468,17 +468,59 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 0.0,
+              "value": 5.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": -1.5,
+              "value": 3.5,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 0.0,
+              "value": 5.5,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": 18.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 16.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "leg_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -21.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": -23.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": -21.0,
               "easing": "ease_in_out"
             }
           ]
@@ -489,17 +531,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 0.0,
+              "value": 1.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": 2.2,
+              "value": 3.6,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 0.0,
+              "value": 1.5,
               "easing": "ease_in_out"
             }
           ]
@@ -510,17 +552,59 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -6.0,
+              "value": -12.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": -2.0,
+              "value": -8.0,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": -6.0,
+              "value": -12.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_far",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": 14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": 16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": 14.0,
+              "easing": "ease_in_out"
+            }
+          ]
+        },
+        {
+          "bone_id": "tasset_near",
+          "channel": "rotation",
+          "keys": [
+            {
+              "time": 0.0,
+              "value": -14.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 0.6,
+              "value": -16.0,
+              "easing": "ease_in_out"
+            },
+            {
+              "time": 1.2,
+              "value": -14.0,
               "easing": "ease_in_out"
             }
           ]
@@ -531,17 +615,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 0.0,
+              "value": -6.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.6,
-              "value": 1.5,
+              "value": -4.5,
               "easing": "ease_in_out"
             },
             {
               "time": 1.2,
-              "value": 0.0,
+              "value": -6.5,
               "easing": "ease_in_out"
             }
           ]
@@ -585,12 +669,12 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 22.0,
+              "value": 24.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.16,
-              "value": 12.0,
+              "value": 14.0,
               "easing": "ease_in_out"
             },
             {
@@ -600,12 +684,12 @@
             },
             {
               "time": 0.48,
-              "value": 12.0,
+              "value": 14.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": 22.0,
+              "value": 24.0,
               "easing": "ease_in_out"
             }
           ]
@@ -616,7 +700,7 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 28.0,
+              "value": 32.0,
               "easing": "ease_in_out"
             },
             {
@@ -626,7 +710,7 @@
             },
             {
               "time": 0.32,
-              "value": -24.0,
+              "value": -26.0,
               "easing": "ease_in_out"
             },
             {
@@ -636,7 +720,7 @@
             },
             {
               "time": 0.64,
-              "value": 28.0,
+              "value": 32.0,
               "easing": "ease_in_out"
             }
           ]
@@ -657,7 +741,7 @@
             },
             {
               "time": 0.32,
-              "value": 20.0,
+              "value": 22.0,
               "easing": "ease_in_out"
             },
             {
@@ -678,7 +762,7 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -14.0,
+              "value": -18.0,
               "easing": "ease_in_out"
             },
             {
@@ -688,7 +772,7 @@
             },
             {
               "time": 0.32,
-              "value": 10.0,
+              "value": 14.0,
               "easing": "ease_in_out"
             },
             {
@@ -698,7 +782,7 @@
             },
             {
               "time": 0.64,
-              "value": -14.0,
+              "value": -18.0,
               "easing": "ease_in_out"
             }
           ]
@@ -740,17 +824,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 4.0,
+              "value": 5.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": 2.0,
+              "value": 3.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": 4.0,
+              "value": 5.0,
               "easing": "ease_in_out"
             }
           ]
@@ -761,27 +845,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -26.0,
+              "value": -48.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.16,
-              "value": 0.0,
+              "value": -10.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": 26.0,
+              "value": 18.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.48,
-              "value": 0.0,
+              "value": -10.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": -26.0,
+              "value": -48.0,
               "easing": "ease_in_out"
             }
           ]
@@ -792,27 +876,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 26.0,
+              "value": 30.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.16,
-              "value": 0.0,
+              "value": 8.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": -26.0,
+              "value": -38.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.48,
-              "value": 0.0,
+              "value": 8.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": 26.0,
+              "value": 30.0,
               "easing": "ease_in_out"
             }
           ]
@@ -823,27 +907,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -1.0,
+              "value": -1.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.16,
-              "value": -4.0,
+              "value": -4.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": -1.0,
+              "value": -1.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.48,
-              "value": -4.0,
+              "value": -4.5,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": -1.0,
+              "value": -1.5,
               "easing": "ease_in_out"
             }
           ]
@@ -875,27 +959,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -22.0,
+              "value": -36.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.16,
-              "value": 0.0,
+              "value": -2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": 22.0,
+              "value": 18.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.48,
-              "value": 0.0,
+              "value": -2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": -22.0,
+              "value": -36.0,
               "easing": "ease_in_out"
             }
           ]
@@ -906,27 +990,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 22.0,
+              "value": 24.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.16,
-              "value": 0.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": -22.0,
+              "value": -30.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.48,
-              "value": 0.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": 22.0,
+              "value": 24.0,
               "easing": "ease_in_out"
             }
           ]
@@ -937,17 +1021,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -5.0,
+              "value": -6.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.32,
-              "value": -3.0,
+              "value": -4.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.64,
-              "value": -5.0,
+              "value": -6.0,
               "easing": "ease_in_out"
             }
           ]
@@ -991,27 +1075,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 36.0,
+              "value": -34.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 22.0,
+              "value": -20.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": 14.0,
+              "value": -12.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 22.0,
+              "value": -20.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": 36.0,
+              "value": -34.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1022,27 +1106,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 34.0,
+              "value": -36.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 4.0,
+              "value": -4.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": -26.0,
+              "value": 28.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 4.0,
+              "value": -4.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": 34.0,
+              "value": -36.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1053,27 +1137,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 22.0,
+              "value": -20.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 26.0,
+              "value": -24.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": 28.0,
+              "value": -26.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 26.0,
+              "value": -24.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": 22.0,
+              "value": -20.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1084,27 +1168,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -18.0,
+              "value": 22.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": -2.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": 16.0,
+              "value": -18.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": -2.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": -18.0,
+              "value": 22.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1115,27 +1199,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -34.0,
+              "value": 42.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": -44.0,
+              "value": 52.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": -32.0,
+              "value": 40.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": -44.0,
+              "value": 52.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": -34.0,
+              "value": 42.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1146,17 +1230,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 6.0,
+              "value": -7.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": 8.0,
+              "value": -9.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": 6.0,
+              "value": -7.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1167,27 +1251,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -36.0,
+              "value": 52.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 0.0,
+              "value": 10.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": 36.0,
+              "value": -22.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 0.0,
+              "value": 10.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": -36.0,
+              "value": 52.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1198,27 +1282,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 36.0,
+              "value": -34.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 0.0,
+              "value": -8.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": -36.0,
+              "value": 42.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 0.0,
+              "value": -8.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": 36.0,
+              "value": -34.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1234,7 +1318,7 @@
             },
             {
               "time": 0.11,
-              "value": -7.0,
+              "value": -6.5,
               "easing": "ease_in_out"
             },
             {
@@ -1244,7 +1328,7 @@
             },
             {
               "time": 0.33,
-              "value": -7.0,
+              "value": -6.5,
               "easing": "ease_in_out"
             },
             {
@@ -1276,17 +1360,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -10.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": -12.0,
+              "value": 14.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": -10.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1297,27 +1381,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -24.0,
+              "value": 38.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 0.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": 24.0,
+              "value": -20.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 0.0,
+              "value": 2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": -24.0,
+              "value": 38.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1328,27 +1412,27 @@
           "keys": [
             {
               "time": 0.0,
-              "value": 24.0,
+              "value": -26.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.11,
-              "value": 0.0,
+              "value": -2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": -24.0,
+              "value": 32.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.33,
-              "value": 0.0,
+              "value": -2.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": 24.0,
+              "value": -26.0,
               "easing": "ease_in_out"
             }
           ]
@@ -1359,17 +1443,17 @@
           "keys": [
             {
               "time": 0.0,
-              "value": -8.0,
+              "value": 9.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.22,
-              "value": -5.0,
+              "value": 6.0,
               "easing": "ease_in_out"
             },
             {
               "time": 0.44,
-              "value": -8.0,
+              "value": 9.0,
               "easing": "ease_in_out"
             }
           ]

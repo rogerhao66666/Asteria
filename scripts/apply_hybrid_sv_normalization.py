@@ -183,17 +183,89 @@ def _render_rig_cell(skel, atlas: Image.Image, frames: list[dict], clip: str, t:
     return out
 
 
+def _build_unclipped_dk_swing_12(head_tpl: Image.Image) -> Image.Image:
+    """Reconstruct Dragon Knight swing windup (fi=12) from raw unclipped art with sword angled up-left."""
+    from scripts.build_dk_cutout_rig import flood_remove_white, latest, split_grid
+
+    raw_swing = ART / "pc_sv_swing_v3_1x3_1798700924318.jpg"
+    im = flood_remove_white(Image.open(raw_swing))
+    c0 = split_grid(im, 1, 3)[0][0]
+
+    arr = np.array(c0).copy()
+    # 1. Clean enclosed white triangle trapped between hands and cheek
+    sub = arr[222:308, 55:118]
+    r, g, b, a = sub[:, :, 0].astype(int), sub[:, :, 1].astype(int), sub[:, :, 2].astype(int), sub[:, :, 3]
+    mx = np.maximum(np.maximum(r, g), b)
+    mn = np.minimum(np.minimum(r, g), b)
+    sub[(a > 0) & (mn >= 235) & ((mx - mn) <= 18), 3] = 0
+    arr[222:308, 55:118] = sub
+
+    # 2. Erase ONLY the steep vertical old blade above top hand (keep hair, hands, pommel intact!)
+    mask_im = Image.new("L", c0.size, 0)
+    ImageDraw.Draw(mask_im).polygon([
+        (0, 0), (172, 0), (172, 94), (138, 108), (118, 134), (100, 154),
+        (82, 186), (76, 224), (0, 224),
+    ], fill=255)
+    m = np.array(mask_im) > 128
+    rr, gg, bb = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+    mn_all = np.minimum(np.minimum(rr, gg), bb)
+    yy = np.arange(c0.height)[:, None]
+    xx = np.arange(c0.width)[None, :]
+    # Protect bright silver hair strictly inside the hair silhouette (leaves zero floating blade sliver!)
+    is_hair_protect = (yy >= 100) & (xx >= 106) & (mn_all >= 170)
+    erase = m & (~is_hair_protect)
+    erase[:100, :] = m[:100, :]
+    # Clean any tiny leftover specular sliver left of hair crown (x < 126, y < 138)
+    erase[(yy < 138) & (xx < 126) & m] = True
+    arr[erase, 3] = 0
+    c0_body = Image.fromarray(arr, "RGBA")
+
+    # 3. Composite unclipped full-res black-dragon greatsword BEHIND hands & hair at diagonal upper-left windup!
+    ga = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_a_2x2"))), 2, 2)
+    raw_sword = ga[1][1]
+    sw_w = 224
+    sw_h = int(round(raw_sword.height * (sw_w / raw_sword.width)))
+    sword_hi = raw_sword.resize((sw_w, sw_h), Image.LANCZOS)
+
+    pad_l, pad_t = 120, 48
+    work = Image.new("RGBA", (c0.width + pad_l + 20, c0.height + pad_t), (0, 0, 0, 0))
+    diag = int(np.ceil(np.hypot(sw_w, sw_h) * 2)) + 4
+    tmp = Image.new("RGBA", (diag, diag), (0, 0, 0, 0))
+    cx, cy = diag // 2, diag // 2
+    tmp.alpha_composite(sword_hi, (int(round(cx - sw_w * 0.80)), int(round(cy - sw_h * 0.50))))
+    rot_sw = tmp.rotate(-52.0, resample=Image.BICUBIC, expand=False)
+    work.alpha_composite(rot_sw, (int(round(pad_l + 52 - cx)), int(round(pad_t + 236 - cy))))
+    work.alpha_composite(c0_body, (pad_l, pad_t))
+
+    warr = np.array(work)
+    wys, wxs = np.where(warr[:, :, 3] > 20)
+    c0_fixed = work.crop((int(wxs.min()), int(wys.min()), int(wxs.max()) + 1, int(wys.max()) + 1))
+
+    # Scale to match exact rig head scale & ground feet on BASELINE_Y (178) with ZERO clipping!
+    pre = 0.365
+    s0 = c0_fixed.resize((int(round(c0_fixed.width * pre)), int(round(c0_fixed.height * pre))), Image.LANCZOS)
+    canv0 = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    canv0.alpha_composite(s0, ((CW - s0.width) // 2, BASELINE_Y - s0.height))
+    tw, th = head_tpl.size
+    tpl_g = _grad_mag(head_tpl)
+    sc, hcx, htop, _ncc = _match_head(canv0, tpl_g, tw, th, scale_lo=0.88, scale_hi=1.15, search_h_frac=0.84)
+    # Cap gently so tip has >= 3px top margin AND feet stay squarely on BASELINE_Y=178!
+    sc = min(sc, 1.01)
+    return _place_scaled_cell(canv0, sc, hcx, anchor_feet=True, htop=htop, target_htop=10.0, target_hcx=104.0)
+
+
 def normalize_sheet(
     name: str,
     sv_path: Path,
     norm_path: Path,
     *,
     use_rig_loops: bool = False,
+    patch_rig_only: bool = False,
     head_tpl: Image.Image | None = None,
     qa_out: Path | None = None,
     write: bool = True,
 ) -> dict:
-    print(f"\n=== Normalizing {name} ({sv_path.name}) ===")
+    print(f"\n=== Normalizing {name} ({sv_path.name}, patch_rig_only={patch_rig_only}) ===")
     orig = Image.open(sv_path).convert("RGBA")
     assert orig.size == (COLS * CW, ROWS * CH), f"Unexpected size: {orig.size}"
 
@@ -209,7 +281,7 @@ def normalize_sheet(
         import json
         rig_frames = json.loads((RIG_DIR / "dragon_knight_parts_sheet.json").read_text(encoding="utf-8"))["frames"]
         skel = load_skeleton(RIG_DIR / "dragon_knight_skeleton.json")
-        # Bake verified 2-bone IK rig v5 frames for loop/movement clips!
+        # Bake verified 2-bone IK rig frames for loop/movement clips!
         rig_map = {
             0: ("walk", 0.00), 1: ("walk", 0.16), 2: ("walk", 0.32),
             6: ("escape", 0.00), 7: ("escape", 0.11), 8: ("escape", 0.22),
@@ -218,82 +290,91 @@ def normalize_sheet(
         }
         for fi, (cn, t) in rig_map.items():
             rig_cells[fi] = _render_rig_cell(skel, rig_atlas, rig_frames, cn, t)
+        # Reconstruct fi=12 (two-handed swing windup) unclipped from raw source art!
+        rig_cells[12] = _build_unclipped_dk_swing_12(head_tpl)
 
-    # First pass: measure template match scales for all non-rig, non-empty, non-dead cells
-    measured: dict[int, tuple[float, float, float, float]] = {}
-    # Note: dead (48-50) is lying flat horizontally; sleep (39-41) is seated upright (works well!)
-    dead_indices = {48, 49, 50}
-    airborne_indices = {4}  # jump_slash mid-air peak
-    scales_for_med = []
+    if patch_rig_only:
+        out = orig.copy()
+        summary = {"name": name, "median_scale": 1.0, "replaced_rig": sorted(rig_cells.keys()), "scales": {}}
+        for fi in range(COLS * ROWS):
+            r, c = fi // COLS, fi % COLS
+            if fi in rig_cells:
+                # Clear destination cell before pasting patched frame
+                out.paste(rig_cells[fi], (c * CW, r * CH))
+                summary["scales"][fi] = "FIX" if fi == 12 else "RIG"
+            else:
+                cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
+                if np.count_nonzero(np.array(cell)[:, :, 3] > 30) >= 50:
+                    summary["scales"][fi] = "KEEP"
+    else:
+        # First pass: measure template match scales for all non-rig, non-empty, non-dead cells
+        measured: dict[int, tuple[float, float, float, float]] = {}
+        dead_indices = {48, 49, 50}
+        airborne_indices = {4}  # jump_slash mid-air peak
+        scales_for_med = []
 
-    for fi in range(COLS * ROWS):
-        if fi in rig_cells:
-            continue
-        r, c = fi // COLS, fi % COLS
-        cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
-        if np.count_nonzero(np.array(cell)[:, :, 3] > 30) < 50:
-            continue
-        if fi in dead_indices:
-            continue
-        sc, hcx, htop, ncc = _match_head(cell, tpl_grad, tw, th, scale_lo=0.88, scale_hi=1.18)
-        # Mild safeguard: if correlation is very low (e.g. heavy flame aura), fall back later
-        measured[fi] = (sc, hcx, htop, ncc)
-        if ncc >= 0.42:
-            scales_for_med.append(sc)
+        for fi in range(COLS * ROWS):
+            if fi in rig_cells:
+                continue
+            r, c = fi // COLS, fi % COLS
+            cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
+            if np.count_nonzero(np.array(cell)[:, :, 3] > 30) < 50:
+                continue
+            if fi in dead_indices:
+                continue
+            sc, hcx, htop, ncc = _match_head(cell, tpl_grad, tw, th, scale_lo=0.88, scale_hi=1.18)
+            measured[fi] = (sc, hcx, htop, ncc)
+            if ncc >= 0.42:
+                scales_for_med.append(sc)
 
-    med_scale = float(np.median(scales_for_med)) if scales_for_med else 1.0
-    print(f"  Median reliable head scale: {med_scale:.3f} (n={len(scales_for_med)})")
+        med_scale = float(np.median(scales_for_med)) if scales_for_med else 1.0
+        print(f"  Median reliable head scale: {med_scale:.3f} (n={len(scales_for_med)})")
 
-    # Triplet smoothing: enforce a single consistent scale per 3-frame action triplet (0-2, 3-5, ...)
-    # so frames never pop larger/smaller mid-animation (e.g. potion arm crossing face on fi=46!).
-    triplet_scale: dict[int, float] = {}
-    for base in range(0, 51, 3):
-        trio = [fi for fi in (base, base + 1, base + 2) if fi in measured]
-        if not trio:
-            continue
-        vals = [max(0.92, min(1.18, measured[fi][0])) for fi in trio if measured[fi][3] >= 0.42]
-        use_sc = float(np.median(vals)) if vals else med_scale
-        # Keep transform (30-32) aligned with surrounding combat poses (no flame-induced shrink)
-        if base == 30:
-            use_sc = max(use_sc, med_scale)
-        for fi in trio:
-            triplet_scale[fi] = use_sc
+        triplet_scale: dict[int, float] = {}
+        for base in range(0, 51, 3):
+            trio = [fi for fi in (base, base + 1, base + 2) if fi in measured]
+            if not trio:
+                continue
+            vals = [max(0.92, min(1.18, measured[fi][0])) for fi in trio if measured[fi][3] >= 0.42]
+            use_sc = float(np.median(vals)) if vals else med_scale
+            if base == 30:
+                use_sc = max(use_sc, med_scale)
+            for fi in trio:
+                triplet_scale[fi] = use_sc
 
-    out = Image.new("RGBA", orig.size, (0, 0, 0, 0))
-    summary = {"name": name, "median_scale": round(med_scale, 3), "replaced_rig": sorted(rig_cells.keys()), "scales": {}}
+        out = Image.new("RGBA", orig.size, (0, 0, 0, 0))
+        summary = {"name": name, "median_scale": round(med_scale, 3), "replaced_rig": sorted(rig_cells.keys()), "scales": {}}
 
-    for fi in range(COLS * ROWS):
-        r, c = fi // COLS, fi % COLS
-        if fi in rig_cells:
-            placed = rig_cells[fi]
+        for fi in range(COLS * ROWS):
+            r, c = fi // COLS, fi % COLS
+            if fi in rig_cells:
+                placed = rig_cells[fi]
+                out.alpha_composite(placed, (c * CW, r * CH))
+                summary["scales"][fi] = "FIX" if fi == 12 else "RIG"
+                continue
+
+            cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
+            if np.count_nonzero(np.array(cell)[:, :, 3] > 30) < 50:
+                continue
+
+            if fi in dead_indices:
+                sc = max(0.92, min(1.08, med_scale))
+                placed = _place_scaled_cell(cell, sc, CW * 0.5, anchor_feet=True)
+                out.alpha_composite(placed, (c * CW, r * CH))
+                summary["scales"][fi] = round(sc, 3)
+                continue
+
+            sc, hcx, htop, ncc = measured[fi]
+            sc_use = triplet_scale.get(fi, med_scale)
+            hcx_use = CW * 0.5 if ncc < 0.36 else hcx
+            anchor_feet = fi not in airborne_indices
+            placed = _place_scaled_cell(
+                cell, sc_use, hcx_use, anchor_feet=anchor_feet, htop=htop, target_htop=10.0, target_hcx=96.0
+            )
             out.alpha_composite(placed, (c * CW, r * CH))
-            summary["scales"][fi] = "RIG"
-            continue
-
-        cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
-        if np.count_nonzero(np.array(cell)[:, :, 3] > 30) < 50:
-            continue
-
-        if fi in dead_indices:
-            # Keep lying-down KO proportions consistent with upright median scale
-            sc = max(0.92, min(1.08, med_scale))
-            placed = _place_scaled_cell(cell, sc, CW * 0.5, anchor_feet=True)
-            out.alpha_composite(placed, (c * CW, r * CH))
-            summary["scales"][fi] = round(sc, 3)
-            continue
-
-        sc, hcx, htop, ncc = measured[fi]
-        sc_use = triplet_scale.get(fi, med_scale)
-        hcx_use = CW * 0.5 if ncc < 0.36 else hcx
-        # Keep baseline grounded for all frames except airborne jump_slash mid-air peak
-        anchor_feet = fi not in airborne_indices
-        placed = _place_scaled_cell(
-            cell, sc_use, hcx_use, anchor_feet=anchor_feet, htop=htop, target_htop=10.0, target_hcx=96.0
-        )
-        out.alpha_composite(placed, (c * CW, r * CH))
-        summary["scales"][fi] = round(sc_use, 3)
-        if fi % 3 == 0:
-            print(f"    triplet {fi:2d}-{fi+2:2d}: scale={sc_use:.3f} (ncc0={ncc:.2f})")
+            summary["scales"][fi] = round(sc_use, 3)
+            if fi % 3 == 0:
+                print(f"    triplet {fi:2d}-{fi+2:2d}: scale={sc_use:.3f} (ncc0={ncc:.2f})")
 
     # Render crisp QA sheet (9x6 full overview scaled 0.5x + green baseline lines)
     if qa_out is not None:
@@ -325,10 +406,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--only", choices=("dk", "am", "fm", "all"), default="all")
+    parser.add_argument("--patch-rig-only", action="store_true")
     args = parser.parse_args()
     write = not args.dry_run
 
-    # Use Dragon Knight rig's exact head_neutral as the single source of truth template!
     rig_atlas = Image.open(RIG_DIR / "dragon_knight_parts.png").convert("RGBA")
     import json
     rig_frames = json.loads((RIG_DIR / "dragon_knight_parts_sheet.json").read_text(encoding="utf-8"))["frames"]
@@ -341,6 +422,7 @@ def main() -> None:
             REPO / "asset_library/sv_actors/Asteria_Priconne_Dragon_Knight/dragon_knight_battle.png",
             REPO / "asset_library/sv_actors/Asteria_Priconne_Dragon_Knight/dragon_knight_battle_normal.png",
             use_rig_loops=True,
+            patch_rig_only=args.patch_rig_only,
             head_tpl=dk_head_tpl,
             qa_out=ART / "qa_dk_sv_hybrid_9x6.png",
             write=write,

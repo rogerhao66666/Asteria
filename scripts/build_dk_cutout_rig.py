@@ -606,10 +606,11 @@ def build_skeleton(arm_geom: dict) -> Skeleton:
     bones = (
         Bone("root", "", x=0.0, y=0.0, rotation=0.0),
         Bone("pelvis", "root", x=0.0, y=-38.0, rotation=0.0),
-        Bone("leg_far", "pelvis", x=-5.0, y=2.0, rotation=-4.0, length=36.0),
-        Bone("leg_near", "pelvis", x=6.0, y=2.0, rotation=4.0, length=36.0),
-        Bone("tasset_far", "pelvis", x=-8.0, y=-2.0, rotation=10.0, length=18.0),
-        Bone("tasset_near", "pelvis", x=9.0, y=-1.0, rotation=-8.0, length=18.0),
+        # Symmetrically centered hip pivots around body center x=0 so strides & crossings balance cleanly!
+        Bone("leg_far", "pelvis", x=-3.5, y=2.0, rotation=0.0, length=36.0),
+        Bone("leg_near", "pelvis", x=3.5, y=2.0, rotation=0.0, length=36.0),
+        Bone("tasset_far", "pelvis", x=-6.5, y=-2.0, rotation=4.0, length=18.0),
+        Bone("tasset_near", "pelvis", x=6.5, y=-1.0, rotation=-4.0, length=18.0),
         Bone("torso", "pelvis", x=0.0, y=0.0, rotation=0.0, length=38.0),
         Bone("cape", "torso", x=4.0, y=-34.0, rotation=-8.0, length=56.0),
         Bone("arm_far_upper", "torso", x=far_sh[0], y=far_sh[1], rotation=0.0, length=math.hypot(*af_up)),
@@ -699,64 +700,77 @@ def build_skeleton(arm_geom: dict) -> Skeleton:
     )
 
     clips = {
-        # 1. IDLE: calm breathing + subtle sword float cleanly above ground line
+        # 1. IDLE: Battle-ready combat stance — feet planted & slightly spread apart around x=0,
+        # knees/torso braced slightly forward-left, greatsword held forward-left ready to strike!
         "idle": SkeletonClip(
             "idle", 1.2, loop=True,
             tracks={
-                ("pelvis", "y"): (K(0, 0), K(0.6, 2.2), K(1.2, 0)),
-                ("torso", "rotation"): (K(0, 0), K(0.6, 1.5), K(1.2, 0)),
-                ("head", "rotation"): (K(0, 0), K(0.6, -1.5), K(1.2, 0)),
-                ("cape", "rotation"): (K(0, 0), K(0.6, -6), K(1.2, 0)),
-                ("arm_near_upper", "rotation"): (K(0, -10), K(0.6, -13), K(1.2, -10)),
-                ("arm_near_fore", "rotation"): (K(0, 8), K(0.6, 10), K(1.2, 8)),
-                ("arm_far_upper", "rotation"): (K(0, 12), K(0.6, 15), K(1.2, 12)),
-                ("arm_far_fore", "rotation"): (K(0, 12), K(0.6, 10), K(1.2, 12)),
-                ("sword", "rotation"): (K(0, -6), K(0.6, -2), K(1.2, -6)),
+                ("pelvis", "y"): (K(0, 1.5), K(0.6, 3.6), K(1.2, 1.5)),
+                ("torso", "rotation"): (K(0, -6.5), K(0.6, -4.5), K(1.2, -6.5)),
+                ("head", "rotation"): (K(0, 5.5), K(0.6, 3.5), K(1.2, 5.5)),
+                # Spread A-stance symmetrically around x=0 (leg_far forward-left +16°, leg_near back-right -21°)!
+                ("leg_far", "rotation"): (K(0, 16.0), K(0.6, 18.0), K(1.2, 16.0)),
+                ("leg_near", "rotation"): (K(0, -21.0), K(0.6, -23.0), K(1.2, -21.0)),
+                ("tasset_far", "rotation"): (K(0, 14.0), K(0.6, 16.0), K(1.2, 14.0)),
+                ("tasset_near", "rotation"): (K(0, -14.0), K(0.6, -16.0), K(1.2, -14.0)),
+                ("cape", "rotation"): (K(0, -12.0), K(0.6, -18.0), K(1.2, -12.0)),
+                # Battle-ready arms: sword held angled diagonally forward-up-left, far fist raised in guard!
+                ("arm_near_upper", "rotation"): (K(0, 18.0), K(0.6, 14.0), K(1.2, 18.0)),
+                ("arm_near_fore", "rotation"): (K(0, 26.0), K(0.6, 30.0), K(1.2, 26.0)),
+                ("sword", "rotation"): (K(0, -12.0), K(0.6, -8.0), K(1.2, -12.0)),
+                ("arm_far_upper", "rotation"): (K(0, 26.0), K(0.6, 30.0), K(1.2, 26.0)),
+                ("arm_far_fore", "rotation"): (K(0, 26.0), K(0.6, 24.0), K(1.2, 26.0)),
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 2. WALK: STRICT contralateral opposite-phase gait (ZERO 同手同腳!)
-        # t=0.00: leg_near FWD(+26) / leg_far BACK(-26) -> arm_near BACK(-14) / arm_far FWD(+28)!
+        # 2. WALK: Body-centered symmetric scissor stride + center crossing + stronger trailing back leg!
+        # t=0.00 (Stride A): leg_near FWD(+30°, x≈-14) / leg_far BACK(-48°, x≈+18) + contralateral arms!
+        # t=0.16 (Cross):    leg_near(+8°) & leg_far(-10°) cross right at body center (x≈-1)!
+        # t=0.32 (Stride B): leg_far FWD(+18°, x≈-16) / leg_near BACK(-38°, x≈+20) + contralateral arms!
         "walk": SkeletonClip(
             "walk", 0.64, loop=True,
             tracks={
-                ("pelvis", "y"): (K(0, -1), K(0.16, -4), K(0.32, -1), K(0.48, -4), K(0.64, -1)),
-                ("torso", "rotation"): (K(0, -5), K(0.32, -3), K(0.64, -5)),
-                ("head", "rotation"): (K(0, 4), K(0.32, 2), K(0.64, 4)),
-                ("leg_near", "rotation"): (K(0, 26), K(0.16, 0), K(0.32, -26), K(0.48, 0), K(0.64, 26)),
-                ("leg_far", "rotation"): (K(0, -26), K(0.16, 0), K(0.32, 26), K(0.48, 0), K(0.64, -26)),
-                ("tasset_near", "rotation"): (K(0, 22), K(0.16, 0), K(0.32, -22), K(0.48, 0), K(0.64, 22)),
-                ("tasset_far", "rotation"): (K(0, -22), K(0.16, 0), K(0.32, 22), K(0.48, 0), K(0.64, -22)),
+                ("pelvis", "y"): (K(0, -1.5), K(0.16, -4.5), K(0.32, -1.5), K(0.48, -4.5), K(0.64, -1.5)),
+                ("torso", "rotation"): (K(0, -6), K(0.32, -4), K(0.64, -6)),
+                ("head", "rotation"): (K(0, 5), K(0.32, 3), K(0.64, 5)),
+                ("leg_near", "rotation"): (K(0, 30), K(0.16, 8), K(0.32, -38), K(0.48, 8), K(0.64, 30)),
+                ("leg_far", "rotation"): (K(0, -48), K(0.16, -10), K(0.32, 18), K(0.48, -10), K(0.64, -48)),
+                ("tasset_near", "rotation"): (K(0, 24), K(0.16, 2), K(0.32, -30), K(0.48, 2), K(0.64, 24)),
+                ("tasset_far", "rotation"): (K(0, -36), K(0.16, -2), K(0.32, 18), K(0.48, -2), K(0.64, -36)),
                 # OPPOSITE phase arms + natural bent elbows!
-                ("arm_near_upper", "rotation"): (K(0, -14), K(0.16, -2), K(0.32, 10), K(0.48, -2), K(0.64, -14)),
-                ("arm_near_fore", "rotation"): (K(0, 14), K(0.16, 18), K(0.32, 20), K(0.48, 18), K(0.64, 14)),
-                ("arm_far_upper", "rotation"): (K(0, 28), K(0.16, 2), K(0.32, -24), K(0.48, 2), K(0.64, 28)),
-                ("arm_far_fore", "rotation"): (K(0, 22), K(0.16, 12), K(0.32, 8), K(0.48, 12), K(0.64, 22)),
+                ("arm_near_upper", "rotation"): (K(0, -18), K(0.16, -2), K(0.32, 14), K(0.48, -2), K(0.64, -18)),
+                ("arm_near_fore", "rotation"): (K(0, 14), K(0.16, 18), K(0.32, 22), K(0.48, 18), K(0.64, 14)),
+                ("arm_far_upper", "rotation"): (K(0, 32), K(0.16, 2), K(0.32, -26), K(0.48, 2), K(0.64, 32)),
+                ("arm_far_fore", "rotation"): (K(0, 24), K(0.16, 14), K(0.32, 8), K(0.48, 14), K(0.64, 24)),
                 ("sword", "rotation"): (K(0, -8), K(0.32, -18), K(0.64, -8)),
                 ("cape", "rotation"): (K(0, -18), K(0.16, -24), K(0.32, -16), K(0.48, -24), K(0.64, -18)),
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 3. ESCAPE: panic sprint RIGHT (root.scale_x=-1), STRICT contralateral gait (ZERO 同手同腳!), sword glued 0.00px!
-        # t=0.00: leg_near FWD(+36) / leg_far BACK(-36) -> arm_near BACK(-18) / arm_far FWD(+34)!
+        # 3. ESCAPE: panic sprint RIGHT (root.scale_x=-1). Note rotate-before-scale means -deg swings RIGHT(FWD)
+        # and +deg swings LEFT(BACK)! All tracks mirror walk cleanly so cape trails LEFT & legs cross at x=0!
+        # t=0.00 (Sprint A): leg_near FWD-R(-34°) / leg_far BACK-L(+52°) + contralateral arms!
+        # t=0.11 (Cross):    leg_near(-8°) & leg_far(+10°) cross cleanly at body center (x≈+1)!
+        # t=0.22 (Sprint B): leg_far FWD-R(-22°) / leg_near BACK-L(+42°) + contralateral arms!
         "escape": SkeletonClip(
             "escape", 0.44, loop=True,
             tracks={
                 ("root", "scale_x"): (K(0, -1, "step"), K(0.44, -1, "step")),
-                ("pelvis", "y"): (K(0, -2), K(0.11, -7), K(0.22, -2), K(0.33, -7), K(0.44, -2)),
-                ("torso", "rotation"): (K(0, -8), K(0.22, -5), K(0.44, -8)),
-                ("head", "rotation"): (K(0, 6), K(0.22, 8), K(0.44, 6)),
-                ("leg_near", "rotation"): (K(0, 36), K(0.11, 0), K(0.22, -36), K(0.33, 0), K(0.44, 36)),
-                ("leg_far", "rotation"): (K(0, -36), K(0.11, 0), K(0.22, 36), K(0.33, 0), K(0.44, -36)),
-                ("tasset_near", "rotation"): (K(0, 24), K(0.11, 0), K(0.22, -24), K(0.33, 0), K(0.44, 24)),
-                ("tasset_far", "rotation"): (K(0, -24), K(0.11, 0), K(0.22, 24), K(0.33, 0), K(0.44, -24)),
-                # OPPOSITE phase arms + bent sprinting elbows!
-                ("arm_near_upper", "rotation"): (K(0, -18), K(0.11, -2), K(0.22, 16), K(0.33, -2), K(0.44, -18)),
-                ("arm_near_fore", "rotation"): (K(0, 22), K(0.11, 26), K(0.22, 28), K(0.33, 26), K(0.44, 22)),
-                ("arm_far_upper", "rotation"): (K(0, 34), K(0.11, 4), K(0.22, -26), K(0.33, 4), K(0.44, 34)),
-                ("arm_far_fore", "rotation"): (K(0, 36), K(0.11, 22), K(0.22, 14), K(0.33, 22), K(0.44, 36)),
-                ("sword", "rotation"): (K(0, -10), K(0.22, -12), K(0.44, -10)),
-                ("cape", "rotation"): (K(0, -34), K(0.11, -44), K(0.22, -32), K(0.33, -44), K(0.44, -34)),
+                ("pelvis", "y"): (K(0, -2.0), K(0.11, -6.5), K(0.22, -2.0), K(0.33, -6.5), K(0.44, -2.0)),
+                ("torso", "rotation"): (K(0, 9), K(0.22, 6), K(0.44, 9)),
+                ("head", "rotation"): (K(0, -7), K(0.22, -9), K(0.44, -7)),
+                ("leg_near", "rotation"): (K(0, -34), K(0.11, -8), K(0.22, 42), K(0.33, -8), K(0.44, -34)),
+                ("leg_far", "rotation"): (K(0, 52), K(0.11, 10), K(0.22, -22), K(0.33, 10), K(0.44, 52)),
+                ("tasset_near", "rotation"): (K(0, -26), K(0.11, -2), K(0.22, 32), K(0.33, -2), K(0.44, -26)),
+                ("tasset_far", "rotation"): (K(0, 38), K(0.11, 2), K(0.22, -20), K(0.33, 2), K(0.44, 38)),
+                # OPPOSITE phase arms (t=0: leg_near FWD-R -> arm_near BACK-L(+22), arm_far FWD-R(-36))!
+                ("arm_near_upper", "rotation"): (K(0, 22), K(0.11, 2), K(0.22, -18), K(0.33, 2), K(0.44, 22)),
+                ("arm_near_fore", "rotation"): (K(0, -20), K(0.11, -24), K(0.22, -26), K(0.33, -24), K(0.44, -20)),
+                ("arm_far_upper", "rotation"): (K(0, -36), K(0.11, -4), K(0.22, 28), K(0.33, -4), K(0.44, -36)),
+                ("arm_far_fore", "rotation"): (K(0, -34), K(0.11, -20), K(0.22, -12), K(0.33, -20), K(0.44, -34)),
+                ("sword", "rotation"): (K(0, 2), K(0.22, 14), K(0.44, 2)),
+                # Cape trails cleanly behind him to the LEFT (+deg when facing RIGHT)!
+                ("cape", "rotation"): (K(0, 42), K(0.11, 52), K(0.22, 40), K(0.33, 52), K(0.44, 42)),
             },
             frames={"head": ((0.0, 3),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
