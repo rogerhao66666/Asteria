@@ -1,0 +1,511 @@
+#!/usr/bin/env python3
+"""Normalize Asteria Priconne ARPG (28x8, 96x96) and derived 4-dir / Field Walk sheets
+to exact uniform standing height (y=11..89 -> 78px, 11px headroom), uniform head-to-body
+ratio (chin y=55.5 -> 44.5px head : 33.5px body, exact 1:2 match to SV 192x192 y=22..111..178),
+centered horizontal anchor (x=48), exact L/R mirror symmetry, and regenerated OpenGL normal maps.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import deque
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+REPO = Path("/home/antigravity/Asteria")
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO))
+
+from scripts.sprite_forge.normals import generate_sprite_normal_map  # noqa: E402
+
+ART = Path("/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ea8fe3fb-ac65-45ce-9447-a3a5ff3f0722")
+CHAR_DIR = REPO / "asset_library/characters/Asteria_Priconne_Dragon_Knight"
+
+CW, CH = 96, 96
+COLS, ROWS = 28, 8
+
+# Exact 1:2 mirror of SV 192x192 proportions (y=22..111..178 -> y=11..55.5..89)!
+TARGET_TOP = 11.0
+TARGET_CHIN = 55.5
+BASELINE_Y = 89.0
+TARGET_STAND_H = BASELINE_Y - TARGET_TOP    # 78.0 px
+TARGET_HEAD_H = TARGET_CHIN - TARGET_TOP    # 44.5 px (57.1%)
+TARGET_BODY_H = BASELINE_Y - TARGET_CHIN    # 33.5 px (42.9%)
+
+
+def _largest_component(mask: np.ndarray) -> np.ndarray:
+    h, w = mask.shape
+    vis = np.zeros_like(mask)
+    best_pts: list[tuple[int, int]] = []
+    ys, xs = np.where(mask)
+    for y0, x0 in zip(ys.tolist(), xs.tolist()):
+        if vis[y0, x0]:
+            continue
+        q = deque([(y0, x0)])
+        vis[y0, x0] = True
+        pts = [(y0, x0)]
+        while q:
+            y, x = q.popleft()
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not vis[ny, nx]:
+                    vis[ny, nx] = True
+                    q.append((ny, nx))
+                    pts.append((ny, nx))
+        if len(pts) > len(best_pts):
+            best_pts = pts
+    out = np.zeros_like(mask)
+    for y, x in best_pts:
+        out[y, x] = True
+    return out
+
+
+def _connected_component(cand: np.ndarray, sy: int, sx: int) -> np.ndarray:
+    h, w = cand.shape
+    mask = np.zeros_like(cand)
+    if not cand[sy, sx]:
+        ys, xs = np.where(cand[max(0, sy - 8):min(h, sy + 9), max(0, sx - 8):min(w, sx + 9)])
+        if not len(ys):
+            return cand
+        sy = max(0, sy - 8) + int(ys[0])
+        sx = max(0, sx - 8) + int(xs[0])
+    q = deque([(sy, sx)])
+    mask[sy, sx] = True
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and cand[ny, nx] and not mask[ny, nx]:
+                mask[ny, nx] = True
+                q.append((ny, nx))
+    return mask
+
+
+def _fill_holes(mask: np.ndarray) -> np.ndarray:
+    h, w = mask.shape
+    inv = ~mask
+    vis = np.zeros_like(mask)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        if inv[0, x]:
+            vis[0, x] = True
+            q.append((0, x))
+        if inv[h - 1, x]:
+            vis[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if inv[y, 0]:
+            vis[y, 0] = True
+            q.append((y, 0))
+        if inv[y, w - 1]:
+            vis[y, w - 1] = True
+            q.append((y, w - 1))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and inv[ny, nx] and not vis[ny, nx]:
+                vis[ny, nx] = True
+                q.append((ny, nx))
+    return ~vis
+
+
+def _dilate(mask: np.ndarray, iters: int = 1) -> np.ndarray:
+    out = mask.copy()
+    for _ in range(iters):
+        m = out.copy()
+        out[1:, :] |= m[:-1, :]
+        out[:-1, :] |= m[1:, :]
+        out[:, 1:] |= m[:, :-1]
+        out[:, :-1] |= m[:, 1:]
+    return out
+
+
+def measure_arpg_cell(cell: Image.Image, *, is_back: bool = False, is_pink_flash: bool = False) -> tuple[float, float, float, float]:
+    """Return (crown_top, chin_y_or_-1, boot_bot, head_cx) inside a 96x96 ARPG cell.
+
+    Uses the largest connected silver-hair component in the upper half so overhead swords,
+    flame arcs, and side VFX NEVER distort crown_top or head_cx.
+    """
+    arr = np.array(cell)
+    h, w = arr.shape[:2]
+    a = arr[:, :, 3] > 35
+    ys, xs = np.where(a)
+    if not len(ys):
+        return (TARGET_TOP, TARGET_CHIN, BASELINE_Y, 48.0)
+
+    # Boot bottom: ignore pure bright ground fire/white wind wisps at bottom if solid dark boots exist right above
+    r_all, g_all, b_all = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+    non_vfx = a & (~((r_all > 215) & (b_all < 95)))
+    # Also exclude thin bright white wind-swoosh lines directly beneath feet in dodge mid-hop
+    n_ys, _ = np.where(non_vfx)
+    boot_bot = float(n_ys.max()) if len(n_ys) else float(ys.max())
+
+    # Silver hair mass in upper 62% of cell (x=[16..80] avoids extreme edge slash arcs)
+    x0, x1, y1 = 16, 80, 60
+    sub_a = arr[:y1, x0:x1, 3] > 40
+    sr, sg, sb = r_all[:y1, x0:x1], g_all[:y1, x0:x1], b_all[:y1, x0:x1]
+    mx = np.maximum(np.maximum(sr, sg), sb)
+    mn = np.minimum(np.minimum(sr, sg), sb)
+    if is_pink_flash:
+        hair_raw = sub_a & (sr >= 175) & (sg >= 145) & (sb >= 140) & ((mx - mn) <= 75)
+    else:
+        # Silver-white anime hair (neutral bright; excludes bright orange/red fire where R-B > 70 and dark blades where mx < 160)
+        hair_raw = sub_a & (mx >= 165) & (mn >= 118) & ((mx - mn) <= 72)
+
+    hair_comp = _largest_component(hair_raw)
+    hys, hxs = np.where(hair_comp)
+    if len(hys) >= 12:
+        top_rel = int(hys.min())
+        top_xs = hxs[hys <= top_rel + 1]
+        cx_lo = max(0, int(top_xs.min()) - 2)
+        cx_hi = min(x1 - x0, int(top_xs.max()) + 3)
+        crown = top_rel
+        for step in (1, 2):
+            ry = top_rel - step
+            if ry >= 0 and np.any(sub_a[ry, cx_lo:cx_hi]):
+                crown = ry
+            else:
+                break
+        crown_y = float(crown)
+        hcx = float(x0) + float(np.median(hxs))
+    else:
+        crown_y = float(ys.min())
+        hcx = float(np.median(xs))
+
+    chin_y = -1.0
+    if not is_back and not is_pink_flash:
+        fx0 = max(0, int(round(hcx - 10)))
+        fx1 = min(w, int(round(hcx + 10)))
+        fy0 = max(0, int(round(crown_y + 18)))
+        fy1 = min(h, int(round(crown_y + 56)))
+        fa = arr[fy0:fy1, fx0:fx1, 3] > 40
+        fr = r_all[fy0:fy1, fx0:fx1]
+        fg = g_all[fy0:fy1, fx0:fx1]
+        fb = b_all[fy0:fy1, fx0:fx1]
+        skin = fa & (fr >= 190) & (fg >= 140) & (fb >= 110) & ((fr - fb) >= 12) & ((fr - fb) <= 95)
+        good = np.where(skin.sum(axis=1) >= 2)[0]
+        if len(good):
+            chin_y = float(fy0 + int(good.max()) + 1)
+
+    return crown_y, chin_y, boot_bot, hcx
+
+
+def _place_scaled_96(
+    cell: Image.Image,
+    scale: float,
+    hcx: float,
+    boot_y: float,
+    *,
+    target_foot_y: float = BASELINE_Y,
+    target_hcx: float = 48.0,
+    keep_x_shift: bool = False,
+) -> Image.Image:
+    nw = max(1, int(round(CW * scale)))
+    nh = max(1, int(round(CH * scale)))
+    scaled = cell.resize((nw, nh), Image.LANCZOS)
+    sarr = np.array(scaled)
+    sa = sarr[:, :, 3] > 20
+    sys_, sxs_ = np.where(sa)
+    if not len(sys_):
+        return Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+
+    sx0, sx1 = int(sxs_.min()), int(sxs_.max())
+    sy0, sy1 = int(sys_.min()), int(sys_.max())
+    # Fit gently only if foreground overflows 96x96 canvas
+    fit = 1.0
+    if (sx1 - sx0 + 1) > CW - 2:
+        fit = min(fit, (CW - 2) / float(sx1 - sx0 + 1))
+    if (sy1 - sy0 + 1) > CH - 2:
+        fit = min(fit, (CH - 2) / float(sy1 - sy0 + 1))
+    if fit < 1.0:
+        scale *= fit
+        nw = max(1, int(round(CW * scale)))
+        nh = max(1, int(round(CH * scale)))
+        scaled = cell.resize((nw, nh), Image.LANCZOS)
+        sa = np.array(scaled)[:, :, 3] > 20
+        sys_, sxs_ = np.where(sa)
+        sx0, sx1 = int(sxs_.min()), int(sxs_.max())
+        sy0, sy1 = int(sys_.min()), int(sys_.max())
+
+    if keep_x_shift:
+        dx = int(round((CW - nw) * 0.5))
+    else:
+        dx = int(round(target_hcx - hcx * scale))
+    if dx + sx0 < 1:
+        dx = 1 - sx0
+    if dx + sx1 >= CW - 1:
+        dx = (CW - 2) - sx1
+
+    dy = int(round(target_foot_y - boot_y * scale))
+    if dy + sy0 < 1:
+        dy = 1 - sy0
+    if dy + sy1 >= CH - 1:
+        dy = (CH - 2) - sy1
+
+    out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    out.alpha_composite(scaled, (dx, dy))
+    return out
+
+
+def _build_head_mask_96(
+    arr: np.ndarray,
+    hcx: float,
+    crown: float,
+    chin: float,
+    *,
+    s_factor: float = 1.0,
+    right_clip_dx: float | None = None,
+) -> np.ndarray:
+    """100% solid (hole-free) head mask for 96x96 ARPG cells protecting flames, orbs, slash arcs, and outer swords."""
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    a = arr[:, :, 3] > 18
+    dx_n = (xx - hcx) / (24.0 * s_factor)
+    jaw_y = chin + 0.8 - 2.8 * np.clip(dx_n * dx_n, 0.0, 1.6)
+    head_half_w = 29.0 * s_factor
+    head_cy = (crown + chin) * 0.50
+    head_ry = (chin - crown) * 0.54 + 2.5
+    in_oval = (((xx - hcx) / head_half_w) ** 2 + ((yy - head_cy) / head_ry) ** 2) <= 1.36
+    cand = a & (yy <= jaw_y) & in_oval
+
+    if right_clip_dx is not None:
+        cut_x = hcx + right_clip_dx * s_factor + np.clip(
+            (crown + 15.0 * s_factor - yy) * 0.35, -7.0 * s_factor, 7.0 * s_factor
+        )
+        cand = cand & (xx <= cut_x)
+
+    r, g, b = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+    in_face_safe = (
+        ((xx - hcx) / (18.0 * s_factor)) ** 2
+        + ((yy - (crown + (chin - crown) * 0.56)) / (20.0 * s_factor)) ** 2
+    ) <= 1.0
+    # Vivid fire / red slash aura outside inner face (skin never has B < 105!)
+    is_fire = (~in_face_safe) & (r >= 195) & (b <= 105) & ((r - b) >= 85)
+    # Crimson/pink slash arc outside inner face
+    is_slash = (~in_face_safe) & (r >= 190) & ((r - g) >= 45) & (xx < hcx - 16.0 * s_factor)
+    cand = cand & (~is_fire) & (~is_slash)
+
+    sy = int(np.clip(round(crown + (chin - crown) * 0.55), 0, h - 1))
+    sx = int(np.clip(round(hcx), 0, w - 1))
+    comp = _connected_component(cand, sy, sx)
+    solid = _fill_holes(comp) & a & (yy <= jaw_y + 0.8)
+    return _dilate(solid, 1) & a & (yy <= jaw_y + 1.0)
+
+
+def _reproportion_head_body_96(
+    cell: Image.Image,
+    crown: float,
+    chin: float,
+    boot: float,
+    hcx: float,
+    *,
+    target_top: float = TARGET_TOP,
+    target_chin: float = TARGET_CHIN,
+    target_foot: float = BASELINE_Y,
+    right_clip_dx: float | None = None,
+) -> Image.Image:
+    """2-layer hole-free head-body re-proportioning in 96x96 so head=44.5px & body=33.5px."""
+    head_h = max(24.0, chin - crown)
+    body_h = max(18.0, boot - chin)
+    s_head = max(0.86, min(1.14, (target_chin - target_top) / head_h))
+    s_body = max(0.86, min(1.16, (target_foot - target_chin) / body_h))
+
+    arr = np.array(cell)
+    # Layer 1: Body scaled by s_body, anchored at (hcx, target_foot)
+    bw, bh = max(1, int(round(CW * s_body))), max(1, int(round(CH * s_body)))
+    body_scaled = cell.resize((bw, bh), Image.LANCZOS)
+    b_arr = np.array(body_scaled).copy()
+    b_crown, b_chin, b_hcx = crown * s_body, chin * s_body, hcx * s_body
+    old_head = _build_head_mask_96(
+        b_arr, b_hcx, b_crown, b_chin - 2.5, s_factor=s_body, right_clip_dx=right_clip_dx
+    )
+    yy_b = np.arange(bh)[:, None]
+    erase_b = _dilate(old_head, 1) & (yy_b < b_chin - 2.0)
+    if right_clip_dx is not None:
+        xx_b = np.arange(bw)[None, :]
+        cut_xb = b_hcx + right_clip_dx * s_body + np.clip(
+            (b_crown + 15.0 * s_body - yy_b) * 0.35, -7.0 * s_body, 7.0 * s_body
+        )
+        erase_b = erase_b & (xx_b <= cut_xb)
+    b_arr[erase_b, 3] = 0
+    body_clean = Image.fromarray(b_arr, "RGBA")
+
+    dx_b = int(round(hcx - b_hcx))
+    dy_b = int(round(target_foot - boot * s_body))
+    _bys, bxs = np.where(b_arr[:, :, 3] > 20)
+    if len(bxs):
+        if dx_b + int(bxs.min()) < 1:
+            dx_b = 1 - int(bxs.min())
+        if dx_b + int(bxs.max()) >= CW - 1:
+            dx_b = (CW - 2) - int(bxs.max())
+
+    out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
+    out.alpha_composite(body_clean, (dx_b, dy_b))
+
+    # Layer 2: Crisp head scaled by s_head, aligned to body center & target_top
+    head_mask = _build_head_mask_96(arr, hcx, crown, chin + 0.6, s_factor=1.0, right_clip_dx=right_clip_dx)
+    h_arr = arr.copy()
+    h_arr[~head_mask, 3] = 0
+    head_only = Image.fromarray(h_arr, "RGBA")
+    hw, hh = max(1, int(round(CW * s_head))), max(1, int(round(CH * s_head)))
+    head_scaled = head_only.resize((hw, hh), Image.LANCZOS)
+
+    placed_hcx = dx_b + b_hcx
+    dx_h = int(round(placed_hcx - hcx * s_head))
+    dy_h = int(round(target_top - crown * s_head))
+    out.alpha_composite(head_scaled, (dx_h, dy_h))
+    return out
+
+
+def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
+    print(f"=== Normalizing DK ARPG 28x8 from {source_path.name} ===")
+    orig = Image.open(source_path).convert("RGBA")
+    assert orig.size == (COLS * CW, ROWS * CH), f"Unexpected ARPG size: {orig.size}"
+
+    out = Image.new("RGBA", orig.size, (0, 0, 0, 0))
+
+    # Columns that allow subtle horizontal lunge offset vs strict center x=48
+    lunge_cols = {5, 6, 8, 9, 20}
+    dash_cols = {10, 11, 12}
+    # Columns where raised sword on right side of head should be protected during head-body reproportion
+    right_sword_cols = {4, 7}
+
+    # Normalize the 5 base directions (Row 0=down, 1=down_left, 2=left, 3=up_left, 4=up)
+    for r in range(5):
+        is_back = r >= 3
+        # Pre-measure dodge grounded frames (19, 21) so mid-hop col 20 inherits their exact scale!
+        dodge_scales = []
+        for dc in (19, 21):
+            c_im = orig.crop((dc * CW, r * CH, (dc + 1) * CW, (r + 1) * CH))
+            cr, _ch, yb, _cx = measure_arpg_cell(c_im, is_back=is_back)
+            sp = max(55.0, yb - cr)
+            dodge_scales.append(TARGET_STAND_H / sp)
+        dodge_hop_sc = float(np.mean(dodge_scales))
+
+        for c in range(COLS):
+            cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
+            is_pink = c == 16
+            cr, ch, yb, hcx = measure_arpg_cell(cell, is_back=is_back, is_pink_flash=is_pink)
+            span = max(52.0, yb - cr)
+
+            if c == 20:
+                # Dodge mid-hop: inherit grounded dodge scale + clean 3px hop lift (keep >=3px top headroom!)
+                sc = dodge_hop_sc
+                placed = _place_scaled_96(
+                    cell, sc, hcx, yb, target_foot_y=BASELINE_Y - 2.0, target_hcx=48.0, keep_x_shift=True
+                )
+            elif c in dash_cols:
+                # Forward-leaning sprint: subtle 3px lower profile (75px -> y=14..89) matching idle head size
+                sc = max(0.80, min(1.04, 75.0 / span))
+                placed = _place_scaled_96(cell, sc, hcx, yb, target_foot_y=BASELINE_Y, target_hcx=48.0)
+            elif r == 4 and c in (5, 8):
+                # Back-view overhead slash arcs (up atk1 / atk3_1): keep character full-sized (~74px) with 15px arc headroom!
+                sc = max(0.84, min(1.16, 74.0 / span))
+                placed = _place_scaled_96(cell, sc, hcx, yb, target_foot_y=BASELINE_Y, target_hcx=48.0)
+            else:
+                # Standard grounded action/idle/walk/attack/hurt/chant/transform -> exact 78px (y=11..89)!
+                sc = max(0.80, min(1.08, TARGET_STAND_H / span))
+                placed = _place_scaled_96(
+                    cell, sc, hcx, yb, target_foot_y=BASELINE_Y, target_hcx=48.0, keep_x_shift=(c in lunge_cols)
+                )
+
+            # Re-proportion head-to-body ratio on clean front/side poses (skip mid-slash VFX cols 5,8 and side raised-sword cols 4,7 on dl/left!)
+            skip_reprop = (c in (5, 8, 20)) or (r in (1, 2) and c in (4, 7))
+            if not is_back and not is_pink and not skip_reprop:
+                p_cr, p_ch, p_yb, p_cx = measure_arpg_cell(placed, is_back=False)
+                t_top = 14.0 if c in dash_cols else TARGET_TOP
+                t_chin = (t_top + 43.0) if c in dash_cols else TARGET_CHIN
+                if p_ch > 0 and abs(p_ch - t_chin) >= 3.0 and abs(p_ch - t_chin) <= 10.0:
+                    rc_dx = 21.0 if (c in right_sword_cols and r == 0) else None
+                    placed = _reproportion_head_body_96(
+                        placed, p_cr, p_ch, p_yb, p_cx,
+                        target_top=t_top, target_chin=t_chin, target_foot=BASELINE_Y, right_clip_dx=rc_dx,
+                    )
+
+            out.alpha_composite(placed, (c * CW, r * CH))
+
+    # Exact cell-by-cell horizontal mirror for Rows 5 (up_right), 6 (right), 7 (down_right)
+    for src_r, dst_r in ((3, 5), (2, 6), (1, 7)):
+        for c in range(COLS):
+            mir = out.crop((c * CW, src_r * CH, (c + 1) * CW, (src_r + 1) * CH)).transpose(Image.FLIP_LEFT_RIGHT)
+            out.alpha_composite(mir, (c * CW, dst_r * CH))
+
+    # Audit final heights & chin positions across key actions x 5 base dirs
+    print("  --- Final ARPG height & chin audit (target top=11, chin=55.5, boot=89, H=78px) ---")
+    check_cols = [(13, "idle0"), (1, "walk1"), (10, "dash0"), (4, "atk0"), (5, "atk1"), (7, "atk3_0"), (8, "atk3_1"), (16, "hurt0"), (17, "hurt1"), (19, "dodg0"), (22, "chnt0"), (25, "trnf0")]
+    for c, nm in check_cols:
+        parts = []
+        for r in range(5):
+            cr, ch, yb, _cx = measure_arpg_cell(out.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH)), is_back=(r >= 3), is_pink_flash=(c == 16))
+            if r < 3 and ch > 0:
+                parts.append(f"{cr:2.0f}/{ch:2.0f}/{yb:2.0f}")
+            else:
+                parts.append(f"{cr:2.0f}/--/{yb:2.0f}")
+        print(f"    col {c:2d} {nm:<7s}: d={parts[0]}  dl={parts[1]}  l={parts[2]}  ul={parts[3]}  u={parts[4]}")
+
+    # Save visual 14x5 QA halves with all 3 guide lines (y=11, y=55.5, y=89)
+    for c0, c1, fn in [(0, 14, "qa_dk_arpg_cols0_13.png"), (14, 28, "qa_dk_arpg_cols14_27.png")]:
+        qa = Image.new("RGBA", (14 * CW, 5 * CH), (18, 23, 34, 255))
+        qd = ImageDraw.Draw(qa)
+        for r in range(5):
+            for i, c in enumerate(range(c0, c1)):
+                cell = out.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
+                qa.alpha_composite(cell, (i * CW, r * CH))
+                qd.line([(i * CW + 48, r * CH), (i * CW + 48, (r + 1) * CH)], fill=(100, 180, 255, 70))
+                qd.line([(i * CW, r * CH + 11), ((i + 1) * CW, r * CH + 11)], fill=(255, 220, 120, 155))
+                qd.line([(i * CW, r * CH + 56), ((i + 1) * CW, r * CH + 56)], fill=(56, 225, 255, 165))
+                qd.line([(i * CW, r * CH + 89), ((i + 1) * CW, r * CH + 89)], fill=(80, 240, 170, 155))
+                qd.text((i * CW + 2, r * CH + 1), str(c), fill=(210, 225, 245, 210))
+        qa.save(ART / fn, "PNG")
+        print(f"  Saved {fn}")
+
+    if not write:
+        return
+
+    # 1. Write 8-dir ARPG (28x8) + normal map
+    out.save(CHAR_DIR / "dragon_knight_arpg.png", "PNG")
+    generate_sprite_normal_map(out, CW, CH).save(CHAR_DIR / "dragon_knight_arpg_normal.png", "PNG")
+
+    # 2. Write 4-dir ARPG (28x4: rows 0=down, 2=left, 6=right, 4=up) + normal map
+    arpg_4 = Image.new("RGBA", (COLS * CW, 4 * CH), (0, 0, 0, 0))
+    for r4, r8 in enumerate((0, 2, 6, 4)):
+        arpg_4.paste(out.crop((0, r8 * CH, COLS * CW, (r8 + 1) * CH)), (0, r4 * CH))
+    arpg_4.save(CHAR_DIR / "dragon_knight_arpg_4dir.png", "PNG")
+    generate_sprite_normal_map(arpg_4, CW, CH).save(CHAR_DIR / "dragon_knight_arpg_4dir_normal.png", "PNG")
+
+    # 3. Write 8-dir Field Walk (5x8: col 0=idle/stand col 13, cols 1..4=walk cols 1,2,3,0) + normal map
+    f8 = Image.new("RGBA", (5 * CW, 8 * CH), (0, 0, 0, 0))
+    for r in range(8):
+        for cf, ca in enumerate((13, 1, 2, 3, 0)):
+            f8.paste(out.crop((ca * CW, r * CH, (ca + 1) * CW, (r + 1) * CH)), (cf * CW, r * CH))
+    f8.save(CHAR_DIR / "dragon_knight_field_8dir.png", "PNG")
+    generate_sprite_normal_map(f8, CW, CH).save(CHAR_DIR / "dragon_knight_field_8dir_normal.png", "PNG")
+
+    # 4. Write 4-dir Field Walk (5x4: rows 0=down, 2=left, 6=right, 4=up of f8) + normal map
+    f4 = Image.new("RGBA", (5 * CW, 4 * CH), (0, 0, 0, 0))
+    for r4, r8 in enumerate((0, 2, 6, 4)):
+        f4.paste(f8.crop((0, r8 * CH, 5 * CW, (r8 + 1) * CH)), (0, r4 * CH))
+    f4.save(CHAR_DIR / "dragon_knight_field.png", "PNG")
+    generate_sprite_normal_map(f4, CW, CH).save(CHAR_DIR / "dragon_knight_field_normal.png", "PNG")
+
+    # 5. Write MV 3x4 Field Walk (cols 1, 2, 3 of f4) + normal map
+    fmv = Image.new("RGBA", (3 * CW, 4 * CH), (0, 0, 0, 0))
+    for r4 in range(4):
+        for cm, cf in enumerate((1, 2, 3)):
+            fmv.paste(f4.crop((cf * CW, r4 * CH, (cf + 1) * CW, (r4 + 1) * CH)), (cm * CW, r4 * CH))
+    fmv.save(CHAR_DIR / "dragon_knight_field_mv.png", "PNG")
+    generate_sprite_normal_map(fmv, CW, CH).save(CHAR_DIR / "dragon_knight_field_mv_normal.png", "PNG")
+
+    print("  Wrote all 5 ARPG/Field sheets and regenerated all 5 OpenGL normal maps!")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source-path", type=Path, default=ART / "scratch/dk_arpg_orig_backup.png")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    normalize_dk_arpg(args.source_path, write=not args.dry_run)
+
+
+if __name__ == "__main__":
+    main()
