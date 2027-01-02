@@ -124,7 +124,9 @@ def measure_arpg_cell(cell: Image.Image, *, is_back: bool = False, is_pink_flash
     """Return (crown_top, chin_y_or_-1, boot_bot, head_cx) inside a 96x96 ARPG cell.
 
     Uses the largest connected silver-hair component in the upper half so overhead swords,
-    flame arcs, and side VFX NEVER distort crown_top or head_cx.
+    flame arcs, and side VFX NEVER distort crown_top or head_cx, and a contiguous face-column
+    skin scan that stops at the dark neck/collar boundary so chest magic orbs and transform
+    flames NEVER fool chin detection.
     """
     arr = np.array(cell)
     h, w = arr.shape[:2]
@@ -133,10 +135,10 @@ def measure_arpg_cell(cell: Image.Image, *, is_back: bool = False, is_pink_flash
     if not len(ys):
         return (TARGET_TOP, TARGET_CHIN, BASELINE_Y, 48.0)
 
-    # Boot bottom: ignore pure bright ground fire/white wind wisps at bottom if solid dark boots exist right above
+    # Boot bottom: exclude glowing orange/yellow ground flames & bright white wind wisps
     r_all, g_all, b_all = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
-    non_vfx = a & (~((r_all > 215) & (b_all < 95)))
-    # Also exclude thin bright white wind-swoosh lines directly beneath feet in dodge mid-hop
+    is_ground_fire = (r_all > 185) & (b_all < 115) & ((r_all - b_all) > 75)
+    non_vfx = a & (~is_ground_fire)
     n_ys, _ = np.where(non_vfx)
     boot_bot = float(n_ys.max()) if len(n_ys) else float(ys.max())
 
@@ -174,18 +176,32 @@ def measure_arpg_cell(cell: Image.Image, *, is_back: bool = False, is_pink_flash
 
     chin_y = -1.0
     if not is_back and not is_pink_flash:
-        fx0 = max(0, int(round(hcx - 10)))
-        fx1 = min(w, int(round(hcx + 10)))
-        fy0 = max(0, int(round(crown_y + 18)))
+        # Contiguous downward scan inside the narrow face column; stop at the first dark
+        # neck/collar gap (>=3 rows without skin) so chest magic orbs / fire never hijack chin_y!
+        fx0 = max(0, int(round(hcx - 7)))
+        fx1 = min(w, int(round(hcx + 8)))
+        fy0 = max(0, int(round(crown_y + 24)))
         fy1 = min(h, int(round(crown_y + 56)))
-        fa = arr[fy0:fy1, fx0:fx1, 3] > 40
+        fa = arr[fy0:fy1, fx0:fx1, 3] > 60
         fr = r_all[fy0:fy1, fx0:fx1]
         fg = g_all[fy0:fy1, fx0:fx1]
         fb = b_all[fy0:fy1, fx0:fx1]
-        skin = fa & (fr >= 190) & (fg >= 140) & (fb >= 110) & ((fr - fb) >= 12) & ((fr - fb) <= 95)
-        good = np.where(skin.sum(axis=1) >= 2)[0]
-        if len(good):
-            chin_y = float(fy0 + int(good.max()) + 1)
+        skin = fa & (fr >= 195) & (fg >= 145) & (fb >= 120) & ((fr - fb) >= 12) & ((fr - fb) <= 82)
+        row_cnt = skin.sum(axis=1)
+        in_face = False
+        last_skin = -1
+        gap = 0
+        for i, cnt in enumerate(row_cnt.tolist()):
+            if cnt >= 2:
+                in_face = True
+                last_skin = fy0 + i + 1
+                gap = 0
+            elif in_face:
+                gap += 1
+                if gap >= 3:
+                    break
+        if last_skin > 0:
+            chin_y = float(last_skin)
 
     return crown_y, chin_y, boot_bot, hcx
 
@@ -303,12 +319,14 @@ def _reproportion_head_body_96(
     target_chin: float = TARGET_CHIN,
     target_foot: float = BASELINE_Y,
     right_clip_dx: float | None = None,
+    s_head_override: float | None = None,
+    s_body_override: float | None = None,
 ) -> Image.Image:
-    """2-layer hole-free head-body re-proportioning in 96x96 so head=44.5px & body=33.5px."""
+    """2-layer hole-free head-body re-proportioning in 96x96 with optional clip-locked scales."""
     head_h = max(24.0, chin - crown)
     body_h = max(18.0, boot - chin)
-    s_head = max(0.86, min(1.14, (target_chin - target_top) / head_h))
-    s_body = max(0.86, min(1.16, (target_foot - target_chin) / body_h))
+    s_head = s_head_override if s_head_override is not None else max(0.86, min(1.14, (target_chin - target_top) / head_h))
+    s_body = s_body_override if s_body_override is not None else max(0.86, min(1.16, (target_foot - target_chin) / body_h))
 
     arr = np.array(cell)
     # Layer 1: Body scaled by s_body, anchored at (hcx, target_foot)
@@ -342,7 +360,7 @@ def _reproportion_head_body_96(
     out = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
     out.alpha_composite(body_clean, (dx_b, dy_b))
 
-    # Layer 2: Crisp head scaled by s_head, aligned to body center & target_top
+    # Layer 2: Crisp head scaled by s_head, locked flush to the scaled neck joint!
     head_mask = _build_head_mask_96(arr, hcx, crown, chin + 0.6, s_factor=1.0, right_clip_dx=right_clip_dx)
     h_arr = arr.copy()
     h_arr[~head_mask, 3] = 0
@@ -351,14 +369,15 @@ def _reproportion_head_body_96(
     head_scaled = head_only.resize((hw, hh), Image.LANCZOS)
 
     placed_hcx = dx_b + b_hcx
+    placed_chin = dy_b + b_chin
     dx_h = int(round(placed_hcx - hcx * s_head))
-    dy_h = int(round(target_top - crown * s_head))
+    dy_h = int(round(placed_chin - chin * s_head))
     out.alpha_composite(head_scaled, (dx_h, dy_h))
     return out
 
 
 def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
-    print(f"=== Normalizing DK ARPG 28x8 from {source_path.name} ===")
+    print(f"=== Normalizing DK ARPG 28x8 from {source_path.name} (Clip-Locked Mode) ===")
     orig = Image.open(source_path).convert("RGBA")
     assert orig.size == (COLS * CW, ROWS * CH), f"Unexpected ARPG size: {orig.size}"
 
@@ -366,63 +385,114 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
 
     # Columns that allow subtle horizontal lunge offset vs strict center x=48
     lunge_cols = {5, 6, 8, 9, 20}
-    dash_cols = {10, 11, 12}
-    # Columns where raised sword on right side of head should be protected during head-body reproportion
-    right_sword_cols = {4, 7}
+    clip_defs: list[tuple[str, list[int]]] = [
+        ("walk", [0, 1, 2, 3]),
+        ("attack", [4, 5, 6]),
+        ("attack3", [7, 8, 9]),
+        ("dash", [10, 11, 12]),
+        ("idle", [13, 14, 15]),
+        ("hurt", [16, 17, 18]),
+        ("dodge", [19, 20, 21]),
+        ("chant", [22, 23, 24]),
+        ("transform", [25, 26, 27]),
+    ]
 
     # Normalize the 5 base directions (Row 0=down, 1=down_left, 2=left, 3=up_left, 4=up)
+    # Golden rule: EVERY frame inside the same (direction, action) clip shares ONE locked scale
+    # (and ONE locked head/body pair on walk), so head & body NEVER pulse frame-to-frame!
     for r in range(5):
         is_back = r >= 3
-        # Pre-measure dodge grounded frames (19, 21) so mid-hop col 20 inherits their exact scale!
-        dodge_scales = []
-        for dc in (19, 21):
-            c_im = orig.crop((dc * CW, r * CH, (dc + 1) * CW, (r + 1) * CH))
-            cr, _ch, yb, _cx = measure_arpg_cell(c_im, is_back=is_back)
-            sp = max(55.0, yb - cr)
-            dodge_scales.append(TARGET_STAND_H / sp)
-        dodge_hop_sc = float(np.mean(dodge_scales))
-
+        row_meas: dict[int, tuple[float, float, float, float]] = {}
+        row_cells: dict[int, Image.Image] = {}
         for c in range(COLS):
             cell = orig.crop((c * CW, r * CH, (c + 1) * CW, (r + 1) * CH))
-            is_pink = c == 16
-            cr, ch, yb, hcx = measure_arpg_cell(cell, is_back=is_back, is_pink_flash=is_pink)
-            span = max(52.0, yb - cr)
+            row_cells[c] = cell
+            row_meas[c] = measure_arpg_cell(cell, is_back=is_back, is_pink_flash=(c == 16))
 
-            if c == 20:
-                # Dodge mid-hop: inherit grounded dodge scale + clean 3px hop lift (keep >=3px top headroom!)
-                sc = dodge_hop_sc
-                placed = _place_scaled_96(
-                    cell, sc, hcx, yb, target_foot_y=BASELINE_Y - 2.0, target_hcx=48.0, keep_x_shift=True
-                )
-            elif c in dash_cols:
-                # Forward-leaning sprint: subtle 3px lower profile (75px -> y=14..89) matching idle head size
-                sc = max(0.80, min(1.04, 75.0 / span))
-                placed = _place_scaled_96(cell, sc, hcx, yb, target_foot_y=BASELINE_Y, target_hcx=48.0)
-            elif r == 4 and c in (5, 8):
-                # Back-view overhead slash arcs (up atk1 / atk3_1): keep character full-sized (~74px) with 15px arc headroom!
-                sc = max(0.84, min(1.16, 74.0 / span))
-                placed = _place_scaled_96(cell, sc, hcx, yb, target_foot_y=BASELINE_Y, target_hcx=48.0)
+        for act, cols in clip_defs:
+            # 1. Pick clean upright anchor frame(s) to determine ONE clip-locked uniform scale!
+            if act == "dodge":
+                # Upright landing frame (c21) sets the true standing scale for crouch (19), hop (20), and landing (21)
+                anchor_cols = [21]
+                target_h = TARGET_STAND_H
+            elif act == "hurt":
+                # Upright recovery frame (c18) sets the true scale so recoil crouch (16, 17) never blows up!
+                anchor_cols = [18]
+                target_h = TARGET_STAND_H
+            elif act == "dash":
+                # Upright stride frame (c12) sets scale so forward-leaning crouch (10, 11) keeps identical head size!
+                anchor_cols = [12]
+                target_h = 76.0
+            elif act in ("attack", "attack3"):
+                # Use the tallest upright frame(s) in the slash clip so crouched anticipation/follow-through never swells!
+                sps_all = [(max(52.0, row_meas[c][2] - row_meas[c][0]), c) for c in cols]
+                max_sp = max(sp for sp, _ in sps_all)
+                anchor_cols = [c for sp, c in sps_all if sp >= max_sp - 3.0]
+                target_h = TARGET_STAND_H
+            elif act == "transform":
+                # Frames 26 & 27 are identical core scale; on DL c25 is ~3% larger in source so handled cleanly below
+                anchor_cols = [26, 27] if r == 1 else [25, 26, 27]
+                target_h = TARGET_STAND_H
             else:
-                # Standard grounded action/idle/walk/attack/hurt/chant/transform -> exact 78px (y=11..89)!
-                sc = max(0.80, min(1.08, TARGET_STAND_H / span))
-                placed = _place_scaled_96(
-                    cell, sc, hcx, yb, target_foot_y=BASELINE_Y, target_hcx=48.0, keep_x_shift=(c in lunge_cols)
+                # idle, chant, walk: all frames are upright -> median span locks the clip!
+                anchor_cols = cols
+                target_h = TARGET_STAND_H
+
+            anchor_span = float(np.median([max(55.0, row_meas[c][2] - row_meas[c][0]) for c in anchor_cols]))
+            clip_sc = max(0.84, min(1.00, target_h / anchor_span))
+
+            placed_map: dict[int, Image.Image] = {}
+            for c in cols:
+                cell = row_cells[c]
+                cr, _ch, yb, hcx = row_meas[c]
+                span = max(52.0, yb - cr)
+                sc = clip_sc
+                t_foot = BASELINE_Y
+
+                if act == "dodge" and c == 20:
+                    # Mid-hop: exact same clip_sc as c19/c21, lifted 3px off baseline with >=5px top headroom
+                    t_foot = BASELINE_Y - 3.0
+                elif act == "transform" and r == 1 and c == 25:
+                    # DL trf 25 is ~3.4% larger in raw source (hh=54 vs 52/53 on 26/27) -> match core head size!
+                    sc = max(0.84, min(0.95, TARGET_STAND_H / span))
+                elif act in ("attack", "attack3") and r == 4 and c in (5, 8):
+                    # Back-view overhead slash arcs (up atk1 / atk3_1): raw character was drawn smaller for arc headroom
+                    sc = max(0.90, min(1.08, 74.0 / span))
+                elif act == "attack3" and r == 3 and c == 8:
+                    # UL flame wave mid-slash (c8) raw span=75 vs 85 -> recover character size cleanly
+                    sc = max(0.90, min(1.06, 75.0 / span))
+
+                placed_map[c] = _place_scaled_96(
+                    cell, sc, hcx, yb,
+                    target_foot_y=t_foot, target_hcx=48.0, keep_x_shift=(c in lunge_cols),
                 )
 
-            # Re-proportion head-to-body ratio on clean front/side poses (skip mid-slash VFX cols 5,8 and side raised-sword cols 4,7 on dl/left!)
-            skip_reprop = (c in (5, 8, 20)) or (r in (1, 2) and c in (4, 7))
-            if not is_back and not is_pink and not skip_reprop:
-                p_cr, p_ch, p_yb, p_cx = measure_arpg_cell(placed, is_back=False)
-                t_top = 14.0 if c in dash_cols else TARGET_TOP
-                t_chin = (t_top + 43.0) if c in dash_cols else TARGET_CHIN
-                if p_ch > 0 and abs(p_ch - t_chin) >= 3.0 and abs(p_ch - t_chin) <= 10.0:
-                    rc_dx = 21.0 if (c in right_sword_cols and r == 0) else None
-                    placed = _reproportion_head_body_96(
-                        placed, p_cr, p_ch, p_yb, p_cx,
-                        target_top=t_top, target_chin=t_chin, target_foot=BASELINE_Y, right_clip_dx=rc_dx,
-                    )
+            # 2. Clip-locked gentle head-body ratio alignment ONLY on front/side walk (where all 4 frames
+            #    have a smaller ~52-54% head ratio vs idle's ~58-60%): compute ONE (s_head, s_body) from
+            #    the 4-frame clip median and apply IDENTICALLY to all 4 frames -> 0% intra-clip pulsation!
+            if act == "walk" and not is_back:
+                w_meas = [measure_arpg_cell(placed_map[c], is_back=False) for c in cols]
+                valid_h = [m[1] - m[0] for m in w_meas if m[1] > 0]
+                valid_b = [m[2] - m[1] for m in w_meas if m[1] > 0]
+                if len(valid_h) == len(cols):
+                    med_hh = float(np.median(valid_h))
+                    med_bh = float(np.median(valid_b))
+                    # Bring walk gently to target 57.5% head (44.8px head : 33.2px body) matching idle/chant/transform
+                    walk_target_hh = 44.8
+                    walk_target_bh = TARGET_STAND_H - walk_target_hh
+                    if abs(med_hh - walk_target_hh) >= 2.0:
+                        clip_sh = max(0.94, min(1.10, walk_target_hh / med_hh))
+                        clip_sb = max(0.88, min(1.06, walk_target_bh / med_bh))
+                        for c, (p_cr, p_ch, p_yb, p_cx) in zip(cols, w_meas):
+                            placed_map[c] = _reproportion_head_body_96(
+                                placed_map[c], p_cr, p_ch, p_yb, p_cx,
+                                target_foot=BASELINE_Y,
+                                s_head_override=clip_sh,
+                                s_body_override=clip_sb,
+                            )
 
-            out.alpha_composite(placed, (c * CW, r * CH))
+            for c in cols:
+                out.alpha_composite(placed_map[c], (c * CW, r * CH))
 
     # Exact cell-by-cell horizontal mirror for Rows 5 (up_right), 6 (right), 7 (down_right)
     for src_r, dst_r in ((3, 5), (2, 6), (1, 7)):
@@ -431,7 +501,7 @@ def normalize_dk_arpg(source_path: Path, write: bool = True) -> None:
             out.alpha_composite(mir, (c * CW, dst_r * CH))
 
     # Audit final heights & chin positions across key actions x 5 base dirs
-    print("  --- Final ARPG height & chin audit (target top=11, chin=55.5, boot=89, H=78px) ---")
+    print("  --- Final ARPG height & chin audit (target top=11, chin=55.5..57.5, boot=89, H=78px) ---")
     check_cols = [(13, "idle0"), (1, "walk1"), (10, "dash0"), (4, "atk0"), (5, "atk1"), (7, "atk3_0"), (8, "atk3_1"), (16, "hurt0"), (17, "hurt1"), (19, "dodg0"), (22, "chnt0"), (25, "trnf0")]
     for c, nm in check_cols:
         parts = []
