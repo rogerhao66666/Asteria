@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 REPO = Path("/home/antigravity/Asteria")
 sys.path.insert(0, str(REPO / "src"))
 
-from asteria.graphics.skeleton import Bone, Key, Skeleton, SkeletonClip, Slot  # noqa: E402
+from asteria.graphics.skeleton import Bone, Key, Skeleton, SkeletonClip, Slot, solve_two_bone  # noqa: E402
 from asteria.graphics.skeleton_data import load_skeleton, save_skeleton, skeleton_to_data  # noqa: E402
 
 ART = Path("/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ea8fe3fb-ac65-45ce-9447-a3a5ff3f0722")
@@ -362,7 +362,52 @@ def make_zzz_vfx() -> Image.Image:
     return im.resize((W // S, H // S), Image.LANCZOS)
 
 
-def build_parts() -> tuple[list[dict], Image.Image]:
+def split_arm_at_elbow(
+    arm_im: Image.Image,
+    elbow_xy: tuple[float, float],
+    shoulder_pivot: tuple[float, float],
+    upper_end_y: int,
+    fore_start_y: int,
+    cap_radius: int = 5,
+    cap_color: tuple[int, int, int, int] = (34, 34, 42, 255),
+) -> tuple[Image.Image, tuple[float, float], Image.Image, tuple[float, float], tuple[float, float], tuple[float, float]]:
+    """Split an arm sprite cleanly at its dark elbow sleeve with rounded overlapping caps.
+
+    Returns: (upper_im, upper_pivot_px, fore_im, fore_pivot_px, v_upper, v_fore)
+    where v_upper = shoulder -> elbow, v_fore = elbow -> fist center.
+    """
+    w, h = arm_im.size
+    ex, ey = elbow_xy
+
+    # Measure fist center near bottom 8px of original arm
+    arr = np.array(arm_im)
+    ys, _xs = np.where(arr[:, :, 3] > 80)
+    ymax = int(ys.max())
+    bot = (arr[:, :, 3] > 80) & (np.arange(h)[:, None] >= ymax - 8)
+    bys, bxs = np.where(bot)
+    fx, fy = float(bxs.mean()), float(bys.mean())
+
+    # Upper arm with rounded dark elbow joint cap (eliminates gap when elbow bends!)
+    upper = arm_im.crop((0, 0, w, upper_end_y)).copy()
+    ud = ImageDraw.Draw(upper)
+    ud.ellipse([ex - cap_radius, ey - cap_radius, ex + cap_radius, ey + cap_radius], fill=cap_color)
+    # Re-composite original upper pixels on top so armor trim stays crisp
+    upper.alpha_composite(arm_im.crop((0, 0, w, min(h, int(ey) + 2))))
+
+    # Forearm with rounded dark elbow joint cap at its top pivot
+    fore_crop = arm_im.crop((0, fore_start_y, w, h))
+    fore = Image.new("RGBA", fore_crop.size, (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fore)
+    f_px, f_py = ex, ey - fore_start_y
+    fd.ellipse([f_px - cap_radius, f_py - cap_radius, f_px + cap_radius, f_py + cap_radius], fill=cap_color)
+    fore.alpha_composite(fore_crop)
+
+    v_upper = (ex - shoulder_pivot[0], ey - shoulder_pivot[1])
+    v_fore = (fx - ex, fy - ey)
+    return upper, shoulder_pivot, fore, (f_px, f_py), v_upper, v_fore
+
+
+def build_parts() -> tuple[list[dict], Image.Image, dict]:
     ga = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_a_2x2"))), 2, 2)
     gb = split_grid(flood_remove_white(Image.open(latest("dk_rig_parts_b_2x3"))), 2, 3)
     gh = split_grid(flood_remove_white(Image.open(latest("dk_rig_heads_expr_2x2"))), 2, 2)
@@ -378,12 +423,28 @@ def build_parts() -> tuple[list[dict], Image.Image]:
     cape = scale_to_height(ga[1][0], 68)
     sword = scale_to_width(ga[1][1], 92)
 
-    arm_far = tint_depth(scale_to_height(gb[0][0], 46), 0.85)
-    arm_near = scale_to_height(gb[0][1], 48)
+    arm_far_full = tint_depth(scale_to_height(gb[0][0], 46), 0.85)
+    arm_near_full = scale_to_height(gb[0][1], 48)
     leg_near = scale_to_height(gb[1][0], 42)
     leg_far = tint_depth(leg_near.copy(), 0.78)
     tasset_near = scale_to_height(gb[0][2], 22)
     tasset_far = tint_depth(tasset_near.copy(), 0.78)
+
+    # Split both arms at their armored elbow undersleeve (measured from debug_arm_elbows.png)
+    an_sh = (round(arm_near_full.width * 0.42, 2), round(arm_near_full.height * 0.24, 2))
+    af_sh = (round(arm_far_full.width * 0.58, 2), round(arm_far_full.height * 0.24, 2))
+    an_up, an_up_pv, an_fo, an_fo_pv, v_an_up, v_an_fo = split_arm_at_elbow(
+        arm_near_full, elbow_xy=(12.0, 27.0), shoulder_pivot=an_sh,
+        upper_end_y=30, fore_start_y=24, cap_radius=4, cap_color=(36, 36, 46, 255),
+    )
+    af_up, af_up_pv, af_fo, af_fo_pv, v_af_up, v_af_fo = split_arm_at_elbow(
+        arm_far_full, elbow_xy=(12.0, 25.0), shoulder_pivot=af_sh,
+        upper_end_y=28, fore_start_y=22, cap_radius=4, cap_color=(28, 28, 36, 255),
+    )
+    arm_geom = {
+        "an_up": v_an_up, "an_fo": v_an_fo,
+        "af_up": v_af_up, "af_fo": v_af_fo,
+    }
 
     empty = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
     vfx_slash_a = _make_slash_ribbon("peak")
@@ -393,53 +454,155 @@ def build_parts() -> tuple[list[dict], Image.Image]:
     vfx_zzz = make_zzz_vfx()
 
     raw_specs = [
-        (0, "head_neutral", head_neutral, 0.52, 0.92),
-        (1, "head_happy", head_happy, 0.52, 0.92),
-        (2, "head_shout", head_shout, 0.52, 0.92),
-        (3, "head_panic", head_panic, 0.52, 0.92),
-        (4, "head_sleep", head_sleep, 0.52, 0.92),
-        (5, "torso", torso, 0.50, 0.85),
-        (6, "cape", cape, 0.50, 0.12),
-        (7, "sword", sword, 0.80, 0.50),
-        (8, "arm_near", arm_near, 0.42, 0.24),
-        (9, "arm_far", arm_far, 0.58, 0.24),
-        (10, "leg_near", leg_near, 0.54, 0.14),
-        (11, "leg_far", leg_far, 0.54, 0.14),
-        (12, "tasset_near", tasset_near, 0.50, 0.15),
-        (13, "tasset_far", tasset_far, 0.50, 0.15),
-        (14, "empty", empty, 0.50, 0.50),
-        (15, "vfx_slash_a", vfx_slash_a, 0.50, 0.50),
-        (16, "vfx_guard", vfx_guard, 0.50, 0.50),
-        (17, "vfx_spark", vfx_spark, 0.50, 0.72),
-        (18, "vfx_zzz", vfx_zzz, 0.50, 0.50),
-        (19, "vfx_slash_b", vfx_slash_b, 0.50, 0.50),
+        (0, "head_neutral", head_neutral, (head_neutral.width * 0.52, head_neutral.height * 0.92)),
+        (1, "head_happy", head_happy, (head_happy.width * 0.52, head_happy.height * 0.92)),
+        (2, "head_shout", head_shout, (head_shout.width * 0.52, head_shout.height * 0.92)),
+        (3, "head_panic", head_panic, (head_panic.width * 0.52, head_panic.height * 0.92)),
+        (4, "head_sleep", head_sleep, (head_sleep.width * 0.52, head_sleep.height * 0.92)),
+        (5, "torso", torso, (torso.width * 0.50, torso.height * 0.85)),
+        (6, "cape", cape, (cape.width * 0.50, cape.height * 0.12)),
+        (7, "sword", sword, (sword.width * 0.80, sword.height * 0.50)),
+        (8, "arm_near_upper", an_up, an_up_pv),
+        (9, "arm_far_upper", af_up, af_up_pv),
+        (10, "leg_near", leg_near, (leg_near.width * 0.54, leg_near.height * 0.14)),
+        (11, "leg_far", leg_far, (leg_far.width * 0.54, leg_far.height * 0.14)),
+        (12, "tasset_near", tasset_near, (tasset_near.width * 0.50, tasset_near.height * 0.15)),
+        (13, "tasset_far", tasset_far, (tasset_far.width * 0.50, tasset_far.height * 0.15)),
+        (14, "empty", empty, (4.0, 4.0)),
+        (15, "vfx_slash_a", vfx_slash_a, (vfx_slash_a.width * 0.50, vfx_slash_a.height * 0.50)),
+        (16, "vfx_guard", vfx_guard, (vfx_guard.width * 0.50, vfx_guard.height * 0.50)),
+        (17, "vfx_spark", vfx_spark, (vfx_spark.width * 0.50, vfx_spark.height * 0.72)),
+        (18, "vfx_zzz", vfx_zzz, (vfx_zzz.width * 0.50, vfx_zzz.height * 0.50)),
+        (19, "vfx_slash_b", vfx_slash_b, (vfx_slash_b.width * 0.50, vfx_slash_b.height * 0.50)),
+        (20, "arm_near_fore", an_fo, an_fo_pv),
+        (21, "arm_far_fore", af_fo, af_fo_pv),
     ]
 
     atlas_w, pad = 768, 6
     cx, cy, row_h = pad, pad, 0
     frames, placed = [], []
-    for _fi, name, im, pxf, pyf in raw_specs:
+    for _fi, name, im, (px, py) in raw_specs:
         w, h = im.size
         if cx + w + pad > atlas_w:
             cx, cy, row_h = pad, cy + row_h + pad, 0
         placed.append((im, cx, cy))
         frames.append({
             "name": name, "x": cx, "y": cy, "width": w, "height": h,
-            "pivot_x": round(w * pxf, 2), "pivot_y": round(h * pyf, 2),
+            "pivot_x": round(px, 2), "pivot_y": round(py, 2),
         })
         cx += w + pad
         row_h = max(row_h, h)
     atlas = Image.new("RGBA", (atlas_w, cy + row_h + pad), (0, 0, 0, 0))
     for im, px, py in placed:
         atlas.alpha_composite(im, (px, py))
-    return frames, atlas
+    return frames, atlas, arm_geom
 
 
-def build_skeleton() -> Skeleton:
+def _rot2(vx: float, vy: float, deg: float) -> tuple[float, float]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return vx * c - vy * s, vx * s + vy * c
+
+
+def _ik_arm(
+    shoulder: tuple[float, float],
+    v_up: tuple[float, float],
+    v_fo: tuple[float, float],
+    target: tuple[float, float],
+    bend: int = 1,
+) -> tuple[float, float, float]:
+    """Solve Asteria native solve_two_bone() for sprite segments with arbitrary rest vectors.
+
+    Returns (upper_local_rot_deg, fore_local_rot_deg, fore_world_rot_deg).
+    """
+    l1 = math.hypot(*v_up)
+    a1 = math.degrees(math.atan2(v_up[1], v_up[0]))
+    l2 = math.hypot(*v_fo)
+    a2 = math.degrees(math.atan2(v_fo[1], v_fo[0]))
+    u_deg, l_rel_deg = solve_two_bone(shoulder, l1, l2, target, bend=bend)
+    u_rot = u_deg - a1
+    f_world = u_deg + l_rel_deg - a2
+    f_rot = f_world - u_rot
+    return u_rot, f_rot, f_world
+
+
+def _interp_samples(samples: list[tuple[float, float, float, float]], t: float) -> tuple[float, float, float]:
+    """Linearly interpolate (gx, gy, sword_deg) keyframes at time t."""
+    if t <= samples[0][0]:
+        return samples[0][1], samples[0][2], samples[0][3]
+    for i in range(len(samples) - 1):
+        t0, x0, y0, s0 = samples[i]
+        t1, x1, y1, s1 = samples[i + 1]
+        if t <= t1:
+            u = 0.0 if t1 <= t0 else (t - t0) / (t1 - t0)
+            # Smooth ease-in-out between pose beats for natural snappy motion
+            e = u * u * (3.0 - 2.0 * u)
+            return x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, s0 + (s1 - s0) * e
+    return samples[-1][1], samples[-1][2], samples[-1][3]
+
+
+def _unwrap(val: float, prev: float | None) -> float:
+    if prev is None:
+        return val
+    while val - prev > 180.0:
+        val -= 360.0
+    while val - prev < -180.0:
+        val += 360.0
+    return val
+
+
+def _bake_two_hand_tracks(
+    pose_beats: list[tuple[float, float, float, float]],
+    duration: float,
+    arm_geom: dict,
+    near_sh: tuple[float, float],
+    far_sh: tuple[float, float],
+    step: float = 0.04,
+    pommel_back_px: float = 7.5,
+    bend_near: int = -1,
+    bend_far: int = -1,
+) -> dict:
+    """Bake dense 2-bone IK tracks so BOTH hands hold the sword handle together across the entire clip!"""
+    n_steps = max(2, int(round(duration / step)))
+    times = [round(duration * i / n_steps, 4) for i in range(n_steps + 1)]
+    an_u_k, an_f_k, af_u_k, af_f_k, sw_k = [], [], [], [], []
+    prev = [None, None, None, None, None]
+    for t in times:
+        gx, gy, sw_deg = _interp_samples(pose_beats, t)
+        # Near hand grips (gx, gy); far hand grips pommel slightly right/back along blade handle!
+        px, py = _rot2(pommel_back_px, 0.0, sw_deg)
+        pom = (gx + px, gy + py)
+        nu, nf, nf_world = _ik_arm(near_sh, arm_geom["an_up"], arm_geom["an_fo"], (gx, gy), bend=bend_near)
+        fu, ff, _ff_world = _ik_arm(far_sh, arm_geom["af_up"], arm_geom["af_fo"], pom, bend=bend_far)
+        sw_local = sw_deg - nf_world
+        vals = [_unwrap(v, p) for v, p in zip((nu, nf, fu, ff, sw_local), prev)]
+        prev = vals
+        an_u_k.append(Key(t, vals[0], "linear"))
+        an_f_k.append(Key(t, vals[1], "linear"))
+        af_u_k.append(Key(t, vals[2], "linear"))
+        af_f_k.append(Key(t, vals[3], "linear"))
+        sw_k.append(Key(t, vals[4], "linear"))
+    return {
+        ("arm_near_upper", "rotation"): tuple(an_u_k),
+        ("arm_near_fore", "rotation"): tuple(an_f_k),
+        ("arm_far_upper", "rotation"): tuple(af_u_k),
+        ("arm_far_fore", "rotation"): tuple(af_f_k),
+        ("sword", "rotation"): tuple(sw_k),
+    }
+
+
+def build_skeleton(arm_geom: dict) -> Skeleton:
     # Origin (0,0) = ground center between feet. Facing LEFT.
     # Screen Y-down: +deg = CW (downward limb rotates LEFT/FORWARD!), -deg = CCW (downward limb rotates RIGHT/BACK!).
     # Note sword image points LEFT natively (0 deg = tip left, +90 deg = tip UP, -90 deg = tip DOWN!).
     # BOTH shoulders are permanently LOCKED to their armor sockets (ZERO x/y drift in ANY clip!).
+    near_sh = (10.0, -30.0)
+    far_sh = (-11.0, -30.0)
+    an_up = arm_geom["an_up"]
+    an_fo = arm_geom["an_fo"]
+    af_up = arm_geom["af_up"]
+    af_fo = arm_geom["af_fo"]
+
     bones = (
         Bone("root", "", x=0.0, y=0.0, rotation=0.0),
         Bone("pelvis", "root", x=0.0, y=-38.0, rotation=0.0),
@@ -449,12 +612,14 @@ def build_skeleton() -> Skeleton:
         Bone("tasset_near", "pelvis", x=9.0, y=-1.0, rotation=-8.0, length=18.0),
         Bone("torso", "pelvis", x=0.0, y=0.0, rotation=0.0, length=38.0),
         Bone("cape", "torso", x=4.0, y=-34.0, rotation=-8.0, length=56.0),
-        Bone("arm_far", "torso", x=-11.0, y=-30.0, rotation=14.0, length=30.0),
+        Bone("arm_far_upper", "torso", x=far_sh[0], y=far_sh[1], rotation=0.0, length=math.hypot(*af_up)),
+        Bone("arm_far_fore", "arm_far_upper", x=af_up[0], y=af_up[1], rotation=0.0, length=math.hypot(*af_fo)),
         Bone("neck", "torso", x=0.0, y=-36.0, rotation=0.0, length=8.0),
         Bone("head", "neck", x=0.0, y=-1.0, rotation=0.0, length=80.0),
-        Bone("arm_near", "torso", x=10.0, y=-30.0, rotation=-12.0, length=30.0),
-        # Exact measured gauntlet fist center on arm_near relative to shoulder pivot (0.0 px gap!).
-        Bone("sword", "arm_near", x=3.11, y=31.31, rotation=-16.0, length=74.0),
+        Bone("arm_near_upper", "torso", x=near_sh[0], y=near_sh[1], rotation=0.0, length=math.hypot(*an_up)),
+        Bone("arm_near_fore", "arm_near_upper", x=an_up[0], y=an_up[1], rotation=0.0, length=math.hypot(*an_fo)),
+        # Exact measured gauntlet fist center on arm_near_fore relative to elbow pivot (0.0 px gap!).
+        Bone("sword", "arm_near_fore", x=an_fo[0], y=an_fo[1], rotation=0.0, length=74.0),
         # Base (0,0) so clip tracks specify exact coordinates relative to root (feet center).
         Bone("vfx", "root", x=0.0, y=0.0, rotation=0.0),
         Bone("vfx_ground", "root", x=-42.0, y=-4.0, rotation=0.0),
@@ -463,16 +628,18 @@ def build_skeleton() -> Skeleton:
 
     sid = "dragon_knight_parts"
     slots = (
-        Slot("cape", "cape", sid, frame=6, z=-20),
-        Slot("arm_far", "arm_far", sid, frame=9, z=-15),
-        Slot("leg_far", "leg_far", sid, frame=11, z=-10),
-        Slot("tasset_far", "tasset_far", sid, frame=13, z=-5),
+        Slot("cape", "cape", sid, frame=6, z=-25),
+        Slot("arm_far_upper", "arm_far_upper", sid, frame=9, z=-18),
+        Slot("arm_far_fore", "arm_far_fore", sid, frame=21, z=-16),
+        Slot("leg_far", "leg_far", sid, frame=11, z=-12),
+        Slot("tasset_far", "tasset_far", sid, frame=13, z=-6),
         Slot("leg_near", "leg_near", sid, frame=10, z=0),
         Slot("torso", "torso", sid, frame=5, z=10),
         Slot("tasset_near", "tasset_near", sid, frame=12, z=15),
         Slot("head", "head", sid, frame=0, z=20),
         Slot("sword", "sword", sid, frame=7, z=25),
-        Slot("arm_near", "arm_near", sid, frame=8, z=30),
+        Slot("arm_near_upper", "arm_near_upper", sid, frame=8, z=28),
+        Slot("arm_near_fore", "arm_near_fore", sid, frame=20, z=32),
         Slot("vfx_main", "vfx", sid, frame=14, z=40),
         Slot("vfx_spark", "vfx_ground", sid, frame=14, z=45),
         Slot("vfx_zzz", "vfx_zzz", sid, frame=14, z=50),
@@ -480,6 +647,56 @@ def build_skeleton() -> Skeleton:
 
     def K(t, v, e="ease_in_out"):
         return Key(float(t), float(v), e)
+
+    # Pre-solve dense 2-bone IK tracks so BOTH hands genuinely grip the sword handle on EVERY frame!
+    # bend_near=+1, bend_far=+1 bends BOTH elbows naturally downward/outward, keeping face 100% clear!
+    swing_ik = _bake_two_hand_tracks(
+        pose_beats=[
+            (0.00, -16.0, -34.0,  48.0),  # ready guard in front-left
+            (0.22, -18.0, -39.0,  60.0),  # high upper-left windup (BOTH hands on hilt, face clear!)
+            (0.36, -12.0, -24.0,  -4.0),  # explosive diagonal slash down-right!
+            (0.54,  -6.0, -20.0, -14.0),  # follow-through (blade tip clear of floor)
+            (0.80, -16.0, -34.0,  48.0),
+        ],
+        duration=0.80, arm_geom=arm_geom, near_sh=near_sh, far_sh=far_sh,
+        step=0.025, pommel_back_px=7.5, bend_near=1, bend_far=1,
+    )
+
+    jump_ik = _bake_two_hand_tracks(
+        pose_beats=[
+            (0.00, -15.0, -30.0,  44.0),  # crouch ready (BOTH hands!)
+            (0.18, -15.0, -30.0,  44.0),  # hold crouch coil before takeoff
+            (0.38, -18.0, -39.0,  62.0),  # RISING high — raising sword overhead, NOT slashing yet!
+            (0.48, -18.0, -40.0,  64.0),  # apex hang-time windup!
+            (0.58, -12.0, -24.0,  -4.0),  # NOW slashes diagonally at/after peak!
+            (0.76,  -8.0, -20.0, -12.0),  # descending follow-through
+            (0.88, -10.0, -22.0,  -6.0),  # landing impact brace
+            (1.12, -15.0, -30.0,  44.0),  # settle back to ready
+        ],
+        duration=1.12, arm_geom=arm_geom, near_sh=near_sh, far_sh=far_sh,
+        step=0.025, pommel_back_px=7.5, bend_near=1, bend_far=1,
+    )
+
+    guard_ik = _bake_two_hand_tracks(
+        pose_beats=[
+            (0.00, -18.0, -36.0, 50.0),
+            (0.45, -18.0, -35.0, 48.0),
+            (0.90, -18.0, -36.0, 50.0),
+        ],
+        duration=0.90, arm_geom=arm_geom, near_sh=near_sh, far_sh=far_sh,
+        step=0.05, pommel_back_px=7.0, bend_near=1, bend_far=1,
+    )
+
+    hit_ik = _bake_two_hand_tracks(
+        pose_beats=[
+            (0.00, -17.0, -35.0, 44.0),
+            (0.14, -19.0, -38.0, 52.0),
+            (0.32, -18.0, -36.0, 46.0),
+            (0.56, -17.0, -35.0, 44.0),
+        ],
+        duration=0.56, arm_geom=arm_geom, near_sh=near_sh, far_sh=far_sh,
+        step=0.03, pommel_back_px=7.0, bend_near=1, bend_far=1,
+    )
 
     clips = {
         # 1. IDLE: calm breathing + subtle sword float cleanly above ground line
@@ -490,13 +707,16 @@ def build_skeleton() -> Skeleton:
                 ("torso", "rotation"): (K(0, 0), K(0.6, 1.5), K(1.2, 0)),
                 ("head", "rotation"): (K(0, 0), K(0.6, -1.5), K(1.2, 0)),
                 ("cape", "rotation"): (K(0, 0), K(0.6, -6), K(1.2, 0)),
-                ("arm_near", "rotation"): (K(0, 0), K(0.6, -3), K(1.2, 0)),
-                ("arm_far", "rotation"): (K(0, 0), K(0.6, 3), K(1.2, 0)),
-                ("sword", "rotation"): (K(0, 12), K(0.6, 16), K(1.2, 12)),
+                ("arm_near_upper", "rotation"): (K(0, -10), K(0.6, -13), K(1.2, -10)),
+                ("arm_near_fore", "rotation"): (K(0, 8), K(0.6, 10), K(1.2, 8)),
+                ("arm_far_upper", "rotation"): (K(0, 12), K(0.6, 15), K(1.2, 12)),
+                ("arm_far_fore", "rotation"): (K(0, 12), K(0.6, 10), K(1.2, 12)),
+                ("sword", "rotation"): (K(0, -6), K(0.6, -2), K(1.2, -6)),
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 2. WALK: alternating legs + swinging hip tassets + pumping far arm, pinned shoulders!
+        # 2. WALK: STRICT contralateral opposite-phase gait (ZERO 同手同腳!)
+        # t=0.00: leg_near FWD(+26) / leg_far BACK(-26) -> arm_near BACK(-14) / arm_far FWD(+28)!
         "walk": SkeletonClip(
             "walk", 0.64, loop=True,
             tracks={
@@ -507,14 +727,18 @@ def build_skeleton() -> Skeleton:
                 ("leg_far", "rotation"): (K(0, -26), K(0.16, 0), K(0.32, 26), K(0.48, 0), K(0.64, -26)),
                 ("tasset_near", "rotation"): (K(0, 22), K(0.16, 0), K(0.32, -22), K(0.48, 0), K(0.64, 22)),
                 ("tasset_far", "rotation"): (K(0, -22), K(0.16, 0), K(0.32, 22), K(0.48, 0), K(0.64, -22)),
-                ("arm_far", "rotation"): (K(0, -28), K(0.16, 0), K(0.32, 28), K(0.48, 0), K(0.64, -28)),
-                ("arm_near", "rotation"): (K(0, 8), K(0.16, 2), K(0.32, -6), K(0.48, 2), K(0.64, 8)),
-                ("sword", "rotation"): (K(0, 18), K(0.32, 12), K(0.64, 18)),
+                # OPPOSITE phase arms + natural bent elbows!
+                ("arm_near_upper", "rotation"): (K(0, -14), K(0.16, -2), K(0.32, 10), K(0.48, -2), K(0.64, -14)),
+                ("arm_near_fore", "rotation"): (K(0, 14), K(0.16, 18), K(0.32, 20), K(0.48, 18), K(0.64, 14)),
+                ("arm_far_upper", "rotation"): (K(0, 28), K(0.16, 2), K(0.32, -24), K(0.48, 2), K(0.64, 28)),
+                ("arm_far_fore", "rotation"): (K(0, 22), K(0.16, 12), K(0.32, 8), K(0.48, 12), K(0.64, 22)),
+                ("sword", "rotation"): (K(0, -8), K(0.32, -18), K(0.64, -8)),
                 ("cape", "rotation"): (K(0, -18), K(0.16, -24), K(0.32, -16), K(0.48, -24), K(0.64, -18)),
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 3. ESCAPE: panic sprint RIGHT (root.scale_x=-1); renderer rotates BEFORE scaling so sword stays 0.0px glued to fist!
+        # 3. ESCAPE: panic sprint RIGHT (root.scale_x=-1), STRICT contralateral gait (ZERO 同手同腳!), sword glued 0.00px!
+        # t=0.00: leg_near FWD(+36) / leg_far BACK(-36) -> arm_near BACK(-18) / arm_far FWD(+34)!
         "escape": SkeletonClip(
             "escape", 0.44, loop=True,
             tracks={
@@ -526,31 +750,29 @@ def build_skeleton() -> Skeleton:
                 ("leg_far", "rotation"): (K(0, -36), K(0.11, 0), K(0.22, 36), K(0.33, 0), K(0.44, -36)),
                 ("tasset_near", "rotation"): (K(0, 24), K(0.11, 0), K(0.22, -24), K(0.33, 0), K(0.44, 24)),
                 ("tasset_far", "rotation"): (K(0, -24), K(0.11, 0), K(0.22, 24), K(0.33, 0), K(0.44, -24)),
-                ("arm_far", "rotation"): (K(0, 36), K(0.22, -28), K(0.44, 36)),
-                ("arm_near", "rotation"): (K(0, 12), K(0.22, 4), K(0.44, 12)),
-                ("sword", "rotation"): (K(0, 12), K(0.22, 6), K(0.44, 12)),
+                # OPPOSITE phase arms + bent sprinting elbows!
+                ("arm_near_upper", "rotation"): (K(0, -18), K(0.11, -2), K(0.22, 16), K(0.33, -2), K(0.44, -18)),
+                ("arm_near_fore", "rotation"): (K(0, 22), K(0.11, 26), K(0.22, 28), K(0.33, 26), K(0.44, 22)),
+                ("arm_far_upper", "rotation"): (K(0, 34), K(0.11, 4), K(0.22, -26), K(0.33, 4), K(0.44, 34)),
+                ("arm_far_fore", "rotation"): (K(0, 36), K(0.11, 22), K(0.22, 14), K(0.33, 22), K(0.44, 36)),
+                ("sword", "rotation"): (K(0, -10), K(0.22, -12), K(0.44, -10)),
                 ("cape", "rotation"): (K(0, -34), K(0.11, -44), K(0.22, -32), K(0.33, -44), K(0.44, -34)),
             },
             frames={"head": ((0.0, 3),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 4. SWING: PINNED shoulders! Diagonal UPPER-LEFT -> LOWER-RIGHT cleave + 2-frame painted dragon slash ribbon!
+        # 4. SWING: TRUE TWO-HANDED 2-bone IK overhead diagonal cleave (upper-left -> lower-right)!
         "swing": SkeletonClip(
             "swing", 0.80, loop=True,
             tracks={
                 ("pelvis", "y"): (K(0, 2), K(0.22, 0), K(0.36, 5), K(0.56, 4), K(0.80, 2)),
-                ("torso", "rotation"): (K(0, 4), K(0.22, 12, "ease_out"), K(0.36, -12, "ease_in"), K(0.56, -8), K(0.80, 4)),
-                ("head", "rotation"): (K(0, -3), K(0.22, -8), K(0.36, 9), K(0.56, 6), K(0.80, -3)),
+                ("torso", "rotation"): (K(0, 2), K(0.22, 10, "ease_out"), K(0.36, -12, "ease_in"), K(0.56, -8), K(0.80, 2)),
+                ("head", "rotation"): (K(0, -2), K(0.22, -7), K(0.36, 9), K(0.56, 6), K(0.80, -2)),
                 ("leg_near", "rotation"): (K(0, -8), K(0.22, -12), K(0.36, -20), K(0.56, -16), K(0.80, -8)),
                 ("leg_far", "rotation"): (K(0, 12), K(0.22, 14), K(0.36, 22), K(0.56, 18), K(0.80, 12)),
                 ("tasset_near", "rotation"): (K(0, -6), K(0.36, -18), K(0.80, -6)),
                 ("tasset_far", "rotation"): (K(0, 10), K(0.36, 18), K(0.80, 10)),
-                # ZERO arm_near/arm_far x/y translation — both shoulders permanently pinned to torso!
-                # Windup (0.22): raised HIGH upper-left; Slash (0.36->0.56): sweeps diagonally down-across to lower-right!
-                ("arm_near", "rotation"): (K(0, 74), K(0.22, 102, "ease_out"), K(0.36, 28, "ease_in"), K(0.56, -4), K(0.80, 74)),
-                ("sword", "rotation"): (K(0, 18), K(0.22, -16, "ease_out"), K(0.36, 4, "ease_in"), K(0.56, 14), K(0.80, 18)),
-                ("arm_far", "rotation"): (K(0, 38), K(0.22, 62, "ease_out"), K(0.36, 8, "ease_in"), K(0.56, -16), K(0.80, 38)),
-                ("cape", "rotation"): (K(0, -10), K(0.22, 6), K(0.36, -30), K(0.56, -18), K(0.80, -10)),
-                # Diagonal ribbon starts high upper-left and arcs cleanly down-right across front!
+                **swing_ik,
+                ("cape", "rotation"): (K(0, -10), K(0.22, 6), K(0.36, -32), K(0.56, -20), K(0.80, -10)),
                 ("vfx", "x"): (K(0, -24), K(0.36, -24), K(0.56, -20), K(0.80, -24)),
                 ("vfx", "y"): (K(0, -74), K(0.36, -74), K(0.56, -68), K(0.80, -74)),
                 ("vfx", "rotation"): (K(0, -6), K(0.36, -6), K(0.56, 2), K(0.80, -6)),
@@ -562,33 +784,38 @@ def build_skeleton() -> Skeleton:
                 "vfx_zzz": ((0.0, 14),),
             },
         ),
-        # 5. JUMP_SLASH: PINNED shoulders! Crouch -> leap parabola (0% shrink!) + diagonal slash ribbon -> ground shockwave!
+        # 5. JUMP_SLASH: TRUE 4-BEAT ANIME JUMP-SLASH — crouch -> leap HIGH (NO slash!) -> apex 2H slash -> land shockwave!
         "jump_slash": SkeletonClip(
-            "jump_slash", 0.96, loop=True,
+            "jump_slash", 1.12, loop=True,
             tracks={
-                ("root", "y"): (K(0, 0), K(0.18, 0), K(0.46, -28, "ease_out"), K(0.68, -10, "ease_in"), K(0.78, 0), K(0.96, 0)),
-                ("pelvis", "y"): (K(0, 6), K(0.18, 8), K(0.36, 0), K(0.78, 7), K(0.96, 6)),
-                ("torso", "rotation"): (K(0, -4), K(0.18, 10), K(0.46, -12), K(0.64, -14), K(0.78, -8), K(0.96, -4)),
-                ("head", "rotation"): (K(0, 3), K(0.18, -6), K(0.46, 9), K(0.78, 6), K(0.96, 3)),
-                ("leg_near", "rotation"): (K(0, -16), K(0.18, -22), K(0.46, 26), K(0.68, -22), K(0.78, -20), K(0.96, -16)),
-                ("leg_far", "rotation"): (K(0, 18), K(0.18, 22), K(0.46, 40), K(0.68, 24), K(0.78, 20), K(0.96, 18)),
-                ("tasset_near", "rotation"): (K(0, -12), K(0.46, 20), K(0.78, -16), K(0.96, -12)),
-                ("arm_near", "rotation"): (K(0, 76), K(0.18, 104, "ease_out"), K(0.46, 32, "ease_in"), K(0.72, -2), K(0.96, 76)),
-                ("sword", "rotation"): (K(0, 12), K(0.18, -14), K(0.46, 4), K(0.72, 10), K(0.96, 12)),
-                ("arm_far", "rotation"): (K(0, 40), K(0.18, 64, "ease_out"), K(0.46, 10, "ease_in"), K(0.72, -14), K(0.96, 40)),
-                ("cape", "rotation"): (K(0, -16), K(0.46, -34), K(0.68, -42), K(0.78, -14), K(0.96, -16)),
-                ("vfx", "x"): (K(0, -22), K(0.46, -20), K(0.62, -18), K(0.96, -22)),
-                ("vfx", "y"): (K(0, -98), K(0.46, -98), K(0.62, -90), K(0.96, -98)),
-                ("vfx", "rotation"): (K(0, -4), K(0.46, -4), K(0.62, 4), K(0.96, -4)),
+                ("root", "y"): (
+                    K(0.00, 0), K(0.18, 0),
+                    K(0.46, -36, "ease_out"),  # jump cleanly up FIRST (no slash yet!)
+                    K(0.58, -32, "ease_in"),   # brief hang-time while slashing!
+                    K(0.84, 0, "ease_in"),     # slam down onto ground
+                    K(1.12, 0),
+                ),
+                ("pelvis", "y"): (K(0.00, 7), K(0.18, 9), K(0.38, 0), K(0.58, 2), K(0.84, 7), K(1.12, 7)),
+                ("torso", "rotation"): (K(0.00, -4), K(0.18, 4), K(0.44, 10), K(0.58, -14), K(0.84, -10), K(1.12, -4)),
+                ("head", "rotation"): (K(0.00, 3), K(0.18, -3), K(0.44, -7), K(0.58, 10), K(0.84, 7), K(1.12, 3)),
+                ("leg_near", "rotation"): (K(0.00, -16), K(0.18, -22), K(0.44, 28), K(0.58, 20), K(0.84, -20), K(1.12, -16)),
+                ("leg_far", "rotation"): (K(0.00, 18), K(0.18, 22), K(0.44, 42), K(0.58, 32), K(0.84, 20), K(1.12, 18)),
+                ("tasset_near", "rotation"): (K(0.00, -12), K(0.46, 22), K(0.84, -16), K(1.12, -12)),
+                **jump_ik,
+                ("cape", "rotation"): (K(0.00, -14), K(0.44, -36), K(0.58, -44), K(0.84, -14), K(1.12, -14)),
+                ("vfx", "x"): (K(0.00, -22), K(0.54, -20), K(0.68, -18), K(1.12, -22)),
+                ("vfx", "y"): (K(0.00, -108), K(0.54, -106), K(0.68, -98), K(1.12, -108)),
+                ("vfx", "rotation"): (K(0.00, -4), K(0.54, -4), K(0.68, 4), K(1.12, -4)),
             },
             frames={
-                "head": ((0.0, 2), (0.86, 0)),
-                "vfx_main": ((0.0, 14), (0.40, 15), (0.56, 19), (0.70, 14)),
-                "vfx_spark": ((0.0, 14), (0.74, 17), (0.92, 14)),
+                "head": ((0.0, 2), (0.98, 0)),
+                # NO slash VFX while leaping (0..0.49s)! Triggers cleanly AT/AFTER peak (0.50->0.72s)!
+                "vfx_main": ((0.0, 14), (0.50, 15), (0.60, 19), (0.72, 14)),
+                "vfx_spark": ((0.0, 14), (0.82, 17), (1.02, 14)),
                 "vfx_zzz": ((0.0, 14),),
             },
         ),
-        # 6. GUARD: PINNED shoulders! Two-handed diagonal block + translucent golden energy barrier & starburst glint!
+        # 6. GUARD: TRUE TWO-HANDED diagonal block + golden energy barrier & starburst glint!
         "guard": SkeletonClip(
             "guard", 0.90, loop=True,
             tracks={
@@ -599,17 +826,15 @@ def build_skeleton() -> Skeleton:
                 ("leg_far", "rotation"): (K(0, 16), K(0.9, 16)),
                 ("tasset_near", "rotation"): (K(0, -14), K(0.9, -14)),
                 ("tasset_far", "rotation"): (K(0, 14), K(0.9, 14)),
-                ("arm_near", "rotation"): (K(0, 54), K(0.45, 58), K(0.9, 54)),
-                ("arm_far", "rotation"): (K(0, 34), K(0.45, 38), K(0.9, 34)),
-                ("sword", "rotation"): (K(0, 20), K(0.9, 20)),
+                **guard_ik,
                 ("cape", "rotation"): (K(0, -12), K(0.45, -18), K(0.9, -12)),
-                ("vfx", "x"): (K(0, -48), K(0.9, -48)),
-                ("vfx", "y"): (K(0, -74), K(0.9, -74)),
+                ("vfx", "x"): (K(0, -56), K(0.9, -56)),
+                ("vfx", "y"): (K(0, -68), K(0.9, -68)),
                 ("vfx", "rotation"): (K(0, 16), K(0.9, 16)),
             },
             frames={"head": ((0.0, 0),), "vfx_main": ((0.0, 14), (0.28, 16), (0.68, 14)), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 7. HIT: PINNED shoulders! Wide stance, defensive sword up-left beside cheek, shocked panic silhouette flash!
+        # 7. HIT: TRUE TWO-HANDED defensive brace + recoil + shocked panic silhouette flash!
         "hit": SkeletonClip(
             "hit", 0.56, loop=True,
             tracks={
@@ -619,28 +844,28 @@ def build_skeleton() -> Skeleton:
                 ("head", "rotation"): (K(0, 2), K(0.14, 8, "ease_out"), K(0.34, 3), K(0.56, 2)),
                 ("leg_near", "rotation"): (K(0, -14), K(0.56, -14)),
                 ("leg_far", "rotation"): (K(0, 14), K(0.56, 14)),
-                ("arm_near", "rotation"): (K(0, 56), K(0.14, 66), K(0.56, 56)),
-                ("arm_far", "rotation"): (K(0, 32), K(0.14, 42), K(0.56, 32)),
-                ("sword", "rotation"): (K(0, 10), K(0.14, 16), K(0.56, 10)),
+                **hit_ik,
                 ("cape", "rotation"): (K(0, -12), K(0.14, -26), K(0.56, -12)),
             },
             frames={"head": ((0.0, 3), (0.30, 4)), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 8. VICTORY: PINNED shoulders! Sword held diagonally up-left beside cheek + happy hop (face 100% clear!)
+        # 8. VICTORY: cheering hop, sword angled diagonally up-left beside cheek (face 100% clear!)
         "victory": SkeletonClip(
             "victory", 0.96, loop=True,
             tracks={
                 ("root", "y"): (K(0, 0), K(0.28, -14, "ease_out"), K(0.54, 0, "ease_in"), K(0.96, 0)),
                 ("pelvis", "y"): (K(0, 1), K(0.28, 0), K(0.54, 3), K(0.96, 1)),
                 ("head", "rotation"): (K(0, -2), K(0.28, -5), K(0.54, 2), K(0.96, -2)),
-                ("arm_near", "rotation"): (K(0, 70), K(0.28, 86), K(0.54, 70), K(0.96, 70)),
-                ("sword", "rotation"): (K(0, 0), K(0.28, -12), K(0.54, 0), K(0.96, 0)),
-                ("arm_far", "rotation"): (K(0, -8), K(0.28, -28), K(0.54, -8), K(0.96, -8)),
+                ("arm_near_upper", "rotation"): (K(0, 48), K(0.28, 62), K(0.54, 48), K(0.96, 48)),
+                ("arm_near_fore", "rotation"): (K(0, 16), K(0.28, 18), K(0.54, 16), K(0.96, 16)),
+                ("sword", "rotation"): (K(0, -18), K(0.28, -28), K(0.54, -18), K(0.96, -18)),
+                ("arm_far_upper", "rotation"): (K(0, -4), K(0.28, -22), K(0.54, -4), K(0.96, -4)),
+                ("arm_far_fore", "rotation"): (K(0, 16), K(0.28, 22), K(0.54, 16), K(0.96, 16)),
                 ("cape", "rotation"): (K(0, -12), K(0.28, -26), K(0.54, -8), K(0.96, -12)),
             },
             frames={"head": ((0.0, 1),), "vfx_main": ((0.0, 14),), "vfx_spark": ((0.0, 14),), "vfx_zzz": ((0.0, 14),)},
         ),
-        # 9. SLEEP: PINNED shoulders! Seated cleanly ON ground line, sword resting across lap + smooth Zzz!
+        # 9. SLEEP: seated cleanly ON ground line, sword resting across lap + smooth Zzz!
         "sleep": SkeletonClip(
             "sleep", 1.80, loop=True,
             tracks={
@@ -651,8 +876,11 @@ def build_skeleton() -> Skeleton:
                 ("leg_far", "rotation"): (K(0, 92), K(1.8, 92)),
                 ("tasset_near", "rotation"): (K(0, 46), K(1.8, 46)),
                 ("tasset_far", "rotation"): (K(0, 52), K(1.8, 52)),
-                ("arm_near", "rotation"): (K(0, 8), K(1.8, 8)),
-                ("sword", "rotation"): (K(0, 10), K(1.8, 10)),
+                ("arm_near_upper", "rotation"): (K(0, -6), K(1.8, -6)),
+                ("arm_near_fore", "rotation"): (K(0, 8), K(1.8, 8)),
+                ("arm_far_upper", "rotation"): (K(0, 10), K(1.8, 10)),
+                ("arm_far_fore", "rotation"): (K(0, 10), K(1.8, 10)),
+                ("sword", "rotation"): (K(0, -6), K(1.8, -6)),
                 ("cape", "rotation"): (K(0, -8), K(0.9, -11), K(1.8, -8)),
                 ("vfx_zzz", "y"): (K(0, 0), K(0.9, -10), K(1.8, 0)),
             },
@@ -705,8 +933,8 @@ def render_pose_pil(skel: Skeleton, atlas: Image.Image, frames: list[dict], clip
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    frames, atlas = build_parts()
-    skel = build_skeleton()
+    frames, atlas, arm_geom = build_parts()
+    skel = build_skeleton(arm_geom)
 
     atlas.save(OUT_DIR / "dragon_knight_parts.png", "PNG")
     (OUT_DIR / "dragon_knight_parts_sheet.json").write_text(json.dumps({
@@ -718,39 +946,75 @@ def main():
     loaded = load_skeleton(OUT_DIR / "dragon_knight_skeleton.json")
     print(f"Verified Asteria native skeleton load: {loaded.skeleton_id}, {len(loaded.bones)} bones, {len(loaded.slots)} slots, {len(loaded.clips)} clips")
 
-    # Verify zero shoulder drift across ALL 9 clips!
+    # 1. Verify ZERO shoulder drift & 0.00px near-fist sword lock across ALL 9 clips!
+    an_fo = arm_geom["an_fo"]
+    af_fo = arm_geom["af_fo"]
     for cn, cl in loaded.clips.items():
         for entry in cl.tracks:
             bid, ch = entry[0], entry[1]
-            if bid in ("arm_near", "arm_far") and ch in ("x", "y"):
-                raise RuntimeError(f"Shoulder drift detected in {cn}: {bid}.{ch}")
-        # Verify sword stays locked to arm_near fist across 8 samples of every clip!
-        for k in range(8):
-            t = (cl.duration * k) / 8.0
+            if bid in ("arm_near_upper", "arm_far_upper", "arm_near_fore", "arm_far_fore") and ch in ("x", "y"):
+                raise RuntimeError(f"Shoulder/elbow drift detected in {cn}: {bid}.{ch}")
+        for k in range(12):
+            t = (cl.duration * k) / 12.0
             pose = loaded.pose(cn, t)
-            an, sw = pose["arm_near"], pose["sword"]
-            rad = math.radians(an.rotation)
-            fx = an.x + (3.11 * an.scale_x * math.cos(rad) - 31.31 * an.scale_y * math.sin(rad))
-            fy = an.y + (3.11 * an.scale_x * math.sin(rad) + 31.31 * an.scale_y * math.cos(rad))
+            nf, sw = pose["arm_near_fore"], pose["sword"]
+            rad = math.radians(nf.rotation)
+            fx = nf.x + (an_fo[0] * nf.scale_x * math.cos(rad) - an_fo[1] * nf.scale_y * math.sin(rad))
+            fy = nf.y + (an_fo[0] * nf.scale_x * math.sin(rad) + an_fo[1] * nf.scale_y * math.cos(rad))
             gap = math.hypot(fx - sw.x, fy - sw.y)
             if gap > 0.05:
                 raise RuntimeError(f"Sword detached in {cn} t={t:.2f}: gap={gap:.3f}px")
-    print("Verified 0.00px shoulder socket drift & 0.00px sword-to-fist lock across ALL 9 clips!")
+
+    # 2. Verify TWO-HANDED grip (arm_far_fore fist touches sword pommel handle!) on swing, jump_slash, guard, hit!
+    for cn in ("swing", "jump_slash", "guard", "hit"):
+        cl = loaded.clips[cn]
+        max_pom_gap = 0.0
+        for k in range(16):
+            t = (cl.duration * k) / 16.0
+            pose = loaded.pose(cn, t)
+            ff, sw = pose["arm_far_fore"], pose["sword"]
+            r_ff = math.radians(ff.rotation)
+            ffx = ff.x + (af_fo[0] * ff.scale_x * math.cos(r_ff) - af_fo[1] * ff.scale_y * math.sin(r_ff))
+            ffy = ff.y + (af_fo[0] * ff.scale_x * math.sin(r_ff) + af_fo[1] * ff.scale_y * math.cos(r_ff))
+            r_sw = math.radians(sw.rotation)
+            pom_back = 7.5 if cn in ("swing", "jump_slash") else 7.0
+            px = sw.x + pom_back * math.cos(r_sw)
+            py = sw.y + pom_back * math.sin(r_sw)
+            max_pom_gap = max(max_pom_gap, math.hypot(ffx - px, ffy - py))
+        print(f"  2-hand grip check [{cn:10s}]: max far-hand->pommel gap = {max_pom_gap:.2f} px")
+        if max_pom_gap > 3.0:
+            raise RuntimeError(f"Two-hand grip drifted in {cn}: {max_pom_gap:.2f}px")
+
+    # 3. Verify STRICT contralateral opposite-phase gait (ZERO 同手同腳!) on walk & escape!
+    for cn in ("walk", "escape"):
+        cl = loaded.clips[cn]
+        for t in (0.0, cl.duration * 0.5):
+            ln = cl.sample("leg_near", "rotation", t, 0.0)
+            lf = cl.sample("leg_far", "rotation", t, 0.0)
+            an = cl.sample("arm_near_upper", "rotation", t, 0.0)
+            af = cl.sample("arm_far_upper", "rotation", t, 0.0)
+            if ln * an >= 0 or lf * af >= 0:
+                raise RuntimeError(f"Same-side gait (同手同腳) detected in {cn} t={t:.2f}: ln={ln}, an={an}, lf={lf}, af={af}")
+        print(f"  Contralateral gait check [{cn:6s}]: OK (zero 同手同腳!)")
+    print("Verified 0.00px shoulder drift, 0.00px sword lock, 2-hand grip & contralateral gait!")
 
     # Crisp 3-row QA contact sheet saved directly to artifact dir!
+    # Row 0: walk(0), walk(0.32), escape(0), escape(0.22), guard(0.45)
+    # Row 1: swing(0.0), swing(0.22 windup), swing(0.36 slash), swing(0.48 trail), hit(0.14)
+    # Row 2: jump_slash(0.10 crouch), jump_slash(0.38 rising NO SLASH!), jump_slash(0.54 apex SLASH!), jump_slash(0.84 land spark), victory(0.28)
     samples = [
-        ("idle", 0.0), ("walk", 0.0), ("escape", 0.0), ("escape", 0.14), ("escape", 0.28),
-        ("swing", 0.22), ("swing", 0.36), ("swing", 0.48), ("swing", 0.56), ("jump_slash", 0.18),
-        ("jump_slash", 0.46), ("jump_slash", 0.78), ("guard", 0.45), ("hit", 0.14), ("victory", 0.28),
+        ("walk", 0.0), ("walk", 0.32), ("escape", 0.0), ("escape", 0.22), ("guard", 0.45),
+        ("swing", 0.0), ("swing", 0.22), ("swing", 0.36), ("swing", 0.48), ("hit", 0.14),
+        ("jump_slash", 0.10), ("jump_slash", 0.38), ("jump_slash", 0.54), ("jump_slash", 0.84), ("victory", 0.28),
     ]
     qa = Image.new("RGBA", (5 * 220, 3 * 220), (24, 30, 42, 255))
     d = ImageDraw.Draw(qa)
     for i, (cn, t) in enumerate(samples):
         r, c = i // 5, i % 5
-        im = render_pose_pil(skel, atlas, frames, cn, t, canvas_size=220, origin=(110, 196), show_bones=(i in (0, 5)))
+        im = render_pose_pil(skel, atlas, frames, cn, t, canvas_size=220, origin=(110, 196), show_bones=(i in (0, 6)))
         qa.alpha_composite(im, (c * 220, r * 220))
         d.line([(c * 220, r * 220 + 196), ((c + 1) * 220, r * 220 + 196)], fill=(90, 240, 170, 140))
-    qa.save(ART / "dk_rig_poses_v4.png", "PNG")
+    qa.save(ART / "dk_rig_poses_v5.png", "PNG")
     qa.save(SCRATCH / "qa_dk_rig_poses.png", "PNG")
 
     # Separate quick sleep check strip saved to scratch
@@ -758,7 +1022,7 @@ def main():
     sl_bg = Image.new("RGBA", (220, 220), (24, 30, 42, 255))
     sl_bg.alpha_composite(sl_im)
     ImageDraw.Draw(sl_bg).line([(0, 196), (220, 196)], fill=(90, 240, 170, 140))
-    sl_bg.save(SCRATCH / "qa_dk_rig_sleep_v4.png", "PNG")
+    sl_bg.save(SCRATCH / "qa_dk_rig_sleep_v5.png", "PNG")
 
     # Zero-CDN pure ES5 PNG live player!
     buf = io.BytesIO()
@@ -772,7 +1036,7 @@ def main():
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>公連龍騎士 2D 拆件骨架 v4（鎖定肩膀＋對角斬＋特效重製）</title>
+<title>公連龍騎士 2D 雙骨 IK 骨架 v5（雙手握劍＋四段跳斬＋對側步態）</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; padding: 8px 0; background: transparent; color: var(--foreground, #e8edf5); font: 13px/1.4 system-ui, -apple-system, sans-serif; }}
@@ -794,7 +1058,7 @@ def main():
 </head>
 <body>
   <div class="bar">
-    <span class="title">公連龍騎士骨架 v4（肩膀鎖死・撤退不脫手・左上→右下對角斬＋重製特效）</span>
+    <span class="title">公連龍騎士雙骨 IK 骨架 v5（雙手緊握・四段跳斬・修正同手同腳）</span>
     <div class="row">
       <select id="expr">
         <option value="auto">表情：跟隨動作</option>
@@ -921,7 +1185,7 @@ def main():
   var timeTxt = document.getElementById("timeTxt"), spdEl = document.getElementById("spd"), spdTxt = document.getElementById("spdTxt");
   var playing = true, animT = 0, lastTs = Date.now(), atlasReady = false;
   var atlas = new Image();
-  atlas.onload = function() {{ atlasReady = true; statusEl.textContent = "已載入 20 個拆件（肩膀鎖死＋2 格對角龍炎斬弧／光盾／衝擊波／Zzz）・9 組動作"; drawFrame(); }};
+  atlas.onload = function() {{ atlasReady = true; statusEl.textContent = "已載入 22 個拆件（雙骨手肘 IK 雙手握劍＋四段跳斬＋對側步態）・9 組動作"; drawFrame(); }};
   atlas.src = ATLAS_SRC;
   playBtn.onclick = function() {{ playing = !playing; playBtn.textContent = playing ? "暫停" : "播放"; }};
   scrub.oninput = function() {{ var cl = clipMap[clipName]; animT = (parseFloat(scrub.value) / 100) * cl.duration; drawFrame(); }};
@@ -1029,8 +1293,8 @@ def main():
 </script>
 </body>
 </html>"""
-    (ART / "dk_rig_live_v4.html").write_text(html, encoding="utf-8")
-    print(f"Wrote dk_rig_live_v4.html: {len(html)/1024:.1f} KB")
+    (ART / "dk_rig_live_v5.html").write_text(html, encoding="utf-8")
+    print(f"Wrote dk_rig_live_v5.html: {len(html)/1024:.1f} KB")
 
 
 if __name__ == "__main__":

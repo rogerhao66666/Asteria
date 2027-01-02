@@ -73,20 +73,20 @@
       "pivot_y": 20.5
     },
     {
-      "name": "arm_near",
+      "name": "arm_near_upper",
       "x": 104,
       "y": 108,
       "width": 28,
-      "height": 48,
+      "height": 30,
       "pivot_x": 11.76,
       "pivot_y": 11.52
     },
     {
-      "name": "arm_far",
+      "name": "arm_far_upper",
       "x": 138,
       "y": 108,
       "width": 22,
-      "height": 46,
+      "height": 28,
       "pivot_x": 12.76,
       "pivot_y": 11.04
     },
@@ -179,6 +179,24 @@
       "height": 176,
       "pivot_x": 88.0,
       "pivot_y": 88.0
+    },
+    {
+      "name": "arm_near_fore",
+      "x": 188,
+      "y": 290,
+      "width": 28,
+      "height": 24,
+      "pivot_x": 12.0,
+      "pivot_y": 3.0
+    },
+    {
+      "name": "arm_far_fore",
+      "x": 222,
+      "y": 290,
+      "width": 22,
+      "height": 24,
+      "pivot_x": 12.0,
+      "pivot_y": 3.0
     }
   ],
   "scaling": "smooth",
